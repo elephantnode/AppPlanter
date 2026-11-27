@@ -281,8 +281,6 @@ bash tools/check_quick_switcher_native.sh
   - Node.js は既定では macOS の信頼設定を使いません。Node から接続するときは `NODE_EXTRA_CA_CERTS=~/.appplanter/https/ca.pem` を設定してください。
 - Hosts タブでヘルパーの承認を求められ続ける場合:
   - システム設定 > 一般 > ログイン項目と機能拡張 で AppPlanter を ON にしてから、**再確認** を押してください。
-- 公証（Notarization）に失敗する場合:
-  - Team ID とアプリ用パスワードを確認し、`notarytool` の出力を確認して再実行してください。
 
 ---
 

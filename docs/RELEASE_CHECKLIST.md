@@ -20,15 +20,27 @@
 
 ## 3. Build, Sign, and Notarize
 
-- [ ] Run the sign and notarize script (requires Apple Developer credentials configured locally)
-- [ ] Verify the embedded hosts helper is signed by the same team with Hardened Runtime:
-  - `codesign -dv --verbose=2 build/AppPlanter.xcarchive/Products/Applications/AppPlanter.app/Contents/MacOS/AppPlanterHostsHelper` (check `flags=0x10000(runtime)` and `TeamIdentifier`)
-  - `codesign --verify --deep --strict build/AppPlanter.xcarchive/Products/Applications/AppPlanter.app`
-  - `Contents/Library/LaunchDaemons/com.elephantnode.AppPlanter.HostsHelper.plist` is present
-- [ ] Verify notarized app:
-  - `spctl --assess --type execute --verbose build/AppPlanter.xcarchive/Products/Applications/AppPlanter.app`
-- [ ] Verify notarized DMG:
-  - `spctl --assess --type open --context context:primary-signature --verbose build/export/AppPlanter.dmg`
+`tools/release.sh` archives the app, exports it with Developer ID
+(`tools/ExportOptions.plist`), checks the signatures, notarizes the app and the DMG,
+staples both, and runs Gatekeeper on them. It stops at the first step that fails.
+
+One-time setup on the release Mac:
+
+- [ ] `Developer ID Application: … (P4Q6T79UFJ)` is in the login keychain (`security find-identity -v -p codesigning`)
+- [ ] Store the notarization credentials in the keychain — the app-specific password is prompted for and never passed on the command line:
+  `xcrun notarytool store-credentials AppPlanterNotary --apple-id <Apple ID> --team-id P4Q6T79UFJ`
+
+For each release:
+
+- [ ] Set `MARKETING_VERSION` to the release version and raise `CURRENT_PROJECT_VERSION` by one (`agvtool next-version -all`). The build number only ever goes up, and the app and the helper share it
+- [ ] Commit, so the build matches a commit (the script warns about uncommitted changes)
+- [ ] Dry run without contacting Apple: `tools/release.sh --skip-notarize`
+- [ ] Full run: `tools/release.sh`
+- [ ] The script has checked, for both `AppPlanter.app` and `Contents/MacOS/AppPlanterHostsHelper` in `build/export/`: `Authority=Developer ID Application`, `TeamIdentifier=P4Q6T79UFJ`, a secure timestamp, Hardened Runtime, no `get-task-allow`, and `x86_64 arm64`; and that `Contents/Library/LaunchDaemons/com.elephantnode.AppPlanter.HostsHelper.plist` is in the bundle
+- [ ] Both Gatekeeper checks at the end report `accepted` with `source=Notarized Developer ID`:
+  - `spctl --assess --type execute --verbose=2 build/export/AppPlanter.app`
+  - `spctl --assess --type open --context context:primary-signature --verbose=2 build/export/AppPlanter-X.Y.Z.dmg`
+- [ ] If notarization is rejected, the script prints Apple's log; `xcrun notarytool log <submission id> --keychain-profile AppPlanterNotary` shows it again
 
 ## 4. Clean Machine Sanity Check
 
@@ -52,4 +64,4 @@ installed apps.
   - release note summary
   - known limitations
   - troubleshooting links
-- [ ] Upload notarized DMG artifact
+- [ ] Upload the notarized `build/export/AppPlanter-X.Y.Z.dmg`

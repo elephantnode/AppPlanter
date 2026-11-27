@@ -281,8 +281,6 @@ It uses real NSPanel windows with memory-only data and fake editor opening, and 
   - Node.js does not use the macOS trust settings by default. Set `NODE_EXTRA_CA_CERTS=~/.appplanter/https/ca.pem` for Node clients.
 - The Hosts tab keeps asking to approve the helper:
   - Turn on AppPlanter in System Settings > General > Login Items & Extensions, then click **Check Again**.
-- Notarization failure:
-  - Confirm Team ID and app-specific password, then inspect `notarytool` output and rerun.
 
 ---
 
