@@ -54,11 +54,13 @@ links to GitHub Sponsors for anyone who wants to support development.
   entries can be grouped into profiles and switched from the Hosts tab or the menu bar.
   **Turn All Off** removes every entry AppPlanter wrote, and **Turn On Previous** brings
   them back. AppPlanter edits only its own marked section of `/etc/hosts`, through a
-  helper you approve once in System Settings. The helper exits when it is not in use,
+  helper you approve once in System Settings. Users who are not administrators can only
+  point names to this Mac and the local network. The helper exits when it is not in use,
   and AppPlanter offers **Update Helper** if one from another version is still running.
 - **HTTPS** for app domains: `https://myapp.test` opens without a browser warning. A
-  local certificate authority, limited to local names and the domains you register, is
-  created on your Mac and trusted for your user account after you approve it. The proxy
+  local certificate authority, limited to local names and the domains that use HTTPS (the
+  approval sheet lists the whole scope), is created on your Mac and trusted for your user
+  account after you approve it. Names without a dot cannot use HTTPS. The proxy
   listens only on `::1` and leaves proxies on `127.0.0.1` (such as Caddy in Docker)
   working on the same port.
 

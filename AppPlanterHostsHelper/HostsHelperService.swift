@@ -7,6 +7,15 @@ import os
 /// ヘルパー側で決める。依頼はシリアルキューで 1 件ずつ処理する。
 final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendable {
 
+    /// 接続してきたユーザーが管理者か。接続を受け付けたときに一度だけ決める。
+    private let callerIsAdministrator: Bool
+    private let callerUID: uid_t
+
+    init(callerUID: uid_t) {
+        self.callerUID = callerUID
+        self.callerIsAdministrator = HostsHelperPolicy.isAdministrator(uid: callerUID)
+    }
+
     /// /etc は /private/etc へのシンボリックリンク。実体を直接扱う。
     static let hostsPath = "/private/etc/hosts"
 
@@ -15,12 +24,18 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
     private static let logger = Logger(subsystem: HostsHelperConstants.label, category: "hosts")
 
     func apply(entriesJSON: Data, expectedDigest: String, reply: @escaping (Int) -> Void) {
+        let isAdministrator = callerIsAdministrator
+        let uid = callerUID
         Self.queue.async {
             do throws(HostsUpdateError) {
-                try Self.applySerially(entriesJSON: entriesJSON, expectedDigest: expectedDigest, path: Self.hostsPath)
+                try Self.applySerially(
+                    entriesJSON: entriesJSON, expectedDigest: expectedDigest, path: Self.hostsPath,
+                    callerIsAdministrator: isAdministrator
+                )
+                Self.logger.info("applied for uid \(uid, privacy: .public) (administrator: \(isAdministrator, privacy: .public))")
                 reply(0)
             } catch {
-                Self.logger.error("apply failed: \(String(describing: error), privacy: .public)")
+                Self.logger.error("apply failed for uid \(uid, privacy: .public): \(String(describing: error), privacy: .public)")
                 reply(error.rawValue)
             }
         }
@@ -33,10 +48,16 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
     // MARK: - 書き込み
 
     /// `path` は常に `hostsPath`。引数にしているのは、一時ファイルで書き込み手順を確かめるためだけ。
-    static func applySerially(entriesJSON: Data, expectedDigest: String, path: String) throws(HostsUpdateError) {
+    static func applySerially(
+        entriesJSON: Data, expectedDigest: String, path: String, callerIsAdministrator: Bool
+    ) throws(HostsUpdateError) {
         guard entriesJSON.count <= HostsHelperConstants.maxRequestBytes,
               let entries = try? JSONDecoder().decode([HostsEntry].self, from: entriesJSON) else {
             throw .invalidEntry
+        }
+        // 標準ユーザーには、この Mac と手元のネットワークのアドレスだけを許す（アプリ側の確認は信用しない）。
+        guard HostsHelperPolicy.disallowedEntries(entries, callerIsAdministrator: callerIsAdministrator).isEmpty else {
+            throw .addressNotAllowed
         }
 
         let current: Data

@@ -32,7 +32,9 @@ nonisolated enum HTTPSRouteBuilder {
         var routes: [String: HTTPSRoute] = [:]
         for binding in configuration.appDomains where binding.isEnabled && binding.usesHTTPS {
             let route = route(for: urlByAppID[binding.appID], httpsPort: httpsPort)
-            for hostname in binding.hostnames.map(HostnameValidator.normalizedHostname) where routes[hostname] == nil {
+            // HTTPS にできない名前（ドットの無い名前）は CA の範囲に入らないので、http のままにする。
+            for hostname in binding.hostnames.map(HostnameValidator.normalizedHostname)
+            where routes[hostname] == nil && CertificateScope.isEligible(hostname) {
                 routes[hostname] = route
             }
         }

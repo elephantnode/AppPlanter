@@ -124,6 +124,20 @@ final class LocalCertificateAuthorityTests: XCTestCase {
         }
     }
 
+    /// 作り直すときに、書き換えられた記録の範囲（`com` など）を新しい CA に持ち込まない。
+    /// 前の CA の範囲は、記録が正しくても引き継がない。
+    func testRecreationDoesNotCarryOverTheRecordedScope() throws {
+        _ = try authority().prepare(hostnames: ["old.plant"])
+        let url = directory.appendingPathComponent("authority.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        json["permittedNames"] = ["com", "old.plant", "test"]
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+
+        let second = try authority().prepare(hostnames: ["new.plant"])
+        XCTAssertEqual(second.permittedNames, ["internal", "localhost", "new.plant", "test"])
+        XCTAssertThrowsError(try authority().issue(hostnames: ["old.plant"]))
+    }
+
     func testExpiringAuthorityIsRecreated() throws {
         let first = try authority(now: Date(timeIntervalSinceNow: -1800 * 86_400)).prepare(hostnames: ["a.test"])
         XCTAssertEqual(authority().status(), .expiring(first))

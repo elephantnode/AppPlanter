@@ -23,12 +23,33 @@ nonisolated enum HostsHelperConstants {
 
     /// ヘルパーが受け入れる接続元。AppPlanter 本体（同じチームの署名）以外からの依頼は断る。
     /// root で動くヘルパーに任意のプロセスが話しかけられると、hosts を好きに書き換えられてしまう。
-    static let clientRequirement =
-        #"anchor apple generic and identifier "\#(appBundleIdentifier)" and certificate leaf[subject.OU] = "\#(teamIdentifier)""#
+    static let clientRequirement = requirement(identifier: appBundleIdentifier)
 
     /// アプリが接続先として認めるヘルパー。同名の Mach サービスを騙る別プロセスに依頼を渡さないため。
-    static let helperRequirement =
-        #"anchor apple generic and identifier "\#(helperIdentifier)" and certificate leaf[subject.OU] = "\#(teamIdentifier)""#
+    static let helperRequirement = requirement(identifier: helperIdentifier)
+
+    /// 同じチームの署名なら、開発用（Apple Development）も満たす要件。Debug ビルドだけが使う。
+    static func developmentRequirement(identifier: String) -> String {
+        #"anchor apple generic and identifier "\#(identifier)" and certificate leaf[subject.OU] = "\#(teamIdentifier)""#
+    }
+
+    /// Developer ID の署名だけが満たす要件。配布版が使う。
+    ///
+    /// 開発用の署名のビルドは get-task-allow を持ち、同じユーザーのデバッガから中に入り込める。
+    /// 配布版のヘルパーがそれを受け入れると、開発者の Mac に残ったビルドを踏み台に root で hosts を
+    /// 書かせられる。OID は Developer ID の中間証明書（6.2.6）と、Developer ID Application の
+    /// 証明書（6.1.13）。`codesign -dr -` で見える配布版の designated requirement と同じ条件。
+    static func developerIDRequirement(identifier: String) -> String {
+        #"anchor apple generic and identifier "\#(identifier)" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "\#(teamIdentifier)""#
+    }
+
+    private static func requirement(identifier: String) -> String {
+        #if DEBUG
+        developmentRequirement(identifier: identifier)
+        #else
+        developerIDRequirement(identifier: identifier)
+        #endif
+    }
 
     /// 1 回の依頼で受け取る JSON の上限。件数の上限（`HostsFileUpdater.maxEntries`）より手前で弾く。
     static let maxRequestBytes = 512 * 1024

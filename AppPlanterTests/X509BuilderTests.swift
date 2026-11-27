@@ -118,9 +118,32 @@ final class CertificateScopeTests: XCTestCase {
         XCTAssertEqual(CertificateScope.permittedName(for: "myapp.dev"), "myapp.dev")
     }
 
-    func testScopeKeepsExistingNames() {
-        XCTAssertEqual(CertificateScope.permittedNames(for: ["a.dev"], existing: ["b.plant"]),
-                       ["a.dev", "b.plant", "internal", "localhost", "test"])
+    func testScopeIsReservedTLDsAndTheGivenNames() {
+        XCTAssertEqual(CertificateScope.permittedNames(for: ["a.dev", "x.myapp.test"]),
+                       ["a.dev", "internal", "localhost", "test"])
+        XCTAssertEqual(CertificateScope.describedScope(["a.dev", "internal", "localhost", "test"]), ["a.dev"])
+    }
+
+    /// ドットの無い名前は範囲に入れない。入れると TLD 全体（`*.com`、`*.myapp`）に署名できてしまう。
+    func testSingleLabelNamesNeverEnterTheScope() {
+        for name in ["com", "myapp", "dev", "test"] {
+            XCTAssertEqual(CertificateScope.ineligibility(of: name), .singleLabel, name)
+            XCTAssertNil(CertificateScope.permittedName(for: name), name)
+        }
+        XCTAssertEqual(CertificateScope.permittedNames(for: ["com", "myapp"]), ["internal", "localhost", "test"])
+        XCTAssertEqual(CertificateScope.ineligibility(of: "http://x.test"), .invalid)
+        XCTAssertNil(CertificateScope.ineligibility(of: "myapp.test"))
+        XCTAssertNil(CertificateScope.ineligibility(of: "a.myapp.test"))
+        XCTAssertNil(CertificateScope.ineligibility(of: "foo.example.com"))
+        // HTTPS にできない名前は「範囲外」として数えない（確認の画面を出し続けないため）。
+        XCTAssertEqual(CertificateScope.uncovered(["myapp", "b.dev"], permittedNames: ["test"]), ["b.dev"])
+    }
+
+    func testReservedTLDDetection() {
+        XCTAssertTrue(CertificateScope.isReserved("a.myapp.test"))
+        XCTAssertTrue(CertificateScope.isReserved("API.Localhost"))
+        XCTAssertFalse(CertificateScope.isReserved("app.planter"))
+        XCTAssertFalse(CertificateScope.isReserved("foo.example.com"))
     }
 
     func testCoverageFollowsLabelBoundaries() {

@@ -30,8 +30,20 @@ struct AppDomainField: View {
                     if case .httpsOnlyTLD = warning { return !usesHTTPS }
                     return true
                 }
-                .map(\.message)
+                .map(\.message) + httpsNotes(for: hostname)
         }
+    }
+
+    /// HTTPS を使うアプリだけに当てはまる注意。CA の範囲の規則（`CertificateScope`）に合わせる。
+    private func httpsNotes(for hostname: String) -> [String] {
+        guard usesHTTPS, HostnameValidator.hostnameError(for: hostname) == nil else { return [] }
+        if CertificateScope.ineligibility(of: hostname) == .singleLabel {
+            return [String(format: String(localized: "%@ has no dot, so it cannot use HTTPS. Use a name such as myapp.test."), hostname)]
+        }
+        if !CertificateScope.isReserved(hostname) {
+            return [String(format: String(localized: "%@ does not end in .test, .localhost, or .internal, so adding it asks you to approve the local certificate again."), hostname)]
+        }
+        return []
     }
 
     var body: some View {

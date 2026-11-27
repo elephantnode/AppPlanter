@@ -125,6 +125,13 @@ final class HTTPSStore: ObservableObject {
         return !CertificateScope.uncovered(hostnames, permittedNames: record.permittedNames).isEmpty
     }
 
+    /// `prepare(adding:)` で CA を作り直したときの範囲。確認の画面に全体を見せるために使う。
+    ///
+    /// `prepare` と同じ名前から作る。前の CA の範囲は引き継がない（`LocalCertificateAuthority.prepare`）。
+    func plannedScope(adding hostnames: [String]) -> [String] {
+        CertificateScope.permittedNames(for: hostnames + activeHTTPSHostnames)
+    }
+
     var certificateURL: URL { authority.pemURL }
 
     // MARK: - 操作
@@ -161,7 +168,7 @@ final class HTTPSStore: ObservableObject {
         guard !isWorking else { return .cancelled }
         isWorking = true
         defer { isWorking = false }
-        let names = Array(Set(hostnames.map(HostnameValidator.normalizedHostname) + configuredHostnames)).sorted()
+        let names = Array(Set(hostnames.map(HostnameValidator.normalizedHostname) + activeHTTPSHostnames)).sorted()
         let failure = await perform { [authority] in _ = try authority.prepare(hostnames: names) }
         await loadStatus()
         if failure == nil { sync(input, force: true) }
@@ -188,9 +195,13 @@ final class HTTPSStore: ObservableObject {
 
     // MARK: - 内部
 
-    /// OFF のものも含め、HTTPS を使う設定になっている名前。CA を作り直す回数を減らすためにまとめて入れる。
-    private var configuredHostnames: [String] {
-        input.configuration.appDomains.filter(\.usesHTTPS).flatMap(\.hostnames).map(HostnameValidator.normalizedHostname)
+    /// 今 ON で HTTPS を使っている名前。CA を作り直すときは、これと今回足す名前だけを入れる。
+    ///
+    /// OFF のものやバックアップから取り込んだだけのものは入れない — 利用者が確認の画面で
+    /// 見ていない名前を、信頼アンカーの範囲に黙って足さないため。
+    private var activeHTTPSHostnames: [String] {
+        input.configuration.appDomains.filter { $0.isEnabled && $0.usesHTTPS }
+            .flatMap(\.hostnames).map(HostnameValidator.normalizedHostname)
     }
 
     private static func storedPort(in defaults: UserDefaults) -> UInt16 {

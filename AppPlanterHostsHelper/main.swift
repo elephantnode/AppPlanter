@@ -58,7 +58,8 @@ final class HelperListenerDelegate: NSObject, NSXPCListenerDelegate {
         // 要件を満たさない相手からのメッセージは XPC が届けずに無効化する。
         connection.setCodeSigningRequirement(HostsHelperConstants.clientRequirement)
         connection.exportedInterface = NSXPCInterface(with: HostsHelperProtocol.self)
-        connection.exportedObject = HostsHelperService()
+        // 誰からの依頼かで、書けるアドレスが変わる（HostsHelperPolicy）。
+        connection.exportedObject = HostsHelperService(callerUID: connection.effectiveUserIdentifier)
         idle.connectionOpened()
         // 無効化（invalidation）は一度だけ届く。途切れた（interruption）だけの接続は、まだ使われうる。
         connection.invalidationHandler = { [logger, idle] in

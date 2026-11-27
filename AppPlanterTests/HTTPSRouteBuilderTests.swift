@@ -17,6 +17,16 @@ final class HTTPSRouteBuilderTests: XCTestCase {
         XCTAssertEqual(routes, ["a.test": upstream, "a2.test": upstream, "d.test": .unavailable(.noURL)])
     }
 
+    /// ドットの無い名前は CA の範囲に入らないので、HTTPS の行き先も作らない（http のまま）。
+    func testSingleLabelNamesGetNoRoute() {
+        let id = UUID()
+        let configuration = HostsConfiguration(appDomains: [
+            AppDomainBinding(appID: id, hostnames: ["myapp", "myapp.test"], isEnabled: true, usesHTTPS: true),
+        ])
+        let routes = HTTPSRouteBuilder.routes(for: configuration, urlByAppID: [id: "http://localhost:3000"], httpsPort: 443)
+        XCTAssertEqual(Array(routes.keys), ["myapp.test"])
+    }
+
     func testRouteForURL() {
         func route(_ url: String?, _ port: UInt16 = 443) -> HTTPSRoute { HTTPSRouteBuilder.route(for: url, httpsPort: port) }
         XCTAssertEqual(route("http://127.0.0.1:8000/x"), .upstream(hosts: ["127.0.0.1"], port: 8000))

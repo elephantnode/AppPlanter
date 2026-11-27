@@ -117,6 +117,8 @@ nonisolated final class LocalCertificateAuthority: Sendable {
 
     /// `hostnames` に署名できる、信頼済みの CA を用意する。足りていれば何もしない。
     ///
+    /// 作り直すときの範囲は、予約済み TLD と `hostnames` だけ。前の CA の範囲は引き継がない。
+    ///
     /// 作り直すときは、新しい CA の信頼が済んでから古いものを消す。途中で取り消されても、
     /// 使えていたものは使えるまま残る。
     @discardableResult
@@ -139,7 +141,10 @@ nonisolated final class LocalCertificateAuthority: Sendable {
         let key = try keyStore.createKey(id: id)
         do {
             let commonName = "AppPlanter Local CA (\(id))"
-            let permitted = CertificateScope.permittedNames(for: hostnames, existing: previous?.permittedNames ?? [])
+            // 前の CA の範囲は引き継がない。authority.json の permittedNames は証明書とは別の欄で、
+            // 利用者のプロセスなら書き換えられる（鍵と証明書の照合では見抜けない）。範囲は、
+            // 呼び出し側が確認の画面で見せた名前だけにする（`HTTPSStore.plannedScope`）。
+            let permitted = CertificateScope.permittedNames(for: hostnames)
             let validity = X509Builder.Validity.days(Self.authorityDays, from: now())
             let certificate = try X509Builder.makeAuthority(
                 commonName: commonName, publicKey: key.publicKey, permittedNames: permitted,

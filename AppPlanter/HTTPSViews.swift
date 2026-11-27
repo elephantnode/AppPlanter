@@ -57,6 +57,16 @@ struct HTTPSSetupSheet: View {
     @State private var errorMessage: String?
     @State private var isSaving = false
 
+    /// CA に書き込む範囲のうち、予約済み TLD 以外。利用者がここで見た範囲だけが信頼される。
+    private var scope: [String] {
+        CertificateScope.describedScope(httpsStore.plannedScope(adding: hostnames))
+    }
+
+    private var unreservedHostnames: [String] {
+        hostnames.filter { CertificateScope.isEligible($0) && !CertificateScope.isReserved($0) }
+            .map(HostnameValidator.normalizedHostname)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             Text("Set Up HTTPS")
@@ -65,16 +75,29 @@ struct HTTPSSetupSheet: View {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
                 Text("AppPlanter creates a certificate authority that works only on this Mac, and asks macOS to trust it for your user account. macOS asks for your password.")
                 Label("Its key stays in your login keychain.", systemImage: "key")
-                Label("It can only sign names ending in .test, .localhost, or .internal, and the domains you register here.", systemImage: "checkmark.shield")
+                if scope.isEmpty {
+                    Label("It can only sign names ending in .test, .localhost, or .internal.", systemImage: "checkmark.shield")
+                } else {
+                    Label("It can only sign names ending in .test, .localhost, or .internal, and these domains together with every name under them:", systemImage: "checkmark.shield")
+                    Text(scope.joined(separator: "\n"))
+                        .font(Theme.Typography.code)
+                        .foregroundStyle(Theme.mute)
+                        .textSelection(.enabled)
+                        .padding(.leading, Theme.Space.xl)
+                }
                 Label("You can remove it any time in Settings > General.", systemImage: "trash")
             }
             .fixedSize(horizontal: false, vertical: true)
 
-            if !hostnames.isEmpty {
-                Text(hostnames.joined(separator: ", "))
-                    .font(Theme.Typography.code)
-                    .foregroundStyle(Theme.mute)
-                    .textSelection(.enabled)
+            if !unreservedHostnames.isEmpty {
+                Label {
+                    Text(String(format: String(localized: "%@ does not end in .test, .localhost, or .internal. Such a name may become a real top-level domain one day, and every new one needs this approval again. Consider a name ending in .test instead."),
+                                unreservedHostnames.joined(separator: ", ")))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
+                }
+                .font(Theme.Typography.caption)
             }
 
             InlineErrorText(message: errorMessage)
@@ -127,11 +150,18 @@ struct HTTPSToggle: View {
         }
         .toggleStyle(.checkbox)
         .tint(Theme.controlAccent)
-        .disabled(hostsStore.isApplying || httpsStore.isWorking)
-        .help(binding.isEnabled
+        .disabled(hostsStore.isApplying || httpsStore.isWorking || (!canUseHTTPS && !binding.usesHTTPS))
+        .help(!canUseHTTPS
+              ? String(localized: "HTTPS needs a domain with a dot, such as myapp.test")
+              : binding.isEnabled
               ? String(localized: "Open this app with https:// and no browser warning")
               : String(localized: "HTTPS takes effect when this app's domain is on"))
         .accessibilityLabel(Text(String(format: String(localized: "Use HTTPS for %@"), app.name)))
+    }
+
+    /// ドットの無い名前だけなら HTTPS にできない（CA の範囲が TLD 全体になってしまうため）。
+    private var canUseHTTPS: Bool {
+        binding.hostnames.contains(where: CertificateScope.isEligible)
     }
 
     private func set(_ isOn: Bool) {

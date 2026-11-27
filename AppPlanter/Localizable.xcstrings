@@ -288,6 +288,39 @@
         }
       }
     },
+    "%@ does not end in .test, .localhost, or .internal, so adding it asks you to approve the local certificate again." : {
+      "comment" : "Note under the domain field for an app that uses HTTPS. The argument is a hostname.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は .test、.localhost、.internal で終わらないので、追加するとローカル証明書の承認をもう一度求められます。"
+          }
+        }
+      }
+    },
+    "%@ does not end in .test, .localhost, or .internal. Such a name may become a real top-level domain one day, and every new one needs this approval again. Consider a name ending in .test instead." : {
+      "comment" : "Warning in the Set Up HTTPS sheet. The argument is a list of hostnames.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は .test、.localhost、.internal で終わりません。こうした名前は将来、実在するトップレベルドメインになる可能性があり、名前を足すたびにこの承認がもう一度必要になります。.test で終わる名前を検討してください。"
+          }
+        }
+      }
+    },
+    "%@ has no dot, so it cannot use HTTPS. Use a name such as myapp.test." : {
+      "comment" : "Note under the domain field for an app that uses HTTPS. The argument is a hostname.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にはドットが無いので、HTTPS は使えません。myapp.test のような名前にしてください。"
+          }
+        }
+      }
+    },
     "%@ is not on your PATH, so the command cannot be run by name yet." : {
       "localizations" : {
         "ja" : {
@@ -3478,6 +3511,17 @@
         }
       }
     },
+    "HTTPS needs a domain with a dot, such as myapp.test" : {
+      "comment" : "Help text of the HTTPS checkbox when the app's domains have no dot.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTPS には、myapp.test のようにドットを含むドメインが必要です"
+          }
+        }
+      }
+    },
     "Groups let you start and stop multiple apps together with a single click." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3848,6 +3892,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps タブの各アプリ行にあるエディタアイコンをクリックすると、作業ディレクトリを登録済みエディタで開けます。同じ操作はメニューバーからも行えます。"
+          }
+        }
+      }
+    },
+    "It can only sign names ending in .test, .localhost, or .internal, and these domains together with every name under them:" : {
+      "comment" : "A line in the Set Up HTTPS sheet, followed by the list of domains the certificate authority may sign.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "署名できるのは、.test、.localhost、.internal で終わる名前と、次のドメインおよびその下のすべての名前だけです:"
+          }
+        }
+      }
+    },
+    "It can only sign names ending in .test, .localhost, or .internal." : {
+      "comment" : "A line in the Set Up HTTPS sheet when only reserved names are in scope.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "署名できるのは、.test、.localhost、.internal で終わる名前だけです。"
           }
         }
       }
@@ -4663,6 +4729,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "インストールされていません。必要になったら Hosts タブからインストールしてください。"
+          }
+        }
+      }
+    },
+    "Only administrators can point a name to an address outside this Mac and the local network, so nothing was written. Use an address such as 127.0.0.1 or 192.168.x.x, or ask an administrator." : {
+      "comment" : "Error when a standard user tries to write a public address to /etc/hosts.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac と手元のネットワーク以外のアドレスに名前を向けられるのは管理者だけなので、何も書き込んでいません。127.0.0.1 や 192.168.x.x のようなアドレスを使うか、管理者に依頼してください。"
           }
         }
       }
