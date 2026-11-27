@@ -4,6 +4,12 @@
 # 使い方:
 #   tools/release.sh                  # すべて行う（Apple の公証サービスに送る）
 #   tools/release.sh --skip-notarize  # export・署名の確認・DMG の作成まで（Apple には何も送らない）
+#   tools/release.sh --keep-build     # 確認用に、書き出した .app と xcarchive を消さずに残す
+#
+# 終わると、DMG 以外のアプリのコピー（xcarchive の中、書き出した .app、ビルドの中間物）を
+# LaunchServices の登録から外して消す。同じバンドル ID・同じビルド番号のコピーが残っていると、
+# macOS がヘルパーの実体として別のコピーを選び、承認しても起動しないことがある
+# （Launch Constraint Violation。docs/RELEASE_CHECKLIST.md §4）。
 #
 # 公証の認証情報はキーチェーンのプロファイルから読む。最初に一度だけ次を実行しておく:
 #   xcrun notarytool store-credentials AppPlanterNotary --apple-id <Apple ID> --team-id P4Q6T79UFJ
@@ -23,13 +29,18 @@ notary_profile="${NOTARY_PROFILE:-AppPlanterNotary}"
 build_dir="${BUILD_DIR:-$repo_dir/build}"
 
 skip_notarize=0
+keep_build=0
 for arg in "$@"; do
     case "$arg" in
         --skip-notarize) skip_notarize=1 ;;
+        --keep-build) keep_build=1 ;;
         *) echo "error: unknown option: $arg" >&2; exit 2 ;;
     esac
 done
 
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+# 中間物を ~/Library/Developer/Xcode/DerivedData に散らさず、ここにまとめて後で消す。
+derived_data="$build_dir/DerivedData"
 archive_path="$build_dir/$app_name.xcarchive"
 export_dir="$build_dir/export"
 app_path="$export_dir/$app_name.app"
@@ -37,6 +48,24 @@ helper_path="$app_path/Contents/MacOS/$helper_name"
 
 step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "error: $1" >&2; exit 1; }
+staging=""
+
+# このスクリプトが作ったアプリのコピーを LaunchServices の登録から外す。失敗して止まったときも行う。
+unregister_copies() {
+    local dir app
+    for dir in "$archive_path" "$export_dir" "$derived_data" "$staging"; do
+        [[ -n "$dir" && -d "$dir" ]] || continue
+        while IFS= read -r -d '' app; do
+            "$lsregister" -u "$app" 2>/dev/null || true
+        done < <(find "$dir" -name "$app_name.app" -type d -prune -print0 2>/dev/null)
+    done
+}
+
+cleanup() {
+    unregister_copies
+    [[ -n "$staging" ]] && rm -rf "$staging"
+}
+trap cleanup EXIT
 
 # notarytool に出して Accepted を待つ。失敗したら Apple のログを表示して止める。
 notarize() {
@@ -84,12 +113,13 @@ if (( ! skip_notarize )); then
         || fail "keychain profile '$notary_profile' is missing or invalid. Run: xcrun notarytool store-credentials $notary_profile --apple-id <Apple ID> --team-id $team_id"
 fi
 
-rm -rf "$archive_path" "$export_dir"
+rm -rf "$archive_path" "$export_dir" "$derived_data"
 mkdir -p "$build_dir"
 
 step "Archive"
 xcodebuild -project "$app_name.xcodeproj" -scheme "$app_name" -configuration Release \
-    -destination 'generic/platform=macOS' -archivePath "$archive_path" archive -quiet
+    -destination 'generic/platform=macOS' -derivedDataPath "$derived_data" \
+    -archivePath "$archive_path" archive -quiet
 
 step "Export with Developer ID"
 xcodebuild -exportArchive -archivePath "$archive_path" \
@@ -122,7 +152,6 @@ fi
 
 step "Build DMG"
 staging="$(mktemp -d "${TMPDIR:-/tmp}/appplanter-dmg.XXXXXX")"
-trap 'rm -rf "$staging"' EXIT
 ditto "$app_path" "$staging/$app_name.app"
 ln -s /Applications "$staging/Applications"
 hdiutil create -volname "$app_name" -srcfolder "$staging" -ov -format UDZO "$dmg_path" -quiet
@@ -142,6 +171,15 @@ else
     echo "skipped notarization; Gatekeeper will reject these until they are notarized."
 fi
 
+step "Clean up"
+unregister_copies
+if (( keep_build )); then
+    echo "kept $archive_path and $app_path (unregistered from LaunchServices)"
+else
+    rm -rf "$archive_path" "$app_path" "$derived_data"
+    echo "removed the archive, the exported app, and the intermediate build"
+fi
+
 step "Done"
-echo "  $app_path"
+if (( keep_build )); then echo "  $app_path"; fi
 echo "  $dmg_path"
