@@ -117,7 +117,8 @@ struct BackupSettingsTab: View {
                 notifyOnStart: settingsStore.notifyOnStart,
                 httpsPort: Int(httpsStore.port),
                 quickSwitcher: quickSwitcher.settings.configuration,
-                language: languageStore.selection
+                language: languageStore.selection,
+                launchAtLogin: settingsStore.launchAtLogin
             ),
             hosts: hostsStore.configuration,
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -164,6 +165,14 @@ struct BackupSettingsTab: View {
                 Int64(summary.addedHostsItems)
             ))
         }
+        if let line = restorableHostsLine(for: pending) { lines.append(line) }
+
+        // ログイン項目は macOS の設定なので、変わるときは先に伝える。
+        if let launchAtLogin = pending.outcome.preferences?.launchAtLogin, launchAtLogin != settingsStore.launchAtLogin {
+            lines.append(launchAtLogin
+                ? String(localized: "Launch at Login will be turned on.")
+                : String(localized: "Launch at Login will be turned off."))
+        }
 
         // 置換で登録から外れたアプリのプロセスは走ったままになり、
         // AppPlanter から止められなくなる。先に伝えておく。
@@ -200,6 +209,9 @@ struct BackupSettingsTab: View {
             quickSwitcher.applyImportedPreferences(preferences)
             if let language = preferences.language { languageStore.select(language) }
             if let port = preferences.httpsPort.flatMap(UInt16.init(exactly:)) { httpsStore.setPort(port) }
+            if let launchAtLogin = preferences.launchAtLogin, launchAtLogin != settingsStore.launchAtLogin {
+                settingsStore.setLaunchAtLogin(launchAtLogin)
+            }
         }
 
         notice = AppLaunchAlertInfo(
@@ -232,6 +244,14 @@ struct BackupSettingsTab: View {
             ))
         }
 
+        if let line = restorableHostsLine(for: pending) { lines.append(line) }
+
+        if let launchAtLogin = pending.outcome.preferences?.launchAtLogin {
+            if settingsStore.launchAtLogin != launchAtLogin {
+                lines.append(String(localized: "Launch at Login could not be changed. Change it in Settings > General."))
+            }
+        }
+
         if let backupURL {
             lines.append(String(
                 format: String(localized: "A copy of your previous settings was saved to:\n%@"),
@@ -246,6 +266,18 @@ struct BackupSettingsTab: View {
             lines.append(String(localized: "The language changes after you relaunch AppPlanter."))
         }
         return lines.joined(separator: "\n\n")
+    }
+
+    /// ファイルで ON だった Hosts の項目を、取り込み後に「前回の状態に戻す」で戻せるか。
+    ///
+    /// 取り込み先で ON の項目があるとボタンが出ないので、そのときは案内しない。
+    private func restorableHostsLine(for pending: PendingImport) -> String? {
+        let count = pending.outcome.summary.restorableHostsItems
+        guard count > 0, pending.outcome.hosts.canRestoreLastEnabled else { return nil }
+        return String(
+            format: String(localized: "%lld hosts items were on in the file. Use Turn On Previous in the Hosts tab to turn them on again."),
+            Int64(count)
+        )
     }
 
     private func backUpCurrentSettings() -> URL? {

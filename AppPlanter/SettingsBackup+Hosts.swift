@@ -34,18 +34,32 @@ nonisolated extension SettingsBackup {
     ///
     /// ファイルを読み込んだだけで /etc/hosts が書き換わってはいけないので、有効・無効は
     /// 取り込み先の状態を保つ（取り込み側の ON はすべて OFF として届く）。
+    /// ただしファイルで ON だった項目は捨てずに「前回の状態」（`lastEnabled`）へ移す。
+    /// 利用者が「前回の状態に戻す」を押せば、書き出したときの状態に一度で戻せる。
     /// - Parameter keepingAppIDs: 取り込み後に存在するアプリ。それ以外を指すドメイン設定は落とす。
+    /// - Returns: `restorable` は「前回の状態に戻す」で ON にできる、ファイル由来の項目の数。
     static func mergingHosts(
         _ incoming: HostsConfiguration?,
         into existing: HostsConfiguration,
         appIDRemap: [UUID: UUID],
         keepingAppIDs: Set<UUID>
-    ) -> (configuration: HostsConfiguration, added: Int, skipped: Int) {
+    ) -> (configuration: HostsConfiguration, added: Int, skipped: Int, restorable: Int) {
         var result = existing
         var added = 0
         var skipped = 0
+        var restorable = 0
 
-        if let incoming = incoming.map(HostsConfigurationEditing.disablingAll) {
+        if let original = incoming {
+            // 無効にする前に、ファイルで ON だった項目を覚えておく。すべて OFF のファイル
+            // （「すべて解除」の後に書き出したもの）なら、そのファイルが覚えていた状態を使う。
+            let enabled = HostsEnabledSnapshot(
+                appIDs: original.appDomains.filter(\.isEnabled).map(\.appID),
+                profileIDs: original.profiles.filter(\.isEnabled).map(\.id)
+            )
+            let incomingSnapshot = enabled.isEmpty ? (original.lastEnabled ?? enabled) : enabled
+            let incoming = HostsConfigurationEditing.disablingAll(original)
+            var profileRemap: [UUID: UUID] = [:]
+
             // グループ: id か名前が一致したら既存側に畳む。
             var groupRemap: [UUID: UUID] = [:]
             for group in incoming.groups {
@@ -64,12 +78,14 @@ nonisolated extension SettingsBackup {
                 guard let groupID = groupRemap[profile.groupID] else { continue }
                 var profile = profile
                 profile.groupID = groupID
-                let duplicate = result.profiles.contains {
+                let duplicate = result.profiles.first {
                     $0.id == profile.id || ($0.groupID == groupID && hostsProfileName($0) == hostsProfileName(profile))
                 }
-                if duplicate {
+                if let duplicate {
+                    profileRemap[profile.id] = duplicate.id
                     skipped += 1
                 } else {
+                    profileRemap[profile.id] = profile.id
                     result.profiles.append(profile)
                     added += 1
                 }
@@ -88,10 +104,32 @@ nonisolated extension SettingsBackup {
                 ))
                 added += 1
             }
-        }
 
-        result = HostsConfigurationEditing.removingOrphanAppDomains(keeping: keepingAppIDs, from: result)
-        return (result, added, skipped)
+            result = HostsConfigurationEditing.removingOrphanAppDomains(keeping: keepingAppIDs, from: result)
+            // 取り込み後に実在する項目だけを、付け替え後の id で残す。
+            let appIDs = incomingSnapshot.appIDs
+                .map { appIDRemap[$0] ?? $0 }
+                .filter { id in result.appDomains.contains { $0.appID == id } }
+            let profileIDs = incomingSnapshot.profileIDs
+                .compactMap { profileRemap[$0] }
+            restorable = Set(appIDs).count + Set(profileIDs).count
+            if restorable > 0 {
+                // 取り込み先が覚えていた状態も残す。結合で消してしまうと、取り込む前の解除を戻せなくなる。
+                let kept = result.lastEnabled ?? HostsEnabledSnapshot()
+                result.lastEnabled = HostsEnabledSnapshot(
+                    appIDs: uniqued(kept.appIDs + appIDs),
+                    profileIDs: uniqued(kept.profileIDs + profileIDs)
+                )
+            }
+        } else {
+            result = HostsConfigurationEditing.removingOrphanAppDomains(keeping: keepingAppIDs, from: result)
+        }
+        return (result, added, skipped, restorable)
+    }
+
+    private static func uniqued(_ ids: [UUID]) -> [UUID] {
+        var seen = Set<UUID>()
+        return ids.filter { seen.insert($0).inserted }
     }
 
     private static func hostsGroupIdentity(_ group: HostsGroup) -> String {

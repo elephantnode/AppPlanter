@@ -160,4 +160,97 @@ final class SettingsBackupHostsTests: XCTestCase {
         XCTAssertEqual(outcome.hosts.appDomains.map(\.hostnames), [["web.test"]])
         XCTAssertEqual(outcome.hosts.appDomains.first?.isEnabled, true)
     }
+
+    // MARK: - ON だった項目
+
+    /// ファイルで ON だった項目は、OFF で取り込んだうえで「前回の状態」に残す。
+    /// 「前回の状態に戻す」1 回で、書き出したときの状態に戻せる。
+    func testEnabledItemsBecomeRestorable() {
+        let app = DevApp(name: "Web", workingDirectory: "/tmp/web", shellCommand: "npm run dev")
+        let group = HostsGroup(name: "Projects")
+        let on = HostsProfile(groupID: group.id, name: "A", entries: [entry("a.test")], isEnabled: true)
+        let off = HostsProfile(groupID: group.id, name: "B", entries: [entry("b.test")])
+        let hosts = HostsConfiguration(
+            appDomains: [AppDomainBinding(appID: app.id, hostnames: ["web.test"], isEnabled: true)],
+            groups: [group],
+            profiles: [on, off]
+        )
+
+        let outcome = SettingsBackup.apply(makeArchive(apps: [app], hosts: hosts), to: .init(), mode: .replace)
+
+        XCTAssertTrue(outcome.hosts.isAllOff)
+        XCTAssertEqual(outcome.hosts.lastEnabled, HostsEnabledSnapshot(appIDs: [app.id], profileIDs: [on.id]))
+        XCTAssertTrue(outcome.hosts.canRestoreLastEnabled)
+        XCTAssertEqual(outcome.summary.restorableHostsItems, 2)
+
+        let restored = HostsConfigurationEditing.restoringLastEnabled(outcome.hosts)
+        XCTAssertEqual(restored.appDomains.map(\.isEnabled), [true])
+        XCTAssertEqual(restored.profiles.map(\.isEnabled), [true, false])
+    }
+
+    /// 「すべて解除」の後に書き出したファイルは、そのファイルが覚えていた状態を引き継ぐ。
+    func testAllOffFileKeepsItsLastEnabled() {
+        let app = DevApp(name: "Web", workingDirectory: "/tmp/web", shellCommand: "npm run dev")
+        let hosts = HostsConfigurationEditing.turningAllOff(HostsConfiguration(
+            appDomains: [AppDomainBinding(appID: app.id, hostnames: ["web.test"], isEnabled: true)]
+        ))
+
+        let outcome = SettingsBackup.apply(makeArchive(apps: [app], hosts: hosts), to: .init(), mode: .replace)
+
+        XCTAssertEqual(outcome.hosts.lastEnabled, HostsEnabledSnapshot(appIDs: [app.id]))
+        XCTAssertEqual(outcome.summary.restorableHostsItems, 1)
+    }
+
+    /// 既存に畳まれたアプリとプロファイルは、生き残った側の id で覚える。
+    func testRestorableItemsFollowFoldedIDs() {
+        let existingApp = DevApp(name: "Web", workingDirectory: "/tmp/web", shellCommand: "npm run dev")
+        let existingGroup = HostsGroup(name: "Projects")
+        let existingProfile = HostsProfile(groupID: existingGroup.id, name: "A", entries: [entry("a.test")])
+        let current = HostsConfiguration(groups: [existingGroup], profiles: [existingProfile])
+
+        let incomingApp = DevApp(name: "web", workingDirectory: "/tmp/web/", shellCommand: "npm run dev")
+        let incomingGroup = HostsGroup(name: "projects")
+        let incoming = HostsConfiguration(
+            appDomains: [AppDomainBinding(appID: incomingApp.id, hostnames: ["web.test"], isEnabled: true)],
+            groups: [incomingGroup],
+            profiles: [HostsProfile(groupID: incomingGroup.id, name: "a", entries: [entry("a.test")], isEnabled: true)]
+        )
+
+        let outcome = SettingsBackup.apply(
+            makeArchive(apps: [incomingApp], hosts: incoming),
+            to: .init(apps: [existingApp], hosts: current),
+            mode: .merge
+        )
+
+        XCTAssertEqual(outcome.hosts.lastEnabled, HostsEnabledSnapshot(appIDs: [existingApp.id], profileIDs: [existingProfile.id]))
+    }
+
+    /// 結合しても、取り込み先が覚えていた状態は消さない。存在しなくなったアプリは覚えない。
+    func testMergeKeepsExistingLastEnabledAndDropsMissingApps() {
+        let kept = UUID()
+        let current = HostsConfiguration(
+            appDomains: [AppDomainBinding(appID: kept, hostnames: ["kept.test"])],
+            lastEnabled: HostsEnabledSnapshot(appIDs: [kept])
+        )
+        let group = HostsGroup(name: "Projects")
+        let profile = HostsProfile(groupID: group.id, name: "A", entries: [entry("a.test")], isEnabled: true)
+        let incoming = HostsConfiguration(
+            appDomains: [AppDomainBinding(appID: UUID(), hostnames: ["ghost.test"], isEnabled: true)],
+            groups: [group],
+            profiles: [profile]
+        )
+
+        let outcome = SettingsBackup.apply(makeArchive(hosts: incoming), to: .init(hosts: current), mode: .merge)
+
+        XCTAssertEqual(outcome.hosts.lastEnabled, HostsEnabledSnapshot(appIDs: [kept], profileIDs: [profile.id]))
+        XCTAssertEqual(outcome.summary.restorableHostsItems, 1)
+    }
+
+    /// ON の項目が無いファイルは、取り込み先の「前回の状態」に手を付けない。
+    func testFileWithNothingOnLeavesLastEnabledAlone() {
+        let current = HostsConfiguration(lastEnabled: HostsEnabledSnapshot(appIDs: [UUID()]))
+        let outcome = SettingsBackup.apply(makeArchive(hosts: HostsConfiguration(groups: [HostsGroup(name: "G")])), to: .init(hosts: current), mode: .merge)
+        XCTAssertEqual(outcome.hosts.lastEnabled, current.lastEnabled)
+        XCTAssertEqual(outcome.summary.restorableHostsItems, 0)
+    }
 }

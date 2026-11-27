@@ -44,14 +44,18 @@ nonisolated struct SettingsArchive: Codable, Equatable {
         var quickSwitcher: QuickSwitcherConfiguration?
         /// 表示言語。nil はこの項目を持たない古いファイル（今の言語を変えない）。
         var language: AppLanguage?
+        /// ログイン時に起動するか。UserDefaults ではなく macOS（`SMAppService`）が持つ状態なので、
+        /// 書き出すときに読み取って入れる。置き換えの取り込みでだけ反映する。nil は古いファイル。
+        var launchAtLogin: Bool?
         /// 不正な追加設定だけを除外し、他の登録は通常どおり読み込めるようにする。
         var quickSwitcherWasInvalid = false
 
         enum CodingKeys: String, CodingKey {
-            case showWindowAtLaunch, notifyOnCrash, notifyOnStart, httpsPort, quickSwitcher, language
+            case showWindowAtLaunch, notifyOnCrash, notifyOnStart, httpsPort, quickSwitcher, language, launchAtLogin
         }
 
-        init(showWindowAtLaunch: Bool, notifyOnCrash: Bool, notifyOnStart: Bool, httpsPort: Int? = nil, quickSwitcher: QuickSwitcherConfiguration? = nil, language: AppLanguage? = nil) {
+        init(showWindowAtLaunch: Bool, notifyOnCrash: Bool, notifyOnStart: Bool, httpsPort: Int? = nil, quickSwitcher: QuickSwitcherConfiguration? = nil, language: AppLanguage? = nil, launchAtLogin: Bool? = nil) {
+            self.launchAtLogin = launchAtLogin
             self.language = language
             self.quickSwitcher = quickSwitcher
             self.httpsPort = httpsPort
@@ -67,6 +71,7 @@ nonisolated struct SettingsArchive: Codable, Equatable {
             notifyOnCrash = try container.decodeIfPresent(Bool.self, forKey: .notifyOnCrash) ?? true
             notifyOnStart = try container.decodeIfPresent(Bool.self, forKey: .notifyOnStart) ?? true
             httpsPort = try container.decodeIfPresent(Int.self, forKey: .httpsPort)
+            launchAtLogin = try? container.decodeIfPresent(Bool.self, forKey: .launchAtLogin)
             // 新しい版の言語など、読めない値は無視する。
             language = (try? container.decodeIfPresent(String.self, forKey: .language)).flatMap(AppLanguage.init(rawValue:))
             do {
@@ -211,6 +216,8 @@ nonisolated enum SettingsBackup {
         /// Hosts のグループ・プロファイル・アプリのドメインの合計。
         var addedHostsItems = 0
         var skippedHostsItems = 0
+        /// ファイルで ON だった Hosts の項目のうち、「前回の状態に戻す」で ON にできるもの。
+        var restorableHostsItems = 0
 
         var skippedTotal: Int { skippedApps + skippedGroups + skippedEditors + skippedHostsItems }
     }
@@ -322,6 +329,7 @@ nonisolated enum SettingsBackup {
         )
         summary.addedHostsItems = hosts.added
         summary.skippedHostsItems = hosts.skipped
+        summary.restorableHostsItems = hosts.restorable
 
         return ImportOutcome(
             apps: migrated.apps,

@@ -238,6 +238,26 @@ final class SettingsBackupTests: XCTestCase {
         XCTAssertEqual(outcome.preferences, preferences)
     }
 
+    /// ログイン時の起動は、置き換えのときだけ反映する（結合では一般設定に触れない）。
+    func testLaunchAtLoginTravelsOnlyWithReplace() throws {
+        let preferences = SettingsArchive.Preferences(showWindowAtLaunch: false, notifyOnCrash: true, notifyOnStart: true, launchAtLogin: true)
+        let archive = try SettingsBackup.decode(try SettingsBackup.encode(makeArchive(preferences: preferences)))
+
+        XCTAssertEqual(archive.preferences.launchAtLogin, true)
+        XCTAssertEqual(SettingsBackup.apply(archive, to: .init(), mode: .replace).preferences?.launchAtLogin, true)
+        XCTAssertNil(SettingsBackup.apply(archive, to: .init(), mode: .merge).preferences)
+    }
+
+    /// この項目を持たない古いファイルは nil（今の設定を変えない）。壊れた値も同じ扱い。
+    func testLaunchAtLoginIsNilForOldOrBrokenFiles() throws {
+        for value in ["", #","launchAtLogin":"yes""#] {
+            let json = #"{"schemaVersion":2,"preferences":{"showWindowAtLaunch":true"# + value + "}}"
+            let archive = try SettingsBackup.decode(Data(json.utf8))
+            XCTAssertNil(archive.preferences.launchAtLogin)
+            XCTAssertTrue(archive.preferences.showWindowAtLaunch)
+        }
+    }
+
     func testReplaceClearsTheTerminalWhenTheFileHasNone() {
         let current = makeEditor(name: "iTerm", path: "/Applications/iTerm.app")
 

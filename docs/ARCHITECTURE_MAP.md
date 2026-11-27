@@ -138,8 +138,9 @@ This page summarizes the current architecture so each component can be explained
 2. `SettingsBackup.decode` rejects files that are not archives or use a newer schema version.
 3. `SettingsBackup.mergingGroups` deduplicates groups by id and by normalized name, and returns a remap from each incoming group id to the id that survived.
 4. `SettingsBackup.apply` rewrites the incoming apps' `groupID` through that remap, merges apps and editors the same way, then runs `AppListMigration.migrate` to carry legacy (schema version 1) membership onto `DevApp.groupID` and to clear any `groupID` that points at a group not present in the result.
-5. The confirmation dialog shows that precomputed result, so the numbers cannot drift from what is written.
-6. On confirm, the current settings are snapshotted to `~/.appplanter/backups/settings-before-import-*.json`, then assigned to each store — groups before apps, so a crash between the two `didSet` saves leaves empty groups rather than apps pointing at groups that were never written.
+5. `SettingsBackup.mergingHosts` brings every hosts item in turned off, and records the ones that were on in the file as `lastEnabled` (remapped onto the surviving app and profile ids), so **Turn On Previous** can restore them.
+6. The confirmation dialog shows that precomputed result, so the numbers cannot drift from what is written.
+7. On confirm, the current settings are snapshotted to `~/.appplanter/backups/settings-before-import-*.json`, then assigned to each store — groups before apps, so a crash between the two `didSet` saves leaves empty groups rather than apps pointing at groups that were never written.
 
 ## 5) Suggested Learning Order (mapped to code)
 

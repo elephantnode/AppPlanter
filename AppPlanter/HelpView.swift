@@ -304,6 +304,8 @@ private struct BackupHelp: View {
 
             HelpParagraph("An app already counts as registered when it has the same name and working directory, even if it was added by hand later, so importing the same file twice does not create duplicates.")
 
+            HelpParagraph("Hosts items are imported turned off, so reading a file never changes /etc/hosts. The ones that were on in the file can be turned back on with **Turn On Previous** in the Hosts tab. **Launch at Login** is applied only by **Replace**. The hosts helper, the local HTTPS certificate, and the `plant` command belong to this Mac and are not in the file.")
+
             HelpNote("A copy of your current settings is written to `~/.appplanter/backups` before an import is applied, so an unwanted import can be undone.")
         }
     }
