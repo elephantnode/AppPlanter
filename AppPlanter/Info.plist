@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.elephantnode.AppPlanter.url</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>appplanter</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Desktop folder.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Documents folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Downloads folder.</string>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is in cloud storage.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>A command you started in AppPlanter, such as a development server, is connecting to a device on your local network.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is on a network volume.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>AppPlanter runs the commands you register in your project folders. Allow access if a project is on a removable volume.</string>
+	<key>NSUserNotificationAlertStyle</key>
+	<string>alert</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.elephantnode.AppPlanter.dev-app</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>AppPlanter App Reference</string>
+			<key>UTTypeTagSpecification</key>
+			<dict/>
+		</dict>
+	</array>
+</dict>
+</plist>

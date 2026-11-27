@@ -1,0 +1,140 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "AppPlanter App Reference" : {
+
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AppPlanter"
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Desktop folder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトがデスクトップにある場合は許可してください。"
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Documents folder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトが書類フォルダにある場合は許可してください。"
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is in your Downloads folder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトがダウンロードフォルダにある場合は許可してください。"
+          }
+        }
+      }
+    },
+    "NSFileProviderDomainUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is in cloud storage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトがクラウドストレージにある場合は許可してください。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A command you started in AppPlanter, such as a development server, is connecting to a device on your local network."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter で起動したコマンド（開発サーバーなど）が、ローカルネットワーク上の機器に接続しようとしています。"
+          }
+        }
+      }
+    },
+    "NSNetworkVolumesUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is on a network volume."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトがネットワークボリュームにある場合は許可してください。"
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter runs the commands you register in your project folders. Allow access if a project is on a removable volume."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、登録したコマンドをプロジェクトのフォルダで実行します。プロジェクトがリムーバブルボリュームにある場合は許可してください。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

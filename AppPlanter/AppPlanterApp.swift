@@ -1,0 +1,491 @@
+import SwiftUI
+import AppKit
+import Combine
+
+private func showNSAlert(title: String, message: String) {
+    let alert = NSAlert()
+    alert.messageText = title
+    alert.informativeText = message
+    alert.alertStyle = .warning
+    alert.runModal()
+}
+
+/// macOS の保護で作業フォルダを読めなかったとき。設定を開けるようにする。
+private func showFolderAccessAlert(for app: DevApp) {
+    let alert = NSAlert()
+    alert.messageText = String(localized: "macOS blocked access to this folder")
+    alert.informativeText = String(format: String(localized: "%1$@ could not read its working directory.\n\n%2$@\n\nAllow AppPlanter in System Settings > Privacy & Security > Files and Folders, then start the app again. If macOS asks to quit AppPlanter, let it reopen."), app.name, app.workingDirectory)
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: String(localized: "Open System Settings"))
+    alert.addButton(withTitle: String(localized: "Cancel"))
+    NSApp.activate(ignoringOtherApps: true)
+    if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(FolderAccess.settingsURL) }
+}
+
+/// URL スキーム（`appplanter://`）の受け口。
+///
+/// `MenuBarExtra` ベースのアプリでは `.onOpenURL` はウィンドウが無いと発火しないため、
+/// シーンの状態に依存しない AppDelegate で受ける。コールド起動でもここは必ず呼ばれる。
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var quickSwitcherSetup: (() -> Void)?
+    private var didLaunch = false
+    private var didStartQuickSwitcher = false
+
+    func configureQuickSwitcher(_ controller: QuickSwitcherController, apps: AppRegistryStore,
+                                groups: GroupRegistryStore, editors: EditorRegistryStore, settings: SettingsStore,
+                                runtime: QuickSwitcherRuntime) {
+        guard quickSwitcherSetup == nil else { return }
+        quickSwitcherSetup = { controller.connect(apps: apps, groups: groups, editors: editors, settings: settings, runtime: runtime) }
+        startQuickSwitcherIfReady()
+    }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        didLaunch = true
+        startQuickSwitcherIfReady()
+    }
+    private func startQuickSwitcherIfReady() {
+        guard didLaunch, !didStartQuickSwitcher, let quickSwitcherSetup else { return }
+        didStartQuickSwitcher = true
+        Task { @MainActor in quickSwitcherSetup() }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated {
+            URLCommandRouter.shared.handle(urls)
+        }
+    }
+}
+
+@main
+struct AppPlanterApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    @StateObject private var quickSwitcher = QuickSwitcherController()
+    @StateObject private var processManager = ProcessManager()
+    @StateObject private var appStore = AppRegistryStore()
+    @StateObject private var editorStore = EditorRegistryStore()
+    @StateObject private var portManager = PortManager()
+    @StateObject private var groupStore = GroupRegistryStore()
+    @StateObject private var settingsStore = SettingsStore()
+    @StateObject private var languageStore = AppLanguageStore()
+    @StateObject private var hostsStore = HostsStore()
+    @StateObject private var httpsStore = HTTPSStore()
+    @StateObject private var hostsHelperManager = HostsHelperManager()
+    @StateObject private var navigator = MainWindowNavigator.shared
+    @StateObject private var urlRouter = URLCommandRouter.shared
+
+    @Environment(\.openWindow) private var openWindow
+    @State private var hasHandledLaunch = false
+    @State private var browserLauncher = BrowserLaunchService()
+
+    init() {
+        // ストアより先に、生の UserDefaults に対して移行を済ませる。
+        //
+        // @StateObject.init(wrappedValue:) は @autoclosure @escaping を取るので、
+        // 上の AppRegistryStore() などはこの時点では評価されない（SwiftUI が
+        // state を設置するときに初めて走る）。したがってここは、どのストアの
+        // load() よりも確実に先で、2 つのストアの初期化順も関係なくなる。
+        AppListMigration.migrateStoredDataIfNeeded(defaults: .standard)
+    }
+
+    var body: some Scene {
+        // メニューの展開やmainウィンドウの生成に依存せず、アプリ寿命へ接続する。
+        let _ = configureQuickSwitcher()
+        MenuBarExtra("AppPlanter", systemImage: "apple.meditate") {
+            MenuBarView(
+                needsTerms: !settingsStore.hasAcceptedTerms,
+                onShowTerms: showTerms,
+                runningApps: menuBarRunningApps,
+                sections: menuBarSections,
+                hiddenItemCount: hiddenMenuBarItemCount,
+                editors: editorStore.editors,
+                onStart: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.start(app: app)
+                },
+                onStop: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.stop(app: app)
+                },
+                onOpenURL: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id), httpsPort: httpsStore.activePort(for: app.id)) { message in
+                        showNSAlert(title: String(localized: "Could not open URL"), message: message)
+                    }
+                },
+                onRevealInFinder: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.revealInFinder(for: app)
+                },
+                onOpenInTerminal: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.openInTerminal(for: app, terminalPath: editorStore.preferredTerminal?.appPath) { message in
+                        showNSAlert(title: String(localized: "Could not open Terminal"), message: message)
+                    }
+                },
+                onShowLogs: { id in
+                    guard let app = appStore.apps.first(where: { $0.id == id }) else { return }
+                    processManager.selectLog(for: app)
+                },
+                onOpenEditor: { appID, editorID in
+                    guard
+                        let app = appStore.apps.first(where: { $0.id == appID }),
+                        let editor = editorStore.editors.first(where: { $0.id == editorID })
+                    else { return }
+
+                    EditorOpener.open(app: app, in: editor) { message in
+                        showNSAlert(title: String(localized: "Could not open editor"), message: message)
+                    }
+                },
+                hosts: menuBarHosts,
+                onToggleAppDomain: { appID, isOn in
+                    Task {
+                        let failure = await hostsStore.attempt {
+                            HostsConfigurationEditing.settingAppDomain(appID, enabled: isOn, in: $0)
+                        }
+                        if let failure { showHostsFailure(failure) }
+                    }
+                },
+                onToggleHostsProfile: { profileID, isOn in
+                    Task {
+                        let failure = await hostsStore.attempt {
+                            HostsConfigurationEditing.settingProfile(profileID, enabled: isOn, in: $0)
+                        }
+                        if let failure { showHostsFailure(failure) }
+                    }
+                },
+                onManageHosts: {
+                    navigator.requestedTab = .hosts
+                },
+                onShowSettings: {
+                    navigator.showSettings()
+                },
+                onTurnAllHostsOff: {
+                    Task {
+                        let failure = await hostsStore.attempt(force: true, HostsConfigurationEditing.turningAllOff)
+                        if let failure { showHostsFailure(failure) }
+                    }
+                },
+                onRestoreHosts: {
+                    Task {
+                        let failure = await hostsStore.attempt(HostsConfigurationEditing.restoringLastEnabled)
+                        if let failure { showHostsFailure(failure) }
+                    }
+                }
+            )
+            .task {
+                guard !hasHandledLaunch else { return }
+                hasHandledLaunch = true
+                // 削除済みのアプリを指すドメイン設定を掃除する。登録の読み込みに失敗している
+                // ときはアプリ一覧が空に見えるので、全部を孤立と誤認しないよう触らない。
+                if appStore.persistenceError == nil {
+                    hostsStore.removeOrphanAppDomains(keeping: Set(appStore.apps.map(\.id)))
+                }
+                processManager.onFolderAccessBlocked = { showFolderAccessAlert(for: $0) }
+                httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
+                if !settingsStore.hasAcceptedTerms {
+                    showTerms()
+                } else if settingsStore.showWindowAtLaunch {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "main")
+                }
+                // コールド起動では URL がシーン構築より先に届く。ここで拾い直す。
+                routeURLCommandIfNeeded()
+            }
+            .onChange(of: urlRouter.pendingDraft) {
+                routeURLCommandIfNeeded()
+            }
+            .onChange(of: urlRouter.errorAlert?.id) {
+                routeURLCommandIfNeeded()
+            }
+        }
+
+        Window("AppPlanter", id: "main") {
+            MainWindowContent()
+                .environmentObject(appStore)
+                .environmentObject(processManager)
+                .environmentObject(editorStore)
+                .environmentObject(portManager)
+                .environmentObject(groupStore)
+                .environmentObject(urlRouter)
+                .environmentObject(hostsStore)
+                .environmentObject(httpsStore)
+                .environmentObject(hostsHelperManager)
+                .environmentObject(settingsStore)
+                .environmentObject(languageStore)
+                .environmentObject(quickSwitcher)
+        }
+        .defaultSize(width: Theme.Metrics.minimumWindowWidth, height: 720)
+        .commands {
+            CommandGroup(replacing: .newItem) { }
+            AppCommands(
+                onQuickSwitcher: { quickSwitcher.invoke(fromShortcut: false) },
+                onShowSettings: { showMain { navigator.showSettings() } }
+            )
+        }
+
+        Window("Terms of Use", id: "terms") {
+            TermsView()
+                .environmentObject(settingsStore)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+
+        Window("About AppPlanter", id: "about") {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
+
+        Window("AppPlanter Help", id: "help") {
+            HelpView()
+        }
+        .defaultSize(width: 700, height: 520)
+    }
+
+    // MARK: - ウィンドウ
+
+    private func showTerms() {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "terms")
+    }
+
+    /// 規約に同意するまでは、代わりに規約の画面を出す。
+    private func showMain(preparing: () -> Void = {}) {
+        guard settingsStore.hasAcceptedTerms else { return showTerms() }
+        preparing()
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "main")
+    }
+
+    // MARK: - URL スキーム
+
+    private func configureQuickSwitcher() {
+        quickSwitcher.onManage = { tab in showMain { navigator.requestedTab = tab } }
+        quickSwitcher.onSettings = { showMain { navigator.showSettings() } }
+        quickSwitcher.onTerms = showTerms
+        appDelegate.configureQuickSwitcher(quickSwitcher, apps: appStore, groups: groupStore,
+                                          editors: editorStore, settings: settingsStore, runtime: quickSwitcherRuntime)
+    }
+
+    private var quickSwitcherRuntime: QuickSwitcherRuntime {
+        QuickSwitcherRuntime(
+            actions: { [processManager, hostsStore, httpsStore] app in
+                QuickSwitcherAction.available(
+                    hasCommand: !app.shellCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    isRunning: processManager.isRunning(app: app),
+                    hasURL: processManager.resolvedURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
+                                                       httpsPort: httpsStore.activePort(for: app.id)) != nil
+                )
+            },
+            perform: { [processManager, hostsStore, httpsStore, browserLauncher] action, app in
+                let open: @MainActor @Sendable () -> Void = {
+                    processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
+                                                httpsPort: httpsStore.activePort(for: app.id)) { message in
+                        NSApp.activate(ignoringOtherApps: true)
+                        showNSAlert(title: String(localized: "Could not open URL"), message: message)
+                    }
+                }
+                switch action {
+                case .openInBrowser: return open()
+                case .stop: return processManager.stop(app: app)
+                case .start, .startAndOpen: break
+                }
+
+                processManager.start(app: app)
+                // メイン画面が無いと起動失敗のアラートが見えないので、ここで出す。
+                if !processManager.isRunning(app: app), let alert = processManager.launchAlert {
+                    processManager.launchAlert = nil
+                    NSApp.activate(ignoringOtherApps: true)
+                    showNSAlert(title: alert.title, message: alert.message)
+                }
+                guard action == .startAndOpen else { return }
+                browserLauncher.openWhenReady(
+                    appID: app.id,
+                    snapshot: {
+                        .init(processID: processManager.launchedProcessID(for: app),
+                              detectedURL: processManager.detectedURLByAppID[app.id], configuredURL: app.localURL)
+                    },
+                    open: open,
+                    onTimeout: {
+                        // 数分後に前面へ割り込まないよう、アラートではなく通知で知らせる。
+                        Task {
+                            await AppNotificationService.sendIfAuthorized(
+                                title: String(format: String(localized: "%@ was not opened in the browser"), app.name),
+                                body: String(localized: "The app is running, but its URL did not respond. Check its logs, or set its Local URL.")
+                            )
+                        }
+                    }
+                )
+            },
+            changes: Publishers.Merge(processManager.$statusTextByAppID.map { _ in () },
+                                      processManager.$detectedURLByAppID.map { _ in () }).eraseToAnyPublisher()
+        )
+    }
+
+    /// URL スキームで届いた要求を、それを表示できる場所まで運ぶ。
+    ///
+    /// 確認シートもエラーアラートも main ウィンドウが宿主なので、
+    /// メニューバーだけの状態で URL が来たときはここでウィンドウを開く。
+    private func routeURLCommandIfNeeded() {
+        guard urlRouter.pendingDraft != nil || urlRouter.errorAlert != nil else { return }
+
+        // 規約に同意するまでは登録させない。URL からゲートを迂回されないよう、
+        // 受け取った要求は破棄して規約画面だけを出す。
+        guard settingsStore.hasAcceptedTerms else {
+            urlRouter.discardPendingDraft()
+            urlRouter.errorAlert = nil
+            showTerms()
+            return
+        }
+
+        showMain()
+    }
+
+    // MARK: - メニューバー用スナップショット
+
+    /// メニューバーは observable state を持たず、値のスナップショットだけを受け取る。
+    private var menuBarSections: [MenuBarSectionData] {
+        // 非表示にしたアプリ（アプリ自身か、所属グループで隠したもの）はここで落とす。
+        // 分岐が 2 本あるので先に絞っておく。
+        let visibleApps = AppListGrouping.menuBarApps(apps: appStore.apps, groups: groupStore.groups)
+
+        // グループを 1 つも作っていないうちは見出しを出さない。title を nil に
+        // したまま 1 セクションだけ渡し、MenuBarView を従来の平坦な描画に落とす。
+        guard !groupStore.groups.isEmpty else {
+            let items = visibleApps.map(menuBarItem)
+            return items.isEmpty ? [] : [MenuBarSectionData(id: nil, title: nil, items: items)]
+        }
+
+        // 空のグループはメニューバーには出さない（項目数を抑える）。
+        // 全員が非表示になったグループも、この指定によって見出しごと消える。
+        return AppListGrouping.sections(
+            apps: visibleApps,
+            groups: groupStore.groups,
+            includingEmptyGroups: false
+        ).map { section in
+            MenuBarSectionData(
+                id: section.id,
+                title: section.name ?? String(localized: "Ungrouped"),
+                items: section.apps.map(menuBarItem)
+            )
+        }
+    }
+
+    /// メニューバー上部の「起動中」表示用スナップショット。
+    /// 起動中であることはメニューバーからの表示可否とは無関係なので、
+    /// showsInMenuBar では絞らず、起動中のアプリはすべて出す。
+    private var menuBarRunningApps: [MenuBarRunningAppData] {
+        appStore.apps
+            .filter { processManager.isRunning(app: $0) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map { app in
+                MenuBarRunningAppData(
+                    id: app.id,
+                    name: app.name,
+                    localURL: processManager.resolvedURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id), httpsPort: httpsStore.activePort(for: app.id))
+                )
+            }
+    }
+
+    /// 登録はされているがメニューバーから隠しているアプリの数。
+    /// 空状態の文言を「未登録」と「全部隠した」で出し分けるために渡す。
+    private var hiddenMenuBarItemCount: Int {
+        appStore.apps.count - AppListGrouping.menuBarApps(apps: appStore.apps, groups: groupStore.groups).count
+    }
+
+    /// Hosts メニューのスナップショット。ドメインを設定したアプリと、プロファイルのあるグループだけを出す。
+    private var menuBarHosts: MenuBarHostsData {
+        let configuration = hostsStore.configuration
+        let appDomains = appStore.apps.compactMap { app -> MenuBarHostsData.Item? in
+            guard let binding = configuration.appDomain(for: app.id), !binding.hostnames.isEmpty else { return nil }
+            return MenuBarHostsData.Item(
+                id: app.id,
+                title: String(format: String(localized: "%1$@ — %2$@"), app.name, binding.hostnames.joined(separator: ", ")),
+                isOn: binding.isEnabled
+            )
+        }
+        let groups = configuration.groups.compactMap { group -> MenuBarHostsData.Group? in
+            let profiles = configuration.profiles(in: group.id)
+            guard !profiles.isEmpty else { return nil }
+            return MenuBarHostsData.Group(
+                id: group.id,
+                name: group.name,
+                isExclusive: group.mode == .exclusive,
+                profiles: profiles.map { MenuBarHostsData.Item(id: $0.id, title: $0.name, isOn: $0.isEnabled) }
+            )
+        }
+
+        let notice: String?
+        if hostsHelperManager.status != .enabled {
+            notice = String(localized: "Install the hosts helper in the Hosts tab to switch entries.")
+        } else if hostsStore.fileStatus != .inSync {
+            notice = String(localized: "/etc/hosts needs attention. Open the Hosts tab.")
+        } else {
+            notice = nil
+        }
+
+        return MenuBarHostsData(
+            appDomains: appDomains,
+            groups: groups,
+            canToggle: hostsHelperManager.status == .enabled && !hostsStore.isApplying,
+            notice: notice,
+            isAllOff: configuration.isAllOff,
+            canRestore: configuration.canRestoreLastEnabled
+        )
+    }
+
+    /// メニューバーからの切り替えが失敗したとき。メイン画面が無いこともあるのでアラートで出す。
+    private func showHostsFailure(_ failure: HostsStore.Failure) {
+        let message = failure.message { $0.displayName(apps: appStore.apps, configuration: hostsStore.configuration) }
+        NSApp.activate(ignoringOtherApps: true)
+        showNSAlert(title: String(localized: "Could not update /etc/hosts"), message: message)
+    }
+
+    private func menuBarItem(_ app: DevApp) -> MenuBarItemData {
+        MenuBarItemData(
+            id: app.id,
+            name: app.name,
+            workingDirectory: app.workingDirectory,
+            localURL: processManager.resolvedURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id), httpsPort: httpsStore.activePort(for: app.id)),
+            isRunning: processManager.isRunning(app: app),
+            hasCommand: !app.shellCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
+    }
+}
+
+// MARK: - Commands
+
+struct AppCommands: Commands {
+    var onQuickSwitcher: () -> Void = {}
+    let onShowSettings: () -> Void
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("Quick Switcher…", action: onQuickSwitcher)
+        }
+        CommandGroup(replacing: .appInfo) {
+            Button("About AppPlanter") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "about")
+            }
+            Button("Check for Updates…") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "about")
+            }
+        }
+
+        // 設定はメイン画面のタブなので、標準の設定ウィンドウの代わりにそのタブを開く。
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…", action: onShowSettings)
+            .keyboardShortcut(",", modifiers: .command)
+        }
+
+        CommandGroup(replacing: .help) {
+            Button("AppPlanter Help") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "help")
+            }
+            .keyboardShortcut("?", modifiers: .command)
+        }
+    }
+}
