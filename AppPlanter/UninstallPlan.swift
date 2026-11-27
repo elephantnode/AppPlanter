@@ -30,6 +30,8 @@ nonisolated enum UninstallPlan {
         /// 設定の上で ON の項目がある。区画が無くても OFF にそろえる。
         var hasEnabledHostsItems: Bool
         var helper: HostsHelperRegistration.Status
+        /// 登録されたヘルパーが違う版か、応答しない（`HostsHelperCompatibility.needsUpdate`）。
+        var helperNeedsUpdate = false
         var hasCertificate: Bool
         var launchAtLogin: Bool
         /// AppPlanter が入れたと確かめられた `plant`。
@@ -53,6 +55,8 @@ nonisolated enum UninstallPlan {
     enum Blocker: Equatable {
         /// 区画が残っているのに、ヘルパーが使えない。
         case helperNeeded(HostsHelperRegistration.Status)
+        /// 区画が残っているのに、登録されたヘルパーが違う版か応答しない。先に入れ替えてもらう。
+        case helperNeedsUpdate
         case brokenHostsFile(HostsFileDocument.BrokenReason)
         case unreadableHostsFile
     }
@@ -71,7 +75,9 @@ nonisolated enum UninstallPlan {
         case .clean: return nil
         case .unreadable: return .unreadableHostsFile
         case .broken(let reason): return .brokenHostsFile(reason)
-        case .hasBlock: return state.helper == .enabled ? nil : .helperNeeded(state.helper)
+        case .hasBlock:
+            guard state.helper == .enabled else { return .helperNeeded(state.helper) }
+            return state.helperNeedsUpdate ? .helperNeedsUpdate : nil
         }
     }
 

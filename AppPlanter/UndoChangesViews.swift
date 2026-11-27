@@ -188,6 +188,14 @@ struct UndoChangesSheet: View {
                 if blocker == .helperNeeded(.requiresApproval) {
                     Button("Open System Settings") { HostsHelperRegistration.openSystemSettings() }
                 }
+                if blocker == .helperNeedsUpdate {
+                    Button("Update Helper") {
+                        Task {
+                            await helperManager.update()
+                            recheck()
+                        }
+                    }
+                }
                 Button("Check Again") { recheck() }
             }
         }
@@ -231,6 +239,8 @@ struct UndoChangesSheet: View {
             String(localized: "AppPlanter's section is still in /etc/hosts, and the hosts helper that removes it is waiting for approval. Approve it in System Settings, then check again.")
         case .helperNeeded:
             String(localized: "AppPlanter's section is still in /etc/hosts, but the hosts helper that removes it is not installed. Install it from the Hosts tab, then check again.")
+        case .helperNeedsUpdate:
+            String(localized: "AppPlanter's section is still in /etc/hosts, and the hosts helper that removes it needs to be updated first.")
         case .brokenHostsFile(let reason):
             reason.message + "\n\n" + String(localized: "Fix or remove the AppPlanter lines in /etc/hosts by hand, then reload.")
         case .unreadableHostsFile:
@@ -248,7 +258,7 @@ struct UndoChangesSheet: View {
     /// 今の状態を集める。`plant` の場所はログインシェルの PATH で探すので、メインスレッドから外す。
     private func currentState() async -> UninstallPlan.State {
         hostsStore.refresh()
-        helperManager.refresh()
+        await helperManager.refreshAndCheck()
         await httpsStore.loadStatus()
 
         let bundled = CLIInstaller.bundledScriptURL()
@@ -267,6 +277,7 @@ struct UndoChangesSheet: View {
             hostsFile: UninstallPlan.hostsFile(fileText: hostsStore.fileText),
             hasEnabledHostsItems: !hostsStore.configuration.isAllOff,
             helper: helperManager.status,
+            helperNeedsUpdate: helperManager.compatibility.needsUpdate,
             hasCertificate: hasCertificate,
             launchAtLogin: settingsStore.launchAtLogin,
             plant: plant.ours,

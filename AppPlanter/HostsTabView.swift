@@ -49,8 +49,7 @@ struct HostsTabView: View {
     /// （押しても必ず失敗するため）。理由はバナーで示す。
     private var canToggle: Bool {
         guard helperManager.status == .enabled, !hostsStore.isApplying else { return false }
-        if case .mismatched = helperManager.compatibility { return false }
-        return true
+        return !helperManager.compatibility.needsUpdate
     }
 
     var body: some View {

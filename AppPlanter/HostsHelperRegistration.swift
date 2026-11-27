@@ -62,12 +62,27 @@ nonisolated enum HostsHelperCompatibility: Equatable {
     case current
     /// 違う版。古いアプリの頃から動き続けているか、アプリを古い版に戻した。
     case mismatched(reported: Int)
-    /// 問い合わせていない、または応答が無い。
+    /// 登録されているのに応答が無い。
+    ///
+    /// 典型は、古いヘルパーが動いたままアプリを置き換えた場合。動いているプロセスのバイナリが
+    /// ディスク上で入れ替わるので、アプリはその署名を確かめられず、応答を受け取れない
+    /// （XPC が "forbidden due to code signing requirement" で拒否する）。登録し直せば、
+    /// launchd が古いプロセスを止め、今のアプリのバイナリから起動する。
+    case unreachable
+    /// まだ問い合わせていない。
     case unknown
 
     static func check(reported: Int?, expected: Int = HostsHelperConstants.protocolVersion) -> Self {
-        guard let reported else { return .unknown }
+        guard let reported else { return .unreachable }
         return reported == expected ? .current : .mismatched(reported: reported)
+    }
+
+    /// 入れ替えを案内するか。どちらも、そのままでは書き込みが必ず失敗する。
+    var needsUpdate: Bool {
+        switch self {
+        case .mismatched, .unreachable: true
+        case .current, .unknown: false
+        }
     }
 }
 
@@ -85,8 +100,13 @@ final class HostsHelperManager: ObservableObject {
         status = HostsHelperRegistration.status()
     }
 
-    /// 登録の状態を読み直し、使えるなら版も確かめる。
+    /// 登録の状態を読み直し、使えるなら版も確かめる（版の結果は後から届く）。
     func refresh() {
+        Task { await refreshAndCheck() }
+    }
+
+    /// `refresh` と同じだが、版を確かめ終わるまで待つ。
+    func refreshAndCheck() async {
         status = HostsHelperRegistration.status()
         generation += 1
         guard status == .enabled else {
@@ -94,11 +114,9 @@ final class HostsHelperManager: ObservableObject {
             return
         }
         let current = generation
-        Task {
-            let reported = await PrivilegedHostsBackend.reportedProtocolVersion()
-            guard current == generation else { return }
-            compatibility = HostsHelperCompatibility.check(reported: reported)
-        }
+        let reported = await PrivilegedHostsBackend.reportedProtocolVersion()
+        guard current == generation else { return }
+        compatibility = HostsHelperCompatibility.check(reported: reported)
     }
 
     /// 違う版のヘルパーを入れ替える。登録を解除すると launchd が古いプロセスを止め、

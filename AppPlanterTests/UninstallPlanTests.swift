@@ -9,6 +9,7 @@ final class UninstallPlanTests: XCTestCase {
         hostsFile: UninstallPlan.HostsFile = .clean,
         hasEnabledHostsItems: Bool = false,
         helper: HostsHelperRegistration.Status = .notRegistered,
+        helperNeedsUpdate: Bool = false,
         hasCertificate: Bool = false,
         launchAtLogin: Bool = false,
         plant: URL? = nil,
@@ -16,7 +17,7 @@ final class UninstallPlanTests: XCTestCase {
     ) -> UninstallPlan.State {
         UninstallPlan.State(
             hostsFile: hostsFile, hasEnabledHostsItems: hasEnabledHostsItems, helper: helper,
-            hasCertificate: hasCertificate, launchAtLogin: launchAtLogin, plant: plant, foreignPlant: foreignPlant
+            helperNeedsUpdate: helperNeedsUpdate, hasCertificate: hasCertificate, launchAtLogin: launchAtLogin, plant: plant, foreignPlant: foreignPlant
         )
     }
 
@@ -41,6 +42,15 @@ final class UninstallPlanTests: XCTestCase {
         for helper: HostsHelperRegistration.Status in [.notRegistered, .requiresApproval, .notFound] {
             XCTAssertEqual(UninstallPlan.blocker(for: state(hostsFile: .hasBlock, helper: helper)), .helperNeeded(helper))
         }
+    }
+
+    /// 区画が残っていて、登録されたヘルパーが違う版か応答しないときも始めない。
+    /// 区画が無ければ、ヘルパーの更新が要っても登録の解除はできる。
+    func testBlockWithHelperNeedingUpdateBlocks() {
+        XCTAssertEqual(UninstallPlan.blocker(for: state(hostsFile: .hasBlock, helper: .enabled, helperNeedsUpdate: true)), .helperNeedsUpdate)
+        let clean = state(helper: .enabled, helperNeedsUpdate: true)
+        XCTAssertNil(UninstallPlan.blocker(for: clean))
+        XCTAssertEqual(UninstallPlan.steps(for: clean), [.backUpSettings, .unregisterHelper])
     }
 
     /// 区画が無ければ、ヘルパーが無くても ON の項目を OFF にそろえられる。

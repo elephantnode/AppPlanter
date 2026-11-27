@@ -13,14 +13,17 @@ struct HostsHelperStatusView: View {
     var body: some View {
         switch status {
         case .enabled:
-            if case .mismatched = compatibility {
+            if compatibility.needsUpdate {
                 HostsStatusBanner(
                     systemImage: "arrow.triangle.2.circlepath",
                     tint: Theme.warning,
                     title: String(localized: "Update the helper"),
-                    detail: String(localized: "The hosts helper that is running belongs to another version of AppPlanter. Update it before changing /etc/hosts. macOS may ask you to approve it again.")
+                    detail: compatibility == .unreachable
+                        ? String(localized: "AppPlanter cannot reach the hosts helper that is running. This happens when AppPlanter is replaced while an older helper is still running. Update it before changing /etc/hosts. macOS may ask you to approve it again.")
+                        : String(localized: "The hosts helper that is running belongs to another version of AppPlanter. Update it before changing /etc/hosts. macOS may ask you to approve it again.")
                 ) {
                     Button("Update Helper") { update() }
+                    Button("Check Again") { refresh() }
                 }
             }
         case .notRegistered:

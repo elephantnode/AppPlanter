@@ -14,8 +14,14 @@ final class HostsHelperCompatibilityTests: XCTestCase {
         XCTAssertEqual(HostsHelperCompatibility.check(reported: 3, expected: 2), .mismatched(reported: 3))
     }
 
-    func testNoReplyIsUnknown() {
-        XCTAssertEqual(HostsHelperCompatibility.check(reported: nil, expected: 2), .unknown)
+    /// 登録されているのに答えない（置き換えたアプリが、古いプロセスの署名を確かめられない）も入れ替えの対象。
+    func testNoReplyIsUnreachableAndNeedsUpdate() {
+        XCTAssertEqual(HostsHelperCompatibility.check(reported: nil, expected: 2), .unreachable)
+        XCTAssertTrue(HostsHelperCompatibility.unreachable.needsUpdate)
+        XCTAssertTrue(HostsHelperCompatibility.mismatched(reported: 1).needsUpdate)
+        XCTAssertFalse(HostsHelperCompatibility.current.needsUpdate)
+        // まだ問い合わせていないうちは案内しない。
+        XCTAssertFalse(HostsHelperCompatibility.unknown.needsUpdate)
     }
 
     /// 終了しない版 1 のヘルパーを見分けるため、版は 2 以上でなければならない。

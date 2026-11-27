@@ -1169,6 +1169,17 @@
         }
       }
     },
+    "AppPlanter cannot reach the hosts helper that is running. This happens when AppPlanter is replaced while an older helper is still running. Update it before changing /etc/hosts. macOS may ask you to approve it again." : {
+      "comment" : "Detail of the banner in the Hosts tab when the registered hosts helper does not answer.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動いているヘルパーと通信できません。古いヘルパーが動いたまま AppPlanter を置き換えると、こうなります。/etc/hosts を変更する前に更新してください。macOS から承認をもう一度求められることがあります。"
+          }
+        }
+      }
+    },
     "AppPlanter comes to the front and opens the **New App** form filled in with those values. Nothing is registered until you click **Add**, so you can correct anything first." : {
       "localizations" : {
         "ja" : {
@@ -1432,6 +1443,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "/etc/hosts に AppPlanter の区画が残っていますが、それを取り除くヘルパーがインストールされていません。Hosts タブからインストールしてから、再確認してください。"
+          }
+        }
+      }
+    },
+    "AppPlanter's section is still in /etc/hosts, and the hosts helper that removes it needs to be updated first." : {
+      "comment" : "Shown in the Undo Changes sheet when the hosts helper has to be updated before AppPlanter's section can be removed.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/etc/hosts に AppPlanter の区画が残っていて、それを取り除くヘルパーを先に更新する必要があります。"
           }
         }
       }
