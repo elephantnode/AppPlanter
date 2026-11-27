@@ -44,6 +44,8 @@ For each release:
 
 ## 4. Clean Machine Sanity Check
 
+Do this on a second Mac or user account. On the development Mac, every Xcode and `xcodebuild` build leaves another `AppPlanter.app` with the same bundle identifier and build number (DerivedData, scratch directories, mounted DMGs). macOS resolves the helper by those two values, so a development copy can be picked instead of the installed one: the helper is then refused with `Launch Constraint Violation`, and approving it in System Settings changes nothing. If that happens, list the copies with `lsregister -dump | grep -E '^path: .*/AppPlanter\.app'` (`lsregister` is in `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`), delete the build copies, eject the DMGs, and if the helper still does not start, `sudo sfltool resetbtm` and restart.
+
 - [ ] Install from generated DMG on a secondary Mac/user profile
 - [ ] Confirm app launches without removing quarantine manually
 - [ ] Confirm first-run behavior and notification prompts are acceptable

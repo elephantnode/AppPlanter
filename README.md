@@ -312,6 +312,9 @@ It uses real NSPanel windows with memory-only data and fake editor opening, and 
   - Node.js does not use the macOS trust settings by default. Set `NODE_EXTRA_CA_CERTS=~/.appplanter/https/ca.pem` for Node clients.
 - The Hosts tab keeps asking to approve the helper:
   - Turn on AppPlanter in System Settings > General > Login Items & Extensions, then click **Check Again**.
+- The helper is approved, but the Hosts tab still shows **Update Helper** or cannot change `/etc/hosts`:
+  - Click **Update Helper** once and approve the helper again if macOS asks.
+  - If that does not help, macOS's record of background items may be out of date. Quit AppPlanter, run `sudo sfltool resetbtm` in Terminal, and restart your Mac. Then open AppPlanter, install the helper from the Hosts tab, and approve it. Note that this resets the approval of **every** app's login items and background items, so other apps may ask again.
 
 ---
 
