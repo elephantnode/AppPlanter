@@ -96,6 +96,11 @@ nonisolated enum HostsConfigurationEditing {
                 result.appDomains.remove(at: index)
             } else {
                 result.appDomains[index].hostnames = normalized
+                // HTTPS にできる名前（ドットを含む名前）が 1 つも残らなければ、HTTPS を外す。
+                // 残すと、チェックは付いているのに http で開く、という食い違った表示になる。
+                if !normalized.contains(where: CertificateScope.isEligible) {
+                    result.appDomains[index].usesHTTPS = false
+                }
             }
         } else if !normalized.isEmpty {
             result.appDomains.append(AppDomainBinding(appID: appID, hostnames: normalized))

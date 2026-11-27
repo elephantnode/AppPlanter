@@ -4576,6 +4576,17 @@
         }
       }
     },
+    "None of these domains can use HTTPS, so HTTPS is turned off for this app when you save." : {
+      "comment" : "Note under the domain field when none of an HTTPS app's domains has a dot.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのドメインも HTTPS を使えないので、保存するとこのアプリの HTTPS は OFF になります。"
+          }
+        }
+      }
+    },
     "No editors registered" : {
       "localizations" : {
         "ja" : {

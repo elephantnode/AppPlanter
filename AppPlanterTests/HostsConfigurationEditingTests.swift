@@ -212,4 +212,18 @@ final class HostsConfigurationEditingTests: XCTestCase {
         let off = HostsConfigurationEditing.turningAllOff(makeConfig().0)
         XCTAssertNil(HostsConfigurationEditing.disablingAll(off).lastEnabled)
     }
+
+    /// HTTPS にできる名前が残らなければ HTTPS を外す。1 つでも残れば外さない。
+    func testHTTPSIsTurnedOffWhenNoDomainCanUseIt() {
+        let id = UUID()
+        let configuration = HostsConfiguration(appDomains: [
+            AppDomainBinding(appID: id, hostnames: ["myapp.test"], isEnabled: true, usesHTTPS: true),
+        ])
+        let singleLabel = HostsConfigurationEditing.settingHostnames(["myapp"], forApp: id, in: configuration)
+        XCTAssertEqual(singleLabel.appDomains.first?.hostnames, ["myapp"])
+        XCTAssertEqual(singleLabel.appDomains.first?.usesHTTPS, false)
+
+        let mixed = HostsConfigurationEditing.settingHostnames(["myapp", "other.test"], forApp: id, in: configuration)
+        XCTAssertEqual(mixed.appDomains.first?.usesHTTPS, true)
+    }
 }

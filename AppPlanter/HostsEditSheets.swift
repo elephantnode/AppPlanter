@@ -31,7 +31,13 @@ struct AppDomainField: View {
                     return true
                 }
                 .map(\.message) + httpsNotes(for: hostname)
-        }
+        } + httpsTurnsOffNote
+    }
+
+    /// 保存すると HTTPS が外れること（`HostsConfigurationEditing.settingHostnames`）を先に知らせる。
+    private var httpsTurnsOffNote: [String] {
+        guard usesHTTPS, !hostnames.isEmpty, !hostnames.contains(where: CertificateScope.isEligible) else { return [] }
+        return [String(localized: "None of these domains can use HTTPS, so HTTPS is turned off for this app when you save.")]
     }
 
     /// HTTPS を使うアプリだけに当てはまる注意。CA の範囲の規則（`CertificateScope`）に合わせる。
