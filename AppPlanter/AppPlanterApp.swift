@@ -203,6 +203,7 @@ struct AppPlanterApp: App {
             MainWindowContent()
                 .environmentObject(appStore)
                 .environmentObject(processManager)
+                .environmentObject(processManager.logs)
                 .environmentObject(editorStore)
                 .environmentObject(portManager)
                 .environmentObject(groupStore)

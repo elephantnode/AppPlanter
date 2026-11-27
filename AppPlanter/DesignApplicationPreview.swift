@@ -35,6 +35,7 @@ struct DesignApplicationPreview: View {
         }
             .environmentObject(data.apps)
             .environmentObject(data.processes)
+            .environmentObject(data.processes.logs)
             .environmentObject(data.editors)
             .environmentObject(data.ports)
             .environmentObject(data.groups)
@@ -53,7 +54,7 @@ private final class DesignApplicationPreviewData: ObservableObject {
     let apps: AppRegistryStore
     let groups: GroupRegistryStore
     let editors: EditorRegistryStore
-    let processes = ProcessManager(preparesRuntime: false)
+    let processes = ProcessManager(runtime: .preview)
     let ports = PortManager()
     let hosts: HostsStore
     /// 待ち受けもキーチェーンの参照も、`follow` か操作をするまで始まらない。
@@ -105,13 +106,13 @@ private final class DesignApplicationPreviewData: ObservableObject {
             PortInfo(port: 5173, pid: 2147483646, processGroupID: 2147483646, processName: "node", commandLine: "node vite --host localhost")
         ]
         processes.selectedLogAppID = docs.id
-        processes.logsByAppID[docs.id] = "$ npm run dev\n\n  ready in 184 ms\n  http://localhost:4321/\n\n  watching for file changes…"
+        processes.logs.replace("$ npm run dev\n\n  ready in 184 ms\n  http://localhost:4321/\n\n  watching for file changes…", for: docs.id)
         processes.detectedURLByAppID[docs.id] = "http://localhost:4321/"
         if stress {
             ports.ports[0] = PortInfo(port: 65535, pid: 2147483647, processGroupID: 2147483647,
                                       processName: "AppPlanter Documentation Preview Server", commandLine: "node /Preview/workspaces/documentation-and-component-library/node_modules/.bin/astro dev --host localhost --port 65535")
             processes.detectedURLByAppID[docs.id] = "http://localhost:4321/development/documentation-and-component-library/preview?workspace=AppPlanter"
-            processes.logsByAppID[docs.id] = (1...36).map { "[preview] \($0)  GET /documentation/components/application-launcher 200  12ms" }.joined(separator: "\n")
+            processes.logs.replace((1...36).map { "[preview] \($0)  GET /documentation/components/application-launcher 200  12ms" }.joined(separator: "\n"), for: docs.id)
         }
         if empty {
             ports.ports = []

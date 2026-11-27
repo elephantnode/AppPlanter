@@ -6,7 +6,12 @@ struct LogsTabView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     private var style: Theme.Style { .application(for: colorScheme) }
     @EnvironmentObject var processManager: ProcessManager
+    /// ログはここから読む。`ProcessManager` には実行状態だけがあり、ログが流れても描き直されない。
+    @EnvironmentObject var logs: LogStore
     @EnvironmentObject var appStore: AppRegistryStore
+
+    /// 選んでいるアプリのログ（最大 200 KB）。辞書を引くだけで、文字列は複製しない。
+    private var logText: String { logs.text(for: processManager.selectedLogAppID) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -34,7 +39,7 @@ struct LogsTabView: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    Text(processManager.selectedLogText())
+                    Text(logText)
                         .font(Theme.Typography.code)
                         .lineSpacing(2)
                         .foregroundStyle(Theme.consoleText)
@@ -46,7 +51,7 @@ struct LogsTabView: View {
                 // ログはライト・ダークどちらでも暗い面に明るい文字で出す。
                 .background(Theme.console, in: RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous))
                 .overlay(alignment: .topLeading) {
-                    if processManager.selectedLogText().isEmpty {
+                    if logText.isEmpty {
                         Label(processManager.selectedLogAppID == nil
                               ? "Select an app to view its logs"
                               : "Run logs for the selected app will appear here", systemImage: "text.alignleft")
@@ -60,7 +65,8 @@ struct LogsTabView: View {
                     RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous)
                         .stroke(style.border(increasedContrast: contrast == .increased), lineWidth: contrast == .increased ? 1 : 0.5)
                 )
-                .onChange(of: processManager.selectedLogText()) {
+                // 200 KB の文字列同士を比べず、反映の番号で判定する。
+                .onChange(of: logs.revision) {
                     proxy.scrollTo("logBottom", anchor: .bottom)
                 }
                 .onChange(of: processManager.selectedLogAppID) {
@@ -88,7 +94,7 @@ struct LogsTabView: View {
     private var logActions: some View {
         HStack(spacing: Theme.Space.sm) {
             Button {
-                let log = processManager.selectedLogText()
+                let log = logText
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(log, forType: .string)
             } label: {
@@ -102,7 +108,7 @@ struct LogsTabView: View {
             .buttonStyle(SecondaryPillButtonStyle(tint: Theme.danger))
         }
         .fixedSize()
-        .disabled(processManager.selectedLogText().isEmpty)
+        .disabled(logText.isEmpty)
     }
 
     @ViewBuilder

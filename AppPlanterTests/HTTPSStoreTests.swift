@@ -141,7 +141,7 @@ final class HTTPSStoreTests: XCTestCase {
     }
 
     func testResolvedURLWithHTTPS() {
-        let processes = ProcessManager(preparesRuntime: false)
+        let processes = ProcessManager(runtime: .preview)
         var app = DevApp(id: appID, name: "a", workingDirectory: "/", shellCommand: "x")
         XCTAssertNil(processes.resolvedURL(for: app, preferredHost: "a.test"))
         XCTAssertEqual(processes.resolvedURL(for: app, preferredHost: "a.test", httpsPort: 443), "https://a.test")

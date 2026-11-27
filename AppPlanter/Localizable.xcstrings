@@ -119,6 +119,17 @@
         }
       }
     },
+    "[... Older log lines were removed ...]" : {
+      "comment" : "First line of an app's log after its oldest lines were dropped to stay under the size limit.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[... 古いログは省略されました ...]"
+          }
+        }
+      }
+    },
     "**HTTPS** opens an app's domain as `https://` without a browser warning. The first time, AppPlanter creates a local certificate and macOS asks for your password to trust it. HTTPS works while the app's domain is on; until it is ready, the app opens with `http://`. Remove the certificate or change the port in Settings > General." : {
       "localizations" : {
         "ja" : {

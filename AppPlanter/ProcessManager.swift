@@ -9,18 +9,121 @@ struct AppLaunchAlertInfo: Identifiable {
     let message: String
 }
 
+/// 1 回の起動の記録。プロセス・出力のパイプ・ログファイルをまとめて持つ。
+///
+/// アプリの ID ではなく起動ごとに持つのは、停止の直後に起動し直したとき、古いプロセスの
+/// 後片付けが新しいプロセスのパイプやログファイルを閉じないようにするため（ARC-02）。
+@MainActor
+final class RunningProcess {
+    let process: Process
+    let pipe: Pipe
+    /// 出力を読み取る裏のスレッドから書く。メインスレッドではファイルに触らない。
+    nonisolated let logFile: LogFileWriter
+    /// 読み取った文字の受け渡し口。メインスレッドへの受け渡しを同時に 1 つまでにする。
+    nonisolated let output = OutputBuffer()
+
+    init(process: Process, pipe: Pipe, logFile: FileHandle?) {
+        self.process = process
+        self.pipe = pipe
+        self.logFile = LogFileWriter(handle: logFile)
+    }
+
+    var isRunning: Bool { process.isRunning }
+
+    /// 出力の読み取りをやめ、ログファイルを閉じる。何度呼んでもよい。
+    func closeOutput() {
+        pipe.fileHandleForReading.readabilityHandler = nil
+        logFile.close()
+    }
+}
+
+/// ログファイル。出力を読み取る裏のスレッドと、メインスレッド（起動・停止の記録、後片付け）の
+/// 両方から触るので、書き込みと閉じる処理はロックで順番を守る。
+nonisolated final class LogFileWriter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handle: FileHandle?
+
+    init(handle: FileHandle?) {
+        self.handle = handle
+    }
+
+    /// 書けなくなったら（ディスクがいっぱいなど）閉じて、以後は書かない。
+    /// 古い `write(_:)` は失敗すると Objective-C の例外でアプリごと落ちるので使わない（ARC-09）。
+    func write(_ data: Data) {
+        guard !data.isEmpty else { return }
+        lock.withLock {
+            guard let handle else { return }
+            do {
+                try handle.write(contentsOf: data)
+            } catch {
+                try? handle.close()
+                self.handle = nil
+            }
+        }
+    }
+
+    func close() {
+        lock.withLock {
+            try? handle?.close()
+            handle = nil
+        }
+    }
+}
+
+/// 読み取った出力を文字にして溜め、メインスレッドにまとめて渡す。
+///
+/// 読み取りのたびにメインスレッドへ処理を予約すると、出力がメインスレッドより速いとき、予約が
+/// 中のデータごと際限なく溜まる（毎秒 2 MB の出力で、メモリが毎秒 200 MB ずつ増えた）。ここで溜め、
+/// 予約は同時に 1 つまでにする。溜める量も画面のログの上限までにし、追いつかない分は古い行から捨てる
+/// （ファイルには `LogFileWriter` が全部書く）。
+nonisolated final class OutputBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var decoder = UTF8ChunkDecoder()
+    private var text = ""
+    private var isScheduled = false
+
+    /// 溜める。true が返ったら、呼び出し側がメインスレッドへの受け渡しを 1 つ予約する。
+    func append(_ data: Data) -> Bool {
+        lock.withLock {
+            text = ProcessLogService.append(decoder.decode(data), to: text)
+            guard !isScheduled else { return false }
+            isScheduled = true
+            return true
+        }
+    }
+
+    /// 溜まった分を受け取る。この後に届いた分は、次の予約で渡す。
+    func take() -> String {
+        lock.withLock {
+            defer {
+                text = ""
+                isScheduled = false
+            }
+            return text
+        }
+    }
+}
+
 @MainActor
 final class ProcessManager: NSObject, ObservableObject {
-    @Published var logsByAppID: [UUID: String] = [:]
+    /// どこで使われるか。プレビューでは何も起動しない。テストではログを一時フォルダに書き、通知を出さない。
+    enum Runtime {
+        case app
+        case preview
+        case testing(logDirectory: URL)
+    }
+
+    /// 画面に出すログ。届くたびに描き直さないよう、状態とは別の `ObservableObject` に分けてある。
+    let logs: LogStore
     @Published var selectedLogAppID: UUID?
     @Published var statusTextByAppID: [UUID: String] = [:]
     @Published var detectedURLByAppID: [UUID: String] = [:]
     @Published var launchAlert: AppLaunchAlertInfo?
 
-    private var runningProcesses: [UUID: Process] = [:]
-    private var outputPipes: [UUID: Pipe] = [:]
+    private var runs: [UUID: RunningProcess] = [:]
     private var appNamesByID: [UUID: String] = [:]
-    private var logFileHandles: [UUID: FileHandle] = [:]
+    /// あると分かったログファイル。描画のたびにディスクを見に行かないため。
+    private var knownLogFiles: [UUID: URL] = [:]
     private var terminationObserver: NSObjectProtocol?
     // AppPlanter が SIGTERM を送ったプロセス。終了コードが 0 以外でもクラッシュ扱いにしない。
     // app.id ではなく Process 単位で持つのは、停止直後に再起動した新しいプロセスと混ざらないようにするため。
@@ -31,7 +134,7 @@ final class ProcessManager: NSObject, ObservableObject {
     var onFolderAccessBlocked: ((DevApp) -> Void)?
 
     // ~/.appplanter/logs/ ディレクトリ（初回アクセス時に作成）
-    private static let logDirectory: URL = {
+    private static let appLogDirectory: URL = {
         let dir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".appplanter/logs")
         do {
@@ -44,17 +147,19 @@ final class ProcessManager: NSObject, ObservableObject {
 
     // ユーザーのシェル環境変数 — バックグラウンドで解決してキャッシュ
     private var resolvedEnvironment: [String: String]?
-    private let preparesRuntime: Bool
+    private let runtime: Runtime
 
     override convenience init() {
-        self.init(preparesRuntime: true)
+        self.init(runtime: .app)
     }
 
-    /// 表示検証では通知要求・ログインシェル取得・実ログ参照を行わない。
-    init(preparesRuntime: Bool) {
-        self.preparesRuntime = preparesRuntime
+    /// プレビューでは通知要求・ログインシェル取得・実ログ参照を行わない。
+    /// テストでは起動はするが、通知とログインシェルの取得は行わず、ログは指定のフォルダに書く。
+    init(runtime: Runtime, logs: LogStore? = nil) {
+        self.runtime = runtime
+        self.logs = logs ?? LogStore()
         super.init()
-        guard preparesRuntime else { return }
+        guard case .app = runtime else { return }
 
         UNUserNotificationCenter.current().delegate = self
         Task { await requestNotificationPermissionIfNeeded() }
@@ -81,18 +186,41 @@ final class ProcessManager: NSObject, ObservableObject {
         resolvedEnvironment ?? ProcessInfo.processInfo.environment
     }
 
+    private var canLaunch: Bool {
+        if case .preview = runtime { return false }
+        return true
+    }
+
+    private var sendsNotifications: Bool {
+        if case .app = runtime { return true }
+        return false
+    }
+
+    private var logDirectory: URL? {
+        switch runtime {
+        case .app: return Self.appLogDirectory
+        case .preview: return nil
+        case .testing(let directory): return directory
+        }
+    }
+
     // MARK: - Public API
 
     func terminateAll() {
-        for (_, process) in runningProcesses where process.isRunning {
-            stopRequestedProcesses.insert(ObjectIdentifier(process))
-            kill(-process.processIdentifier, SIGTERM)
+        for run in runs.values where run.isRunning {
+            stopRequestedProcesses.insert(ObjectIdentifier(run.process))
+            kill(-run.process.processIdentifier, SIGTERM)
         }
     }
 
     func start(app: DevApp) {
-        guard preparesRuntime else { return }
+        guard canLaunch else { return }
         guard !isRunning(app: app) else { return }
+        // 前回のプロセスは終わっているが、後片付けがまだ届いていない。ここで片付けておけば、
+        // 後から届く古い後片付けは自分の分（もう閉じたもの）にしか触れない。
+        if let previous = runs.removeValue(forKey: app.id) {
+            previous.closeOutput()
+        }
 
         if let errorMessage = validateBeforeLaunch(app: app) {
             statusTextByAppID[app.id] = "Validation failed"
@@ -110,28 +238,44 @@ final class ProcessManager: NSObject, ObservableObject {
         let launch = ProcessExecutionController.makeProcess(for: app, environment: shellEnvironment())
         let process = launch.process
         let pipe = launch.pipe
+        let run = RunningProcess(process: process, pipe: pipe, logFile: openLogFile(for: app))
 
-        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+        // run はパイプを持ち、パイプはこのハンドラを持つので、ここでは弱く参照する（循環参照を避ける）。
+        // ここは裏のスレッド。ファイルへの書き込みはここで済ませ、メインスレッドには文字だけを渡す。
+        pipe.fileHandleForReading.readabilityHandler = { [weak self, weak run] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+            guard !data.isEmpty, let run else { return }
+            // ファイルには届いたバイトをそのまま書く（文字に直したものを書き戻さない）。
+            run.logFile.write(data)
+            // 受け渡しの予約がすでにあれば、溜めるだけでよい。
+            guard run.output.append(data) else { return }
 
-            Task { @MainActor [weak self, text] in
+            // 読み取った分は、終了の後片付けの後に届いても出す（落ちる直前のエラーなど）。
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.appendLog(text, for: app.id)
+                let text = run.output.take()
+                // 起動し直した後に古いプロセスから届いた出力だけは、新しいログに混ぜない。
+                if let current = self.runs[app.id], current !== run { return }
+                self.logs.append(text, for: app.id)
                 self.detectURLIfNeeded(in: text, for: app)
-                if FolderAccess.suggestsBlocking(in: text), let running = self.runningProcesses[app.id] {
-                    self.checkFolderAccess(for: app, processID: ObjectIdentifier(running))
+                if FolderAccess.suggestsBlocking(in: text) {
+                    self.checkFolderAccess(for: app, processID: ObjectIdentifier(run.process))
                 }
                 if self.selectedLogAppID == nil { self.selectedLogAppID = app.id }
             }
         }
 
-        process.terminationHandler = { [weak self] p in
+        process.terminationHandler = { [weak self, weak run] p in
             let code = p.terminationStatus
             let processID = ObjectIdentifier(p)
-            Task { @MainActor [weak self] in
+            Task { @MainActor [weak self, weak run] in
                 guard let self else { return }
                 let stopRequested = self.stopRequestedProcesses.remove(processID) != nil
+                self.folderCheckedProcesses.remove(processID)
+                // 片付けるのは、このプロセス自身のパイプとログファイルだけ。
+                defer { run?.closeOutput() }
+                // すでに起動し直していれば、アプリの状態は新しいプロセスのもの。触らない。
+                guard let run, self.runs[app.id] === run else { return }
                 switch ProcessExitClassifier.classify(exitCode: code, stopRequested: stopRequested) {
                 case .stopped:
                     self.statusTextByAppID[app.id] = "Stopped"
@@ -141,12 +285,8 @@ final class ProcessManager: NSObject, ObservableObject {
                 case .crashed:
                     self.checkFolderAccess(for: app, processID: processID)
                     self.statusTextByAppID[app.id] = "Exited with code \(code)"
-                    let crashLine = "\nProcess exited with code \(code)\n"
-                    self.logsByAppID[app.id, default: ""] += crashLine
-                    if let data = crashLine.data(using: .utf8) {
-                        self.logFileHandles[app.id]?.write(data)
-                    }
-                    if UserDefaults.standard.object(forKey: "notifyOnCrash") as? Bool ?? true {
+                    self.appendLog("\nProcess exited with code \(code)\n", for: app.id)
+                    if self.sendsNotifications, UserDefaults.standard.object(forKey: "notifyOnCrash") as? Bool ?? true {
                         Task {
                             await AppNotificationService.sendIfAuthorized(
                                 title: String(format: String(localized: "%@ crashed"), app.name),
@@ -155,18 +295,15 @@ final class ProcessManager: NSObject, ObservableObject {
                         }
                     }
                 }
-                self.closeLogFile(for: app.id)
-                self.runningProcesses[app.id] = nil
-                self.outputPipes[app.id]?.fileHandleForReading.readabilityHandler = nil
-                self.outputPipes[app.id] = nil
-                self.folderCheckedProcesses.remove(processID)
+                self.runs[app.id] = nil
             }
         }
 
         do {
             clearLog(for: app)
             detectedURLByAppID[app.id] = nil
-            openLogFile(for: app)
+            // 状態とログを先に用意しておく。起動の直後に届く出力が、照合（runs[app.id] === run）で弾かれないように。
+            runs[app.id] = run
 
             try process.run()
 
@@ -174,8 +311,6 @@ final class ProcessManager: NSObject, ObservableObject {
             // これにより kill(-pid, SIGTERM) で zsh とその子プロセス全体を停止できる。
             setpgid(process.processIdentifier, process.processIdentifier)
 
-            runningProcesses[app.id] = process
-            outputPipes[app.id] = pipe
             appNamesByID[app.id] = app.name
             statusTextByAppID[app.id] = "Running"
             selectedLogAppID = app.id
@@ -185,7 +320,7 @@ final class ProcessManager: NSObject, ObservableObject {
             appendSystemLogLine("Command: \(app.shellCommand)", for: app.id)
             appendSystemLogLine("", for: app.id)
 
-            if UserDefaults.standard.object(forKey: "notifyOnStart") as? Bool ?? true {
+            if sendsNotifications, UserDefaults.standard.object(forKey: "notifyOnStart") as? Bool ?? true {
                 Task {
                     await AppNotificationService.sendIfAuthorized(
                         title: String(format: String(localized: "%@ started"), app.name),
@@ -199,42 +334,41 @@ final class ProcessManager: NSObject, ObservableObject {
             appNamesByID[app.id] = app.name
             appendSystemLogLine("Start failed", for: app.id)
             appendSystemLogLine("Error: \(error.localizedDescription)", for: app.id)
-            closeLogFile(for: app.id)
+            runs[app.id] = nil
+            run.closeOutput()
             launchAlert = AppLaunchAlertInfo(title: String(localized: "Launch Failed"), message: "\(app.name)\n\n\(error.localizedDescription)")
         }
     }
 
     func stop(app: DevApp) {
-        guard let process = runningProcesses[app.id] else { return }
+        guard let run = runs[app.id] else { return }
 
-        if process.isRunning {
+        if run.isRunning {
             appendSystemLogLine("", for: app.id)
             appendSystemLogLine("Stopping process...", for: app.id)
             selectedLogAppID = app.id
-            stopRequestedProcesses.insert(ObjectIdentifier(process))
-            kill(-process.processIdentifier, SIGTERM)
+            stopRequestedProcesses.insert(ObjectIdentifier(run.process))
+            kill(-run.process.processIdentifier, SIGTERM)
         } else {
-            closeLogFile(for: app.id)
-            runningProcesses[app.id] = nil
-            outputPipes[app.id]?.fileHandleForReading.readabilityHandler = nil
-            outputPipes[app.id] = nil
+            runs[app.id] = nil
+            run.closeOutput()
             statusTextByAppID[app.id] = "Stopped"
         }
     }
 
     func isRunning(app: DevApp) -> Bool {
-        runningProcesses[app.id]?.isRunning == true
+        runs[app.id]?.isRunning == true
     }
 
     /// AppPlanter が起動したプロセスの PID。プロセスグループのリーダーでもあるので、
     /// ポート一覧の持ち主判定に使う。停止済みなら nil。
     func launchedProcessID(for app: DevApp) -> Int? {
-        guard let process = runningProcesses[app.id], process.isRunning else { return nil }
-        return Int(process.processIdentifier)
+        guard let run = runs[app.id], run.isRunning else { return nil }
+        return Int(run.process.processIdentifier)
     }
 
     func runningAppNames() -> [String] {
-        runningProcesses.compactMap { id, p in p.isRunning ? appNamesByID[id] : nil }.sorted()
+        runs.compactMap { id, run in run.isRunning ? appNamesByID[id] : nil }.sorted()
     }
 
     func statusText(for app: DevApp) -> String { statusTextByAppID[app.id] ?? "Stopped" }
@@ -301,11 +435,6 @@ final class ProcessManager: NSObject, ObservableObject {
 
     func selectLog(for app: DevApp) { selectedLogAppID = app.id }
 
-    func selectedLogText() -> String {
-        guard let id = selectedLogAppID else { return "" }
-        return logsByAppID[id] ?? ""
-    }
-
     func selectedLogAppName() -> String? {
         guard let id = selectedLogAppID else { return nil }
         return appNamesByID[id]
@@ -316,17 +445,21 @@ final class ProcessManager: NSObject, ObservableObject {
         return detectedURLByAppID[id]
     }
 
-    func clearLog(for app: DevApp) { logsByAppID[app.id] = "" }
+    func clearLog(for app: DevApp) { logs.clear(app.id) }
 
     func clearSelectedLog() {
         guard let id = selectedLogAppID else { return }
-        logsByAppID[id] = ""
+        logs.clear(id)
     }
 
+    /// ログファイルがあればその場所。一度あると分かったものは覚えておき、描画のたびにディスクを見ない。
     func logFileURL(for app: DevApp) -> URL? {
-        guard preparesRuntime else { return nil }
-        let fileURL = Self.logDirectory.appendingPathComponent(logFileName(for: app.name))
-        return FileManager.default.fileExists(atPath: fileURL.path) ? fileURL : nil
+        guard let logDirectory else { return nil }
+        let fileURL = logDirectory.appendingPathComponent(logFileName(for: app.name))
+        if knownLogFiles[app.id] == fileURL { return fileURL }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
+        knownLogFiles[app.id] = fileURL
+        return fileURL
     }
 
     func revealLogFileInFinder(for app: DevApp) {
@@ -340,36 +473,30 @@ final class ProcessManager: NSObject, ObservableObject {
         ProcessLogService.logFileName(for: appName)
     }
 
-    private func openLogFile(for app: DevApp) {
-        let fileURL = Self.logDirectory.appendingPathComponent(logFileName(for: app.name))
+    /// 起動のたびにログファイルを空にして開く。開けなければ知らせて、ファイル無しで続ける。
+    private func openLogFile(for app: DevApp) -> FileHandle? {
+        guard let logDirectory else { return nil }
+        let fileURL = logDirectory.appendingPathComponent(logFileName(for: app.name))
         FileManager.default.createFile(atPath: fileURL.path, contents: nil)
         do {
-            logFileHandles[app.id] = try FileHandle(forWritingTo: fileURL)
+            let handle = try FileHandle(forWritingTo: fileURL)
+            knownLogFiles[app.id] = fileURL
+            return handle
         } catch {
             launchAlert = AppLaunchAlertInfo(
                 title: String(localized: "Could not open log file"),
                 message: "\(app.name)\n\n\(error.localizedDescription)"
             )
+            return nil
         }
-    }
-
-    private func closeLogFile(for appID: UUID) {
-        do {
-            try logFileHandles[appID]?.close()
-        } catch {
-            print("[AppPlanter] Failed to close log file: \(error.localizedDescription)")
-        }
-        logFileHandles[appID] = nil
     }
 
     // MARK: - Private: Log append
 
+    /// AppPlanter 自身が書く行（起動・停止の記録など）。画面とファイルの両方に出す。
     private func appendLog(_ text: String, for appID: UUID) {
-        let current = logsByAppID[appID, default: ""]
-        logsByAppID[appID] = ProcessLogService.append(text, to: current)
-        if let data = text.data(using: .utf8) {
-            logFileHandles[appID]?.write(data)
-        }
+        logs.append(text, for: appID)
+        runs[appID]?.logFile.write(Data(text.utf8))
     }
 
     private func appendSystemLogLine(_ line: String, for appID: UUID) {

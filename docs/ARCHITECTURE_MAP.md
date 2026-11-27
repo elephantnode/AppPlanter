@@ -29,7 +29,8 @@ This page summarizes the current architecture so each component can be explained
 | --- | --- | --- | --- | --- |
 | `AppPlanterApp` | Compose scenes and inject stores | App launch, user window/menu actions | Opens windows, routes actions to managers | SwiftUI App lifecycle, all stores/managers |
 | `ContentView` | Main navigation and modal orchestration | User tab/sheet interactions | Calls store CRUD, displays alerts | `AppRegistryStore`, `ProcessManager`, `EditorRegistryStore`, `GroupRegistryStore`, `PortManager` |
-| `ProcessManager` | Process lifecycle, log capture, URL detect, notifications | `DevApp` start/stop/open actions, process output | Spawns/kills shell processes, writes logs, sends notifications | `Process`, `Pipe`, `NSWorkspace`, `UNUserNotificationCenter`, `UserDefaults` |
+| `ProcessManager` | Process lifecycle (one `RunningProcess` per launch), log files, URL detect, notifications | `DevApp` start/stop/open actions, process output | Spawns/kills shell processes, writes raw output to the log file, hands decoded text to `LogStore`, sends notifications | `Process`, `Pipe`, `NSWorkspace`, `UNUserNotificationCenter`, `UserDefaults`, `LogStore` |
+| `LogStore` | The on-screen log of each app, kept apart from process state so output does not redraw the whole app | Decoded output, system lines, clear | Batched `textsByAppID` (at most every 100 ms) and `revision`; observed by `LogsTabView` only | `ProcessLogService` |
 | `AppRegistryStore` | Persist app definitions | CRUD from Apps UI | Reads/writes `registeredDevApps` in `UserDefaults` | `UserDefaults`, `Codable` |
 | `GroupRegistryStore` | Persist app groups (name, color, and order; membership lives on `DevApp.groupID`) | CRUD and reorder from Groups UI | Reads/writes `registeredAppGroups` in `UserDefaults` | `UserDefaults`, `Codable` |
 | `AppListMigration` | Move legacy `AppGroup.appIDs` membership onto `DevApp.groupID` | Stored apps/groups, or an imported archive | Migrated apps/groups; rewrites `UserDefaults` once, gated by `appListSchemaVersion` | `UserDefaults`, `RegistryPersistence` |
@@ -104,7 +105,7 @@ This page summarizes the current architecture so each component can be explained
 2. `AppPlanterApp`/views route action to `ProcessManager.start(app:)`.
 3. `ProcessManager` validates directory and command.
 4. Shell process (`/bin/zsh -c`) starts with resolved environment.
-5. Output stream is appended to in-memory log + log file.
+5. Off the main thread, output bytes go to the run's log file as-is (`LogFileWriter`) and into `OutputBuffer`, which decodes them (`UTF8ChunkDecoder`), keeps at most ~200 KB, and schedules at most one hand-off to the main actor at a time; `LogStore` then publishes at most every 100 ms. A termination cleans up only its own run.
 6. URL is detected from output and exposed for Open action.
 7. Optional start notification is sent.
 
