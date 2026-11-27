@@ -104,24 +104,10 @@ struct BackupSettingsTab: View {
         }
     }
 
-    /// 今の設定をまるごとアーカイブにする。書き出しと、インポート前の退避で同じものを使う。
     private func currentArchive() -> SettingsArchive {
-        SettingsBackup.makeArchive(
-            apps: appStore.apps,
-            groups: groupStore.groups,
-            editors: editorStore.editors,
-            preferredTerminal: editorStore.preferredTerminal,
-            preferences: SettingsArchive.Preferences(
-                showWindowAtLaunch: settingsStore.showWindowAtLaunch,
-                notifyOnCrash: settingsStore.notifyOnCrash,
-                notifyOnStart: settingsStore.notifyOnStart,
-                httpsPort: Int(httpsStore.port),
-                quickSwitcher: quickSwitcher.settings.configuration,
-                language: languageStore.selection,
-                launchAtLogin: settingsStore.launchAtLogin
-            ),
-            hosts: hostsStore.configuration,
-            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        SettingsBackup.currentArchive(
+            apps: appStore, groups: groupStore, editors: editorStore, settings: settingsStore,
+            https: httpsStore, quickSwitcher: quickSwitcher, language: languageStore, hosts: hostsStore
         )
     }
 
@@ -288,6 +274,33 @@ struct BackupSettingsTab: View {
             data,
             fileName: RegistryPersistence.preImportBackupFileName(at: Date()),
             describedAs: "settings before import"
+        )
+    }
+}
+
+extension SettingsBackup {
+    /// 今の設定をまるごとアーカイブにする。書き出し、インポート前の退避、「元に戻す」前の退避で同じものを使う。
+    @MainActor
+    static func currentArchive(
+        apps: AppRegistryStore, groups: GroupRegistryStore, editors: EditorRegistryStore, settings: SettingsStore,
+        https: HTTPSStore, quickSwitcher: QuickSwitcherController, language: AppLanguageStore, hosts: HostsStore
+    ) -> SettingsArchive {
+        makeArchive(
+            apps: apps.apps,
+            groups: groups.groups,
+            editors: editors.editors,
+            preferredTerminal: editors.preferredTerminal,
+            preferences: SettingsArchive.Preferences(
+                showWindowAtLaunch: settings.showWindowAtLaunch,
+                notifyOnCrash: settings.notifyOnCrash,
+                notifyOnStart: settings.notifyOnStart,
+                httpsPort: Int(https.port),
+                quickSwitcher: quickSwitcher.settings.configuration,
+                language: language.selection,
+                launchAtLogin: settings.launchAtLogin
+            ),
+            hosts: hosts.configuration,
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         )
     }
 }

@@ -177,13 +177,30 @@ final class CLIInstallerTests: XCTestCase {
         XCTAssertTrue(contents.contains("plant add"))
     }
 
+    // MARK: - AppPlanter のものか
+
+    /// 「元に戻す」で消してよいのは、同梱と同じ内容か、古い同梱スクリプトの目印を持つものだけ。
+    func testRecognizesOnlyAppPlanterScripts() throws {
+        let same = root.appendingPathComponent("same")
+        try FileManager.default.copyItem(at: bundledScript, to: same)
+        let older = root.appendingPathComponent("older")
+        try "#!/bin/zsh\n\(CLIInstaller.appPlanterScriptMarker)\nold version\n".write(to: older, atomically: true, encoding: .utf8)
+        let other = root.appendingPathComponent("other")
+        try "#!/bin/sh\necho someone else's plant\n".write(to: other, atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(CLIInstaller.isAppPlanterScript(at: same, bundledScript: bundledScript))
+        XCTAssertTrue(CLIInstaller.isAppPlanterScript(at: older, bundledScript: bundledScript))
+        XCTAssertFalse(CLIInstaller.isAppPlanterScript(at: other, bundledScript: bundledScript))
+        XCTAssertFalse(CLIInstaller.isAppPlanterScript(at: root.appendingPathComponent("missing"), bundledScript: bundledScript))
+    }
+
     /// スクリプトが組み立てる URL のスキームと、パーサが受けるスキームの一致。
     /// 片方だけ変えると CLI が黙って効かなくなるので、ここで縛っておく。
     func testBundledScriptUsesTheSchemeTheParserAccepts() throws {
         let url = try XCTUnwrap(CLIInstaller.bundledScriptURL())
         let contents = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(
-            contents.contains("readonly SCHEME=\"\(URLCommandParser.scheme)\""),
+            contents.contains(CLIInstaller.appPlanterScriptMarker),
             "plant.sh のスキームが URLCommandParser.scheme と食い違っている"
         )
     }

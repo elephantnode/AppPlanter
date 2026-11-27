@@ -37,6 +37,10 @@ nonisolated enum RegistryPersistence {
         "settings-before-import-\(timestamp(at: date)).json"
     }
 
+    static func preUndoBackupFileName(at date: Date) -> String {
+        "settings-before-undo-\(timestamp(at: date)).json"
+    }
+
     /// 壊れたデータをディスクへ退避し、退避先を返す。退避できなかった場合は nil。
     @discardableResult
     static func backUpCorruptData(_ data: Data, for key: String, at date: Date = Date()) -> URL? {

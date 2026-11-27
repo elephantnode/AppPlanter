@@ -101,6 +101,7 @@ private struct GeneralSettingsTab: View {
             extra: {
                 QuickSwitcherSettingsSection(controller: quickSwitcher)
                 HTTPSSettingsSection()
+                UndoChangesSection()
             }
         )
         .onAppear { helperManager.refresh() }

@@ -7,11 +7,22 @@ struct HostsHelperStatusView: View {
     let install: () -> Void
     let openSettings: () -> Void
     let refresh: () -> Void
+    var compatibility = HostsHelperCompatibility.unknown
+    var update: () -> Void = {}
 
     var body: some View {
         switch status {
         case .enabled:
-            EmptyView()
+            if case .mismatched = compatibility {
+                HostsStatusBanner(
+                    systemImage: "arrow.triangle.2.circlepath",
+                    tint: Theme.warning,
+                    title: String(localized: "Update the helper"),
+                    detail: String(localized: "The hosts helper that is running belongs to another version of AppPlanter. Update it before changing /etc/hosts. macOS may ask you to approve it again.")
+                ) {
+                    Button("Update Helper") { update() }
+                }
+            }
         case .notRegistered:
             HostsStatusBanner(
                 systemImage: "lock.shield",

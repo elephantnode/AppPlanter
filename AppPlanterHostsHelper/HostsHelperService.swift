@@ -10,7 +10,8 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
     /// /etc は /private/etc へのシンボリックリンク。実体を直接扱う。
     static let hostsPath = "/private/etc/hosts"
 
-    private static let queue = DispatchQueue(label: "com.elephantnode.AppPlanter.HostsHelper.write")
+    /// 書き込みのキュー。終了の判定もここで行うので、書き込みの途中で終了することはない。
+    static let queue = DispatchQueue(label: "com.elephantnode.AppPlanter.HostsHelper.write")
     private static let logger = Logger(subsystem: HostsHelperConstants.label, category: "hosts")
 
     func apply(entriesJSON: Data, expectedDigest: String, reply: @escaping (Int) -> Void) {

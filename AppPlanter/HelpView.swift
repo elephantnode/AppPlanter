@@ -36,6 +36,7 @@ enum HelpSection: CaseIterable {
     case menuBar
     case commandLine
     case backup
+    case uninstall
 
     var title: LocalizedStringKey {
         switch self {
@@ -50,6 +51,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        "Menu Bar"
         case .commandLine:    "Command Line"
         case .backup:         "Backup & Restore"
+        case .uninstall:      "Uninstalling"
         }
     }
 
@@ -66,6 +68,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        "menubar.rectangle"
         case .commandLine:    "chevron.left.forwardslash.chevron.right"
         case .backup:         "externaldrive"
+        case .uninstall:      "trash"
         }
     }
 
@@ -83,6 +86,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        MenuBarHelp()
         case .commandLine:    CommandLineHelp()
         case .backup:         BackupHelp()
+        case .uninstall:      UninstallHelp()
         }
     }
 }
@@ -307,6 +311,23 @@ private struct BackupHelp: View {
             HelpParagraph("Hosts items are imported turned off, so reading a file never changes /etc/hosts. The ones that were on in the file can be turned back on with **Turn On Previous** in the Hosts tab. **Launch at Login** is applied only by **Replace**. The hosts helper, the local HTTPS certificate, and the `plant` command belong to this Mac and are not in the file.")
 
             HelpNote("A copy of your current settings is written to `~/.appplanter/backups` before an import is applied, so an unwanted import can be undone.")
+        }
+    }
+}
+
+private struct UninstallHelp: View {
+    var body: some View {
+        HelpArticle(title: "Uninstalling") {
+            HelpParagraph("Moving AppPlanter to the Trash leaves behind what it added to your Mac: its section of `/etc/hosts`, the hosts helper, the local HTTPS certificate, the login item, and the `plant` command. Remove them first with **Settings > General > Undo All Changes…**, then move AppPlanter to the Trash.")
+            HelpParagraph("**Undo All Changes…** saves a backup of your settings first. Import it later in **Settings > Backup** to set everything up again.")
+
+            HelpHeading("If AppPlanter is already deleted")
+            HelpParagraph("The easiest way is to download AppPlanter again and use **Undo All Changes…**. To remove things by hand instead:")
+            HelpField(name: "/etc/hosts", description: "Run `sudo nano /etc/hosts` and delete the lines from `# >>> AppPlanter managed block` to `# <<< AppPlanter managed block <<<`. Lines outside them are yours.")
+            HelpField(name: "Hosts Helper", description: "Turn off AppPlanter in System Settings > General > Login Items & Extensions. If it is still running, run `sudo launchctl bootout system/com.elephantnode.AppPlanter.HostsHelper`.")
+            HelpField(name: "Local certificate", description: "In Keychain Access, open the login keychain and delete the certificate and the key named “AppPlanter Local CA”.")
+            HelpField(name: "plant", description: "Delete it from the folder you installed it into, usually `~/.local/bin/plant`.")
+            HelpField(name: "Settings and logs", description: "Run `rm -rf ~/.appplanter` and `defaults delete com.elephantnode.AppPlanter`. Export a backup first if you might use AppPlanter again.")
         }
     }
 }

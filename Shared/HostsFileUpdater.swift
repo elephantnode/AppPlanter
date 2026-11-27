@@ -12,6 +12,8 @@ nonisolated enum HostsUpdateError: Int, Error, Equatable {
     case writeFailed = 5
     /// 権限ヘルパーが未登録・未承認、または接続できない。
     case helperUnavailable = 6
+    /// 動いているヘルパーが、このアプリと違う版。何も書かずに入れ替えを案内する（アプリ側だけで使う）。
+    case helperOutdated = 7
 }
 
 /// 管理区画の差し替え。権限ヘルパーとテスト用のバックエンドで同じ手順を使う。

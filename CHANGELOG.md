@@ -54,7 +54,8 @@ links to GitHub Sponsors for anyone who wants to support development.
   entries can be grouped into profiles and switched from the Hosts tab or the menu bar.
   **Turn All Off** removes every entry AppPlanter wrote, and **Turn On Previous** brings
   them back. AppPlanter edits only its own marked section of `/etc/hosts`, through a
-  helper you approve once in System Settings.
+  helper you approve once in System Settings. The helper exits when it is not in use,
+  and AppPlanter offers **Update Helper** if one from another version is still running.
 - **HTTPS** for app domains: `https://myapp.test` opens without a browser warning. A
   local certificate authority, limited to local names and the domains you register, is
   created on your Mac and trusted for your user account after you approve it. The proxy
@@ -72,6 +73,12 @@ links to GitHub Sponsors for anyone who wants to support development.
   Japanese, or the system setting).
 - **Settings > Backup** exports every setting to a JSON file and imports it back,
   merged or replacing the current settings. Hosts items are imported turned off.
+- **Settings > General > Undo All Changes…** removes what AppPlanter added to your Mac —
+  the hosts entries, the local certificate, the hosts helper, Launch at Login, and the
+  `plant` command — after saving a backup of your settings. Help and the README describe
+  how to remove them by hand if AppPlanter is already deleted.
+- Backups remember which hosts items were on; after importing, **Turn On Previous**
+  turns them back on. Launch at Login is included and applied by a Replace import.
 - Nothing but the terms of use, Help, About, and Quit is available until the terms
   are accepted.
 - The only network request is the update check against the latest GitHub release.

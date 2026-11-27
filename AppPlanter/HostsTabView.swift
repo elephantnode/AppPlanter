@@ -45,9 +45,12 @@ struct HostsTabView: View {
 
     private var configuration: HostsConfiguration { hostsStore.configuration }
 
-    /// ヘルパーが使えない間は ON/OFF を受け付けない（押しても必ず失敗するため）。理由はバナーで示す。
+    /// ヘルパーが使えない間と、違う版のヘルパーが動いている間は ON/OFF を受け付けない
+    /// （押しても必ず失敗するため）。理由はバナーで示す。
     private var canToggle: Bool {
-        helperManager.status == .enabled && !hostsStore.isApplying
+        guard helperManager.status == .enabled, !hostsStore.isApplying else { return false }
+        if case .mismatched = helperManager.compatibility { return false }
+        return true
     }
 
     var body: some View {
@@ -166,7 +169,9 @@ struct HostsTabView: View {
         HostsHelperStatusView(status: helperManager.status, errorMessage: helperManager.lastErrorMessage,
                               install: { helperManager.install() },
                               openSettings: { HostsHelperRegistration.openSystemSettings() },
-                              refresh: { helperManager.refresh() })
+                              refresh: { helperManager.refresh() },
+                              compatibility: helperManager.compatibility,
+                              update: { Task { await helperManager.update() } })
     }
 
     private var fileStatusBanner: some View {

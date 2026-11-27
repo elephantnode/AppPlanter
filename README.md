@@ -86,6 +86,7 @@ Register your dev servers with a shell command, then start and stop them from th
 - **General** — choose the language (English or Japanese; it changes after a relaunch), launch AppPlanter at login, and open the main window automatically at launch
 - **Notifications** — start and crash notifications, with a warning if macOS has notifications turned off for AppPlanter
 - **Backup** — export and import your settings (below)
+- **Undo All Changes…** (in General) — removes what AppPlanter added to your Mac before you delete it (see [Uninstalling](#uninstalling))
 
 ### Backup & Restore
 - Export your apps, groups, editors, preferred terminal, and general settings to a single JSON file (Settings > Backup)
@@ -110,6 +111,33 @@ Register your dev servers with a shell command, then start and stop them from th
 Download the latest `.dmg` from [Releases](https://github.com/elephantnode/AppPlanter/releases), open it, and drag AppPlanter to your Applications folder.
 
 AppPlanter is free, open-source software (MIT License), currently in a test version. Bug reports, requests, and pull requests are welcome on the [issue tracker](https://github.com/elephantnode/AppPlanter/issues).
+
+### Uninstalling
+
+Moving AppPlanter to the Trash leaves behind what it added to your Mac. Remove those first with **Settings > General > Undo All Changes…**, then move AppPlanter to the Trash. It shows the list of steps before it starts, and does them in this order:
+
+1. Saves a backup of your settings to `~/.appplanter/backups/` (import it later in Settings > Backup to set everything up again)
+2. Turns off every hosts entry and removes AppPlanter's section from `/etc/hosts`
+3. Removes the local HTTPS certificate, its key, and its trust setting
+4. Uninstalls the hosts helper
+5. Turns off Launch at Login
+6. Removes the `plant` command, if AppPlanter installed it
+
+It stops at the first step that fails and shows what is still on your Mac. If AppPlanter's section is still in `/etc/hosts` but the helper is not installed or approved, it does not start, because removing the helper first would leave no way to remove the section.
+
+Your registered apps and settings, logs, and backups are kept. To remove them after deleting AppPlanter:
+
+```bash
+rm -rf ~/.appplanter
+defaults delete com.elephantnode.AppPlanter
+```
+
+If AppPlanter is already deleted, the easiest way is to download it again and use **Undo All Changes…**. To remove things by hand instead:
+
+- `/etc/hosts`: run `sudo nano /etc/hosts` and delete the lines from `# >>> AppPlanter managed block` to `# <<< AppPlanter managed block <<<`. Lines outside them are yours.
+- Hosts helper: turn off AppPlanter in System Settings > General > Login Items & Extensions. If it is still running, run `sudo launchctl bootout system/com.elephantnode.AppPlanter.HostsHelper`.
+- Local certificate: in Keychain Access, open the login keychain and delete the certificate and the key named "AppPlanter Local CA".
+- `plant`: delete it from the folder you installed it into, usually `~/.local/bin/plant`.
 
 ---
 
@@ -202,7 +230,7 @@ On first launch, AppPlanter will ask you to accept these terms before proceeding
 - AppPlanter executes the shell command you register. Treat each command as code execution.
 - `ShellCommandValidator` detects common dangerous patterns and warns you before saving, but it is not a block list and not a security sandbox.
 - The App Sandbox is intentionally disabled: the app spawns arbitrary shell commands, signals processes by PID, and writes outside a container. Hardened Runtime is enabled, and releases are distributed with Developer ID signing and notarization.
-- `/etc/hosts` is changed only by the bundled helper (`AppPlanterHostsHelper`), which runs as root. It accepts nothing but hostname/address pairs from a correctly signed AppPlanter, validates them again, and never edits lines outside AppPlanter's section. To remove it, use **Uninstall Helper…** in Settings > General (run **Turn All Off** first if you want the entries removed).
+- `/etc/hosts` is changed only by the bundled helper (`AppPlanterHostsHelper`), which runs as root. It accepts nothing but hostname/address pairs from a correctly signed AppPlanter, validates them again, and never edits lines outside AppPlanter's section. It exits after a minute without requests, so after an update the next request starts the new copy; AppPlanter checks the helper's version before every write and offers **Update Helper** if an older one is still running. To remove the helper together with its entries, use **Undo All Changes…** in Settings > General.
 - The HTTPS certificate authority is created on your Mac and never leaves it. Its key is stored as non-extractable in the login keychain, trust is limited to SSL for your user account, and the certificate itself forbids signing for IP addresses or any name other than `.test`, `.localhost`, `.internal`, and the domains you registered. The proxy forwards only to this Mac.
 - Commands you start count as AppPlanter for macOS privacy settings. If a project is in your Desktop, Documents, or Downloads folder, in cloud storage, or on a network or removable volume, macOS asks whether AppPlanter may access it. Full Disk Access is not needed.
 - Prefer project-local commands such as `npm run dev`, `pnpm dev`, `bundle exec rails s`, and avoid privileged commands.

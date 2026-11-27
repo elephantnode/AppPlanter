@@ -34,8 +34,35 @@ nonisolated struct PrivilegedHostsBackend: HostsFileBackend {
         throw HostsUpdateError(rawValue: code) ?? .writeFailed
     }
 
+    /// 動いているヘルパーの版。接続できない・応答が無い場合は nil。
+    static func reportedProtocolVersion() async -> Int? {
+        let value = await withHelper(failure: -1) { helper, reply in
+            helper.protocolVersion { reply($0) }
+        }
+        return value < 0 ? nil : value
+    }
+
     /// 結果コードを返す。接続できない・応答が無い場合は `helperUnavailable`。
+    ///
+    /// 同じ接続でまず版を確かめ、食い違えば書かない。古いヘルパーは約束事が違うかもしれない。
     private static func send(payload: Data, expectedDigest: String) async -> Int {
+        await withHelper(failure: HostsUpdateError.helperUnavailable.rawValue) { helper, reply in
+            helper.protocolVersion { version in
+                guard HostsHelperCompatibility.check(reported: version) == .current else {
+                    logger.error("helper reports protocol \(version), expected \(HostsHelperConstants.protocolVersion)")
+                    reply(HostsUpdateError.helperOutdated.rawValue)
+                    return
+                }
+                helper.apply(entriesJSON: payload, expectedDigest: expectedDigest) { reply($0) }
+            }
+        }
+    }
+
+    /// ヘルパーに 1 回だけ問い合わせる。接続の失敗とタイムアウトは `failure` を返す。
+    private static func withHelper(
+        failure: Int,
+        _ body: @escaping (HostsHelperProtocol, @escaping (Int) -> Void) -> Void
+    ) async -> Int {
         let connection = NSXPCConnection(machServiceName: HostsHelperConstants.machServiceName, options: .privileged)
         connection.remoteObjectInterface = NSXPCInterface(with: HostsHelperProtocol.self)
         // 同名の Mach サービスを騙る別プロセスに依頼を渡さない。
@@ -49,18 +76,16 @@ nonisolated struct PrivilegedHostsBackend: HostsFileBackend {
 
             let proxy = connection.remoteObjectProxyWithErrorHandler { error in
                 logger.error("helper connection failed: \(error.localizedDescription, privacy: .public)")
-                once.resume(HostsUpdateError.helperUnavailable.rawValue)
+                once.resume(failure)
             }
             guard let helper = proxy as? HostsHelperProtocol else {
-                once.resume(HostsUpdateError.helperUnavailable.rawValue)
+                once.resume(failure)
                 return
             }
-            helper.apply(entriesJSON: payload, expectedDigest: expectedDigest) { code in
-                once.resume(code)
-            }
+            body(helper) { once.resume($0) }
             Task {
                 try? await Task.sleep(for: timeout)
-                once.resume(HostsUpdateError.helperUnavailable.rawValue)
+                once.resume(failure)
             }
         }
     }

@@ -81,6 +81,18 @@ nonisolated enum CLIInstaller {
         return bundledData == installedData ? .upToDate(installed) : .outdated(installed)
     }
 
+    /// AppPlanter が入れた `plant` か。同梱のものと同じ内容か、古い版の同梱スクリプトの目印を含む。
+    ///
+    /// 「元に戻す」で消してよいかの判定に使う。同じ名前の別のコマンドは消さない。
+    static func isAppPlanterScript(at url: URL, bundledScript: URL?) -> Bool {
+        guard let installed = try? Data(contentsOf: url) else { return false }
+        if let bundledScript, let bundled = try? Data(contentsOf: bundledScript), bundled == installed { return true }
+        return String(decoding: installed, as: UTF8.self).contains(appPlanterScriptMarker)
+    }
+
+    /// 同梱スクリプトに必ずある行。`CLIInstallerTests` が同梱スクリプトと突き合わせる。
+    static let appPlanterScriptMarker = #"readonly SCHEME="\#(URLCommandParser.scheme)""#
+
     static func installedCommandURL(
         searchPaths: [String],
         fileManager: FileManager = .default

@@ -57,18 +57,56 @@ nonisolated enum HostsHelperRegistration {
     }
 }
 
+/// 動いているヘルパーが、このアプリと同じ版か。
+nonisolated enum HostsHelperCompatibility: Equatable {
+    case current
+    /// 違う版。古いアプリの頃から動き続けているか、アプリを古い版に戻した。
+    case mismatched(reported: Int)
+    /// 問い合わせていない、または応答が無い。
+    case unknown
+
+    static func check(reported: Int?, expected: Int = HostsHelperConstants.protocolVersion) -> Self {
+        guard let reported else { return .unknown }
+        return reported == expected ? .current : .mismatched(reported: reported)
+    }
+}
+
 /// ヘルパーの状態を画面に出すための観測可能な入れ物。
 @MainActor
 final class HostsHelperManager: ObservableObject {
     @Published private(set) var status: HostsHelperRegistration.Status
+    @Published private(set) var compatibility = HostsHelperCompatibility.unknown
     @Published var lastErrorMessage: String?
+
+    /// 古い問い合わせの結果で、新しい結果を上書きしないための番号。
+    private var generation = 0
 
     init() {
         status = HostsHelperRegistration.status()
     }
 
+    /// 登録の状態を読み直し、使えるなら版も確かめる。
     func refresh() {
         status = HostsHelperRegistration.status()
+        generation += 1
+        guard status == .enabled else {
+            compatibility = .unknown
+            return
+        }
+        let current = generation
+        Task {
+            let reported = await PrivilegedHostsBackend.reportedProtocolVersion()
+            guard current == generation else { return }
+            compatibility = HostsHelperCompatibility.check(reported: reported)
+        }
+    }
+
+    /// 違う版のヘルパーを入れ替える。登録を解除すると launchd が古いプロセスを止め、
+    /// 登録し直すとアプリ内の今のバイナリが使われる。承認を求められたらシステム設定を開く。
+    func update() async {
+        await uninstall()
+        guard status != .enabled else { return }
+        install()
     }
 
     /// 登録し、承認待ちならシステム設定を開く。

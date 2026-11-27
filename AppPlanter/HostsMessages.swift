@@ -59,6 +59,8 @@ nonisolated extension HostsUpdateError {
             return String(localized: "/etc/hosts could not be replaced. It may be a symbolic link or locked.")
         case .helperUnavailable:
             return String(localized: "The AppPlanter helper is not available. Install and approve it in the Hosts tab.")
+        case .helperOutdated:
+            return String(localized: "The hosts helper that is running belongs to another version of AppPlanter, so nothing was written. Update it in the Hosts tab.")
         }
     }
 }

@@ -48,7 +48,7 @@ enum URLCommandError: LocalizedError, Equatable {
 /// 呼び出し元が誰であれ（ターミナルの `open`、Web ページ、他アプリ）ここは値を組み立てるだけで、
 /// 登録そのものは行わない。実際の副作用は確認シートを経てからになる。
 enum URLCommandParser {
-    static let scheme = "appplanter"
+    nonisolated static let scheme = "appplanter"
 
     static func parse(_ url: URL) throws -> URLCommand {
         guard let urlScheme = url.scheme?.lowercased(), urlScheme == scheme else {

@@ -7,9 +7,15 @@ nonisolated enum HostsHelperConstants {
     /// アプリ内 `Contents/Library/LaunchDaemons/` に置く launchd plist の名前。
     static let plistName = "\(label).plist"
 
-    /// 互換性のないプロトコル変更をしたら上げる。古いヘルパーが登録されたまま残っていると
-    /// 新しいアプリと話が通じないため、アプリ側はこれを見て再登録を促す。
-    static let protocolVersion = 1
+    /// ヘルパーとの約束事か、ヘルパーの振る舞いを変えたら上げる。アプリは書き込む前にこれを確かめ、
+    /// 食い違えば何も書かずに入れ替えを案内する（`HostsHelperCompatibility`）。
+    ///
+    /// 2: 接続が途切れて 60 秒たったら終了するようにした。1 のヘルパーは終了しないので、アプリを
+    ///    更新しても古いプロセスが root で動き続ける。上げておけば、それを見分けて入れ替えられる。
+    static let protocolVersion = 2
+
+    /// 最後の接続が切れてから終了するまでの秒数。次の接続で launchd がアプリ内の今のバイナリから起動し直す。
+    static let idleExitSeconds: Double = 60
 
     static let teamIdentifier = "P4Q6T79UFJ"
     static let appBundleIdentifier = "com.elephantnode.AppPlanter"
