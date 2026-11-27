@@ -100,20 +100,33 @@ final class HostsHelperManager: ObservableObject {
         status = HostsHelperRegistration.status()
     }
 
-    /// 登録の状態を読み直し、使えるなら版も確かめる（版の結果は後から届く）。
+    /// 登録の状態をその場で読み直し、使えるなら版も確かめる（版の結果だけ後から届く）。
+    ///
+    /// 登録の状態は同期で更新すること。`install`・`uninstall`・`update` と「元に戻す」は、
+    /// 呼んだ直後の `status` で成否を判断する。ここを非同期にすると、解除に成功しても
+    /// 古い `.enabled` を見て失敗と扱ってしまう（実機で起きた）。
     func refresh() {
-        Task { await refreshAndCheck() }
+        let current = readStatus()
+        guard status == .enabled else { return }
+        Task { await checkCompatibility(generation: current) }
     }
 
     /// `refresh` と同じだが、版を確かめ終わるまで待つ。
     func refreshAndCheck() async {
+        let current = readStatus()
+        guard status == .enabled else { return }
+        await checkCompatibility(generation: current)
+    }
+
+    /// 登録の状態を読み、問い合わせの番号を進める。使えない間は版を「未確認」に戻す。
+    private func readStatus() -> Int {
         status = HostsHelperRegistration.status()
         generation += 1
-        guard status == .enabled else {
-            compatibility = .unknown
-            return
-        }
-        let current = generation
+        if status != .enabled { compatibility = .unknown }
+        return generation
+    }
+
+    private func checkCompatibility(generation current: Int) async {
         let reported = await PrivilegedHostsBackend.reportedProtocolVersion()
         guard current == generation else { return }
         compatibility = HostsHelperCompatibility.check(reported: reported)
