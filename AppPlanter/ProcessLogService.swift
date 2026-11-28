@@ -2,6 +2,9 @@ import Foundation
 
 nonisolated enum ProcessLogService {
     static let maxLogBytes = 200_000
+    /// 上限を超えたときに削って残す大きさ。超えるたびに上限ちょうどまで削ると、上限に張り付いた
+    /// ログは届くたびに先頭が変わり、表示（`LogTextView`）が毎回全文を置き換えることになる。
+    static let trimmedLogBytes = maxLogBytes * 3 / 4
     /// ログファイル 1 つの上限。超えたら 1 つ前の分として `.log.1` に移す（`LogFileWriter`）。
     static let maxLogFileBytes = 50_000_000
 
@@ -13,12 +16,12 @@ nonisolated enum ProcessLogService {
         return "\(safe).log"
     }
 
-    /// 末尾に足し、上限を超えたら古い行から捨てる（行の途中では切らない）。
+    /// 末尾に足し、上限を超えたら `trimmedLogBytes` まで古い行から捨てる（行の途中では切らない）。
     static func append(_ text: String, to existing: String) -> String {
         var merged = existing + text
         guard merged.utf8.count > maxLogBytes else { return merged }
 
-        let excess = merged.utf8.count - maxLogBytes
+        let excess = merged.utf8.count - trimmedLogBytes
         var idx = merged.utf8.index(merged.utf8.startIndex, offsetBy: excess)
         if let newline = merged[idx...].firstIndex(of: "\n") {
             idx = merged.utf8.index(after: newline)

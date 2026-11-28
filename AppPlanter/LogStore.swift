@@ -10,8 +10,6 @@ import Combine
 @MainActor
 final class LogStore: ObservableObject {
     @Published private(set) var textsByAppID: [UUID: String] = [:]
-    /// 反映のたびに増える。末尾へのスクロールの合図に使う（200 KB の文字列同士を比べないため）。
-    @Published private(set) var revision = 0
 
     private var pending: [UUID: String] = [:]
     private var flushTask: Task<Void, Never>?
@@ -37,7 +35,6 @@ final class LogStore: ObservableObject {
     func clear(_ appID: UUID) {
         pending[appID] = nil
         textsByAppID[appID] = ""
-        revision += 1
     }
 
     /// 溜めている分をすぐに反映する。
@@ -51,14 +48,12 @@ final class LogStore: ObservableObject {
         }
         pending = [:]
         textsByAppID = texts
-        revision += 1
     }
 
     /// プレビュー用に、内容をそのまま置き換える。
     func replace(_ text: String, for appID: UUID) {
         pending[appID] = nil
         textsByAppID[appID] = text
-        revision += 1
     }
 
     private func scheduleFlush() {

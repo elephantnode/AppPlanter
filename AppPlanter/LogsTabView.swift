@@ -37,19 +37,10 @@ struct LogsTabView: View {
                     .textSelection(.enabled)
             }
 
-            ScrollViewReader { proxy in
-                ScrollView {
-                    Text(logText)
-                        .font(Theme.Typography.code)
-                        .lineSpacing(2)
-                        .foregroundStyle(Theme.consoleText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .padding(Theme.Space.md)
-                        .id("logBottom")
-                }
+            LogTextView(text: logText, appID: processManager.selectedLogAppID)
                 // ログはライト・ダークどちらでも暗い面に明るい文字で出す。
                 .background(Theme.console, in: RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if logText.isEmpty {
                         Label(processManager.selectedLogAppID == nil
@@ -65,14 +56,6 @@ struct LogsTabView: View {
                     RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous)
                         .stroke(style.border(increasedContrast: contrast == .increased), lineWidth: contrast == .increased ? 1 : 0.5)
                 )
-                // 200 KB の文字列同士を比べず、反映の番号で判定する。
-                .onChange(of: logs.revision) {
-                    proxy.scrollTo("logBottom", anchor: .bottom)
-                }
-                .onChange(of: processManager.selectedLogAppID) {
-                    proxy.scrollTo("logBottom", anchor: .bottom)
-                }
-            }
 
             logFileFooter
         }

@@ -50,6 +50,44 @@ final class ProcessLogServiceTests: XCTestCase {
         XCTAssertTrue(log.hasPrefix(ProcessLogService.truncationNotice))
         XCTAssertTrue(log.dropFirst(ProcessLogService.truncationNotice.count).hasPrefix(line))
     }
+
+    /// 上限を超えたら、上限ちょうどではなく 150 KB まで削る。上限に張り付いたログでも、
+    /// 先頭が変わる（表示が全文を置き換える）のは 50 KB 届くごとに 1 回で済む。
+    func testTrimLeavesRoomBeforeTheNextTrim() {
+        let line = String(repeating: "x", count: 999) + "\n"
+        var log = ""
+        var trims = 0
+        for _ in 0..<400 {
+            let next = ProcessLogService.append(line, to: log)
+            if !next.utf8.starts(with: log.utf8) { trims += 1 }
+            log = next
+        }
+        // 400 KB を 1 KB ずつ。最初の削りが 200 KB を超えたとき、その後は約 50 KB ごとで、4 回前後。
+        // 上限ちょうどまで削っていたころは、200 KB を超えた後の 200 回すべてで削っていた。
+        XCTAssertGreaterThanOrEqual(trims, 3)
+        XCTAssertLessThanOrEqual(trims, 5)
+        XCTAssertLessThanOrEqual(log.utf8.count, ProcessLogService.maxLogBytes + ProcessLogService.truncationNotice.utf8.count)
+    }
+}
+
+final class LogTextUpdateTests: XCTestCase {
+
+    func testSameTextIsUnchanged() {
+        XCTAssertEqual(LogTextUpdate.between("a\n", "a\n"), .unchanged)
+        XCTAssertEqual(LogTextUpdate.between("", ""), .unchanged)
+    }
+
+    /// 前の内容で始まるなら、足りない分だけを足す（多バイト文字の境目も崩さない）。
+    func testGrowingTextIsAppended() {
+        XCTAssertEqual(LogTextUpdate.between("GET ➜ ", "GET ➜ 日本語 🌱\n"), .append("日本語 🌱\n"))
+    }
+
+    /// 古い行を捨てた、消した、最初の表示は、全文を置き換える。
+    func testChangedHeadIsReplaced() {
+        XCTAssertEqual(LogTextUpdate.between("a\nb\n", "b\nc\n"), .replace)
+        XCTAssertEqual(LogTextUpdate.between("a\n", ""), .replace)
+        XCTAssertEqual(LogTextUpdate.between("", "a\n"), .replace)
+    }
 }
 
 final class OutputBufferTests: XCTestCase {
@@ -142,14 +180,17 @@ final class LogStoreTests: XCTestCase {
     /// 届いた分は溜めておき、まとめて 1 度だけ反映する。
     func testAppendIsBatchedUntilFlush() {
         let store = LogStore(flushInterval: .seconds(60))
+        var changes = 0
+        let subscription = store.objectWillChange.sink { changes += 1 }
+        defer { subscription.cancel() }
         let id = UUID()
         store.append("a", for: id)
         store.append("b", for: id)
         XCTAssertEqual(store.text(for: id), "")
-        XCTAssertEqual(store.revision, 0)
+        XCTAssertEqual(changes, 0)
         store.flush()
         XCTAssertEqual(store.text(for: id), "ab")
-        XCTAssertEqual(store.revision, 1)
+        XCTAssertEqual(changes, 1)
     }
 
     func testFlushHappensByItself() async throws {
