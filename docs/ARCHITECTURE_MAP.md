@@ -105,7 +105,7 @@ This page summarizes the current architecture so each component can be explained
 2. `AppPlanterApp`/views route action to `ProcessManager.start(app:)`.
 3. `ProcessManager` validates directory and command.
 4. Shell process (`/bin/zsh -c`) starts with resolved environment.
-5. Off the main thread, output bytes go to the run's log file as-is (`LogFileWriter`) and into `OutputBuffer`, which decodes them (`UTF8ChunkDecoder`), keeps at most ~200 KB, and schedules at most one hand-off to the main actor at a time; `LogStore` then publishes at most every 100 ms. A termination cleans up only its own run.
+5. Off the main thread, output bytes go to the run's log file as-is (`LogFileWriter`, which moves a file past 50 MB to `<name>.log.1` and keeps only that one) and into `OutputBuffer`, which decodes them (`UTF8ChunkDecoder`), keeps at most ~200 KB, and schedules at most one hand-off to the main actor at a time; `LogStore` then publishes at most every 100 ms. A termination cleans up only its own run.
 6. URL is detected from output and exposed for Open action.
 7. Optional start notification is sent.
 

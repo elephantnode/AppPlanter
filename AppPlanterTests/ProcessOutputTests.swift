@@ -89,12 +89,50 @@ final class OutputBufferTests: XCTestCase {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("LogFileWriterTests-\(UUID().uuidString).log")
         FileManager.default.createFile(atPath: url.path, contents: nil)
         defer { try? FileManager.default.removeItem(at: url) }
-        let writer = LogFileWriter(handle: try FileHandle(forWritingTo: url))
+        let writer = LogFileWriter(handle: try FileHandle(forWritingTo: url), url: url)
         writer.write(Data("kept\n".utf8))
         writer.close()
         writer.write(Data("dropped\n".utf8))
         writer.close()
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "kept\n")
+    }
+
+    /// 上限を超えそうになったら 1 つ前の分を `.log.1` に移し、それより古い分は消す（PERF-02）。
+    func testFileIsRotatedAtTheLimitAndKeepsOnlyOnePreviousFile() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LogFileWriterTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("app.log")
+        let rotated = ProcessLogService.rotatedLogFileURL(for: url)
+        XCTAssertEqual(rotated.lastPathComponent, "app.log.1")
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        let writer = LogFileWriter(handle: try FileHandle(forWritingTo: url), url: url, maxBytes: 10)
+
+        writer.write(Data("aaaaaaaa\n".utf8))   // 9 バイト。上限内
+        writer.write(Data("bbbbbbbb\n".utf8))   // 超えるので、a を移す
+        writer.write(Data("cccccccc\n".utf8))   // 通知の行のあとなので超える。b を移し、a は消える
+        writer.close()
+
+        let notice = ProcessLogService.rotationNotice(rotatedFileName: "app.log.1")
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), notice + "cccccccc\n")
+        XCTAssertEqual(try String(contentsOf: rotated, encoding: .utf8), notice + "bbbbbbbb\n")
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+        XCTAssertEqual(files, ["app.log", "app.log.1"])
+    }
+
+    /// 1 回の書き込みが上限より大きくても、空のファイルなら移さずにそのまま書く（書いた分を失わない）。
+    func testAChunkLargerThanTheLimitIsStillWritten() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LogFileWriterTests-\(UUID().uuidString).log")
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: ProcessLogService.rotatedLogFileURL(for: url))
+        }
+        let writer = LogFileWriter(handle: try FileHandle(forWritingTo: url), url: url, maxBytes: 4)
+        writer.write(Data("0123456789\n".utf8))
+        writer.close()
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "0123456789\n")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ProcessLogService.rotatedLogFileURL(for: url).path))
     }
 }
 
@@ -149,8 +187,11 @@ final class ProcessManagerTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func makeManager() -> ProcessManager {
-        ProcessManager(runtime: .testing(logDirectory: directory), logs: LogStore(flushInterval: .milliseconds(10)))
+    private func makeManager(maxLogFileBytes: Int = ProcessLogService.maxLogFileBytes) -> ProcessManager {
+        ProcessManager(
+            runtime: .testing(logDirectory: directory, maxLogFileBytes: maxLogFileBytes),
+            logs: LogStore(flushInterval: .milliseconds(10))
+        )
     }
 
     private func app(_ command: String) -> DevApp {
@@ -224,6 +265,36 @@ final class ProcessManagerTests: XCTestCase {
         let shown = manager.logs.text(for: app.id)
         XCTAssertLessThanOrEqual(shown.utf8.count, ProcessLogService.maxLogBytes + ProcessLogService.truncationNotice.utf8.count)
         XCTAssertTrue(shown.hasPrefix(ProcessLogService.truncationNotice))
+    }
+
+    /// 出し続けるアプリでも、ログファイルは上限の 2 つ分ほどに収まる。次の起動では `.log.1` も消える（PERF-02）。
+    func testLogFilesStayWithinTheLimitAndThePreviousFileIsRemovedOnRestart() async throws {
+        let limit = 100_000
+        let manager = makeManager(maxLogFileBytes: limit)
+        // 1 行 17〜22 バイト × 100,000 行 ≒ 2 MB（上限の約 20 倍）。最後の行で書き終わりが分かる。
+        let app = app("seq 1 100000 | sed 's/$/ ➜ 日本語/'")
+        manager.start(app: app)
+        try await waitUntil(20) { manager.statusTextByAppID[app.id] == "Stopped" }
+        let fileURL = try XCTUnwrap(manager.logFileURL(for: app))
+        let rotated = ProcessLogService.rotatedLogFileURL(for: fileURL)
+        try await waitUntil(10) {
+            let data = (try? Data(contentsOf: fileURL)) ?? Data()
+            return String(decoding: data, as: UTF8.self).contains("\n100000 ➜ 日本語\n")
+        }
+        let size = { (url: URL) in ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? Int) ?? -1 }
+        // 1 回の読み取りは上限を少しはみ出すことがある。
+        XCTAssertLessThanOrEqual(size(fileURL), limit + 65_536)
+        XCTAssertGreaterThan(size(rotated), 0)
+        XCTAssertLessThanOrEqual(size(rotated), limit + 65_536)
+        let notice = Data(ProcessLogService.rotationNotice(rotatedFileName: rotated.lastPathComponent).utf8)
+        XCTAssertEqual(try Data(contentsOf: fileURL).prefix(notice.count), notice)
+        // 1 つ前のファイルは 1 つだけ。
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix(fileURL.lastPathComponent) }
+        XCTAssertEqual(files.sorted(), [fileURL.lastPathComponent, rotated.lastPathComponent])
+
+        manager.start(app: app)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: rotated.path))
+        try await waitUntil(20) { manager.statusTextByAppID[app.id] == "Stopped" }
     }
 
     /// 落ちる直前の出力も、ログに残る。

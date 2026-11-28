@@ -44,7 +44,8 @@ links to GitHub Sponsors for anyone who wants to support development.
   An editor can also be a command only, without an app — for example `cursor .`. Icons
   can be the app's own icon or an SF Symbol with a preset color.
 - Logs tab: live output of each process, capped at about 200 KB, also saved to
-  `~/.appplanter/logs/`.
+  `~/.appplanter/logs/`. A log file past 50 MB moves to `<app-name>.log.1`, and only that
+  one earlier file is kept.
 - Ports tab: listening TCP ports with their process and the registered app using them.
   A process can be stopped after confirmation.
 

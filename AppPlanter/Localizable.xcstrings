@@ -119,6 +119,17 @@
         }
       }
     },
+    "[... Earlier output is in %@ ...]" : {
+      "comment" : "First line of a log file after the file reached its size limit. The argument is the file name that holds the earlier output, such as myapp.log.1.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[... これより前の出力は %@ にあります ...]"
+          }
+        }
+      }
+    },
     "[... Older log lines were removed ...]" : {
       "comment" : "First line of an app's log after its oldest lines were dropped to stay under the size limit.",
       "localizations" : {
@@ -3396,12 +3407,12 @@
         }
       }
     },
-    "Full logs are written to `~/.appplanter/logs/<app-name>.log` for the duration of each session. Use **Reveal in Finder** to access them." : {
+    "Full logs are written to `~/.appplanter/logs/<app-name>.log`, starting over at each launch. Past 50 MB, the earlier output moves to `<app-name>.log.1`, and only that one earlier file is kept. Use **Reveal in Finder** to access them." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各セッションの完全なログは `~/.appplanter/logs/<アプリ名>.log` に書き出されます。**Reveal in Finder** からアクセスできます。"
+            "value" : "完全なログは `~/.appplanter/logs/<アプリ名>.log` に書き出され、起動のたびに新しくなります。50 MB を超えると、それより前の出力は `<アプリ名>.log.1` に移り、残るのはその 1 つだけです。**Reveal in Finder** からアクセスできます。"
           }
         }
       }

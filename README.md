@@ -47,7 +47,7 @@ Register your dev servers with a shell command, then start and stop them from th
 
 ### Logs
 - View live stdout/stderr output per process in the Logs tab
-- Logs are also saved to `~/.appplanter/logs/<app-name>.log`
+- Logs are also saved to `~/.appplanter/logs/<app-name>.log`, starting over at each launch. Past 50 MB, the earlier output moves to `<app-name>.log.1`; only that one earlier file is kept
 - Log viewer is capped at ~200 KB to keep memory usage low
 
 ### Ports

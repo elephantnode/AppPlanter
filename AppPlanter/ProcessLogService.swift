@@ -2,6 +2,8 @@ import Foundation
 
 nonisolated enum ProcessLogService {
     static let maxLogBytes = 200_000
+    /// ログファイル 1 つの上限。超えたら 1 つ前の分として `.log.1` に移す（`LogFileWriter`）。
+    static let maxLogFileBytes = 50_000_000
 
     static func logFileName(for appName: String) -> String {
         let safe = appName
@@ -29,6 +31,16 @@ nonisolated enum ProcessLogService {
     /// 古いログを捨てたことを示す先頭の行。
     static var truncationNotice: String {
         String(localized: "[... Older log lines were removed ...]") + "\n"
+    }
+
+    /// 上限を超えて移した、1 つ前のログファイルの場所（`myapp.log` → `myapp.log.1`）。
+    static func rotatedLogFileURL(for url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".1")
+    }
+
+    /// 移した後の新しいファイルの先頭の行。
+    static func rotationNotice(rotatedFileName: String) -> String {
+        String(format: String(localized: "[... Earlier output is in %@ ...]"), rotatedFileName) + "\n"
     }
 
     static func systemLine(_ line: String) -> String {

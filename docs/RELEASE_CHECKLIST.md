@@ -5,6 +5,7 @@
 - [ ] `xcodebuild test -scheme AppPlanter -destination 'platform=macOS'` passes
 - [ ] Start/Stop works for at least two real projects
 - [ ] Logs tab updates and log file is created under `~/.appplanter/logs/`
+- [ ] A log file past 50 MB moves to `<app-name>.log.1` (only one is kept), and starting the app again removes the `.log.1`
 - [ ] URL auto-detection and "Open URL" both work
 - [ ] Ports tab refresh and kill action both work
 - [ ] Settings toggles persist after app restart

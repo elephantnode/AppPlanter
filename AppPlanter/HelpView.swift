@@ -192,7 +192,7 @@ private struct LogsHelp: View {
             HelpHeading("Features")
             HelpField(name: "Per-app selection", description: "Click any app name in the sidebar to view its log.")
             HelpField(name: "In-memory limit", description: "The viewer shows the most recent ~200 KB of output. Older lines are trimmed automatically.")
-            HelpField(name: "Log files", description: "Full logs are written to `~/.appplanter/logs/<app-name>.log` for the duration of each session. Use **Reveal in Finder** to access them.")
+            HelpField(name: "Log files", description: "Full logs are written to `~/.appplanter/logs/<app-name>.log`, starting over at each launch. Past 50 MB, the earlier output moves to `<app-name>.log.1`, and only that one earlier file is kept. Use **Reveal in Finder** to access them.")
             HelpField(name: "Clear", description: "The Clear button wipes the current in-memory log without deleting the log file.")
         }
     }

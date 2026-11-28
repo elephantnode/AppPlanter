@@ -22,10 +22,10 @@ final class RunningProcess {
     /// 読み取った文字の受け渡し口。メインスレッドへの受け渡しを同時に 1 つまでにする。
     nonisolated let output = OutputBuffer()
 
-    init(process: Process, pipe: Pipe, logFile: FileHandle?) {
+    init(process: Process, pipe: Pipe, logFile: LogFileWriter) {
         self.process = process
         self.pipe = pipe
-        self.logFile = LogFileWriter(handle: logFile)
+        self.logFile = logFile
     }
 
     var isRunning: Bool { process.isRunning }
@@ -39,12 +39,23 @@ final class RunningProcess {
 
 /// ログファイル。出力を読み取る裏のスレッドと、メインスレッド（起動・停止の記録、後片付け）の
 /// 両方から触るので、書き込みと閉じる処理はロックで順番を守る。
+///
+/// ファイルが `maxBytes` を超えそうになったら、今のファイルを `<名前>.log.1` に移して
+/// 新しいファイルに書き続ける（PERF-02）。残すのは 1 つ前の分だけなので、1 回の起動で
+/// ディスクを使うのは最大でおよそ `maxBytes` の 2 倍。上限が無いと、毎秒 2 MB 出すアプリで
+/// 1 時間に約 7 GB になる。
 nonisolated final class LogFileWriter: @unchecked Sendable {
     private let lock = NSLock()
     private var handle: FileHandle?
+    private let url: URL?
+    private let maxBytes: Int
+    private var writtenBytes = 0
 
-    init(handle: FileHandle?) {
+    /// `url` が nil なら何も書かない（ファイルを開けなかったとき、プレビュー）。
+    init(handle: FileHandle?, url: URL?, maxBytes: Int = ProcessLogService.maxLogFileBytes) {
         self.handle = handle
+        self.url = url
+        self.maxBytes = maxBytes
     }
 
     /// 書けなくなったら（ディスクがいっぱいなど）閉じて、以後は書かない。
@@ -52,9 +63,14 @@ nonisolated final class LogFileWriter: @unchecked Sendable {
     func write(_ data: Data) {
         guard !data.isEmpty else { return }
         lock.withLock {
+            guard handle != nil else { return }
+            if writtenBytes > 0, writtenBytes + data.count > maxBytes {
+                rotate()
+            }
             guard let handle else { return }
             do {
                 try handle.write(contentsOf: data)
+                writtenBytes += data.count
             } catch {
                 try? handle.close()
                 self.handle = nil
@@ -66,6 +82,26 @@ nonisolated final class LogFileWriter: @unchecked Sendable {
         lock.withLock {
             try? handle?.close()
             handle = nil
+        }
+    }
+
+    /// ロックの内側から呼ぶ。今のファイルを 1 つ前の分として残し、空のファイルを開き直す。
+    /// どこかで失敗したら、以後は書かない（ディスクを使い続けるよりよい）。
+    private func rotate() {
+        try? handle?.close()
+        handle = nil
+        writtenBytes = 0
+        guard let url else { return }
+        let fileManager = FileManager.default
+        let rotated = ProcessLogService.rotatedLogFileURL(for: url)
+        try? fileManager.removeItem(at: rotated)
+        guard (try? fileManager.moveItem(at: url, to: rotated)) != nil,
+              fileManager.createFile(atPath: url.path, contents: nil),
+              let reopened = try? FileHandle(forWritingTo: url) else { return }
+        handle = reopened
+        let notice = Data(ProcessLogService.rotationNotice(rotatedFileName: rotated.lastPathComponent).utf8)
+        if (try? reopened.write(contentsOf: notice)) != nil {
+            writtenBytes = notice.count
         }
     }
 }
@@ -110,7 +146,7 @@ final class ProcessManager: NSObject, ObservableObject {
     enum Runtime {
         case app
         case preview
-        case testing(logDirectory: URL)
+        case testing(logDirectory: URL, maxLogFileBytes: Int = ProcessLogService.maxLogFileBytes)
     }
 
     /// 画面に出すログ。届くたびに描き直さないよう、状態とは別の `ObservableObject` に分けてある。
@@ -200,8 +236,13 @@ final class ProcessManager: NSObject, ObservableObject {
         switch runtime {
         case .app: return Self.appLogDirectory
         case .preview: return nil
-        case .testing(let directory): return directory
+        case .testing(let directory, _): return directory
         }
+    }
+
+    private var maxLogFileBytes: Int {
+        if case .testing(_, let limit) = runtime { return limit }
+        return ProcessLogService.maxLogFileBytes
     }
 
     // MARK: - Public API
@@ -473,21 +514,23 @@ final class ProcessManager: NSObject, ObservableObject {
         ProcessLogService.logFileName(for: appName)
     }
 
-    /// 起動のたびにログファイルを空にして開く。開けなければ知らせて、ファイル無しで続ける。
-    private func openLogFile(for app: DevApp) -> FileHandle? {
-        guard let logDirectory else { return nil }
+    /// 起動のたびにログファイルを空にして開く。前の起動で残った 1 つ前の分（`.log.1`）も消す。
+    /// 開けなければ知らせて、ファイル無しで続ける。
+    private func openLogFile(for app: DevApp) -> LogFileWriter {
+        guard let logDirectory else { return LogFileWriter(handle: nil, url: nil) }
         let fileURL = logDirectory.appendingPathComponent(logFileName(for: app.name))
+        try? FileManager.default.removeItem(at: ProcessLogService.rotatedLogFileURL(for: fileURL))
         FileManager.default.createFile(atPath: fileURL.path, contents: nil)
         do {
             let handle = try FileHandle(forWritingTo: fileURL)
             knownLogFiles[app.id] = fileURL
-            return handle
+            return LogFileWriter(handle: handle, url: fileURL, maxBytes: maxLogFileBytes)
         } catch {
             launchAlert = AppLaunchAlertInfo(
                 title: String(localized: "Could not open log file"),
                 message: "\(app.name)\n\n\(error.localizedDescription)"
             )
-            return nil
+            return LogFileWriter(handle: nil, url: nil)
         }
     }
 
