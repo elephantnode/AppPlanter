@@ -298,7 +298,12 @@ struct EditorEditSheet: View {
     }
 
     private func selectApplication() {
-        if let url = OpenPanel.chooseFile(of: [.application], message: String(localized: "Select the .app to register")) {
+        // ターミナルを選ぶときと同じく、アプリケーションフォルダから開く。
+        if let url = OpenPanel.chooseFile(
+            of: [.application],
+            message: String(localized: "Select the .app to register"),
+            startingAt: URL(fileURLWithPath: "/Applications")
+        ) {
             appPath = url.path
 
             let baseName = url.deletingPathExtension().lastPathComponent
