@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - Unreleased
 
 First public release. AppPlanter is free, open-source software under the MIT License.
-The AppPlanter name and app icon are not covered by the license; a modified version
-must use its own.
+The AppPlanter name and app icon, and the elephantnode logo, are not covered by the
+license; a modified version must use its own name and icon and leave out the logo.
 The source, releases, and Issues live in `elephantnode/AppPlanter`, and the About window
 links to GitHub Sponsors for anyone who wants to support development, as does the
 **Support Development** screen in the main window, which **Support Development…** in

@@ -21,6 +21,7 @@ struct AboutPresentation: View {
     let version: String
     let status: UpdateStatus
     let onRetry: () -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 20) {
@@ -54,11 +55,7 @@ struct AboutPresentation: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Link(destination: AppLinks.currentSupport) {
-                    Label("Support AppPlanter", systemImage: "heart.fill")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                SponsorCard(onSponsor: { openURL(AppLinks.currentSupport) }, compact: true)
             }
 
             VStack(spacing: 4) {
@@ -83,6 +80,7 @@ struct AboutPresentation: View {
 private struct UpdateCheckView: View {
     let status: UpdateStatus
     let onRetry: () -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Group {
