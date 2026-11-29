@@ -164,7 +164,7 @@ struct HostsGroupEditSheet: View {
                 .font(.title2).fontWeight(.semibold)
 
             Form {
-                TextField("Name", text: $name, prompt: Text("e.g., Projects"))
+                TextField("Name", text: $name, prompt: Text("e.g., group-a"))
                 Picker("Mode", selection: $mode) {
                     Text("One at a time").tag(HostsGroupMode.exclusive)
                     Text("Multiple").tag(HostsGroupMode.multiple)
@@ -244,7 +244,7 @@ struct HostsProfileEditSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.md) {
-                    TextField("Name", text: $name, prompt: Text("e.g., Project A"))
+                    TextField("Name", text: $name, prompt: Text("e.g., profile-1"))
                         .textFieldStyle(.plain)
                         .focused($focusedInput, equals: .name)
                         .focusEffectDisabled()
