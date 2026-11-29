@@ -38,6 +38,8 @@ extension HostsProfileText.LineError {
         switch problem {
         case .missingHostname:
             return String(format: String(localized: "Line %lld: add a hostname after the address."), Int64(line))
+        case .invalidAddress(let address):
+            return String(format: String(localized: "Line %lld: %@ is not an IP address."), Int64(line), address)
         case .invalidHostname(let hostname, let error):
             return String(format: String(localized: "Line %lld: %@ — %@"), Int64(line), hostname, error.message)
         }

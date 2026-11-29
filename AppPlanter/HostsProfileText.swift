@@ -11,6 +11,9 @@ nonisolated enum HostsProfileText {
     enum Problem: Equatable {
         /// アドレスだけでホスト名が無い行。
         case missingHostname
+        /// 一覧の入力で、アドレスの欄に IP アドレスでないものがある。テキストでは起きない
+        /// （先頭がアドレスでなければホスト名として読む）。
+        case invalidAddress(String)
         case invalidHostname(String, HostnameValidator.HostnameError)
     }
 
@@ -79,6 +82,76 @@ nonisolated enum HostsProfileText {
     /// 編集用のテキスト。同じアドレスが続く行はまとめず、1 行 1 ホスト名で書く。
     static func format(_ entries: [HostsEntry]) -> String {
         entries.map { "\($0.address) \($0.hostname)" }.joined(separator: "\n")
+    }
+
+    // MARK: - 一覧での入力
+
+    /// 一覧の 1 行。ホスト名の欄に空白区切りで複数書いてもよい。
+    struct Row: Identifiable, Equatable {
+        let id: UUID
+        var address: String
+        var hostname: String
+
+        init(id: UUID = UUID(), address: String = "", hostname: String = "") {
+            self.id = id
+            self.address = address
+            self.hostname = hostname
+        }
+
+        var isBlank: Bool {
+            address.trimmingCharacters(in: .whitespaces).isEmpty && hostname.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+
+    /// テキストから一覧へ。1 行 1 ホスト名に分け、アドレスを省いた行には `127.0.0.1` を書き入れる。
+    /// コメントは移らない（保存するエントリにもコメントは残らない）。空なら空行を 1 つ返す。
+    static func rows(from text: String) -> [Row] {
+        var rows: [Row] = []
+        for rawLine in text.components(separatedBy: .newlines) {
+            let content = rawLine.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
+            let tokens = content.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            guard let first = tokens.first else { continue }
+            if HostnameValidator.canonicalAddress(first) != nil {
+                let hostnames = tokens.dropFirst()
+                if hostnames.isEmpty { rows.append(Row(address: first)) }
+                rows += hostnames.map { Row(address: first, hostname: $0) }
+            } else {
+                rows += tokens.map { Row(address: defaultAddress, hostname: $0) }
+            }
+        }
+        return rows.isEmpty ? [Row()] : rows
+    }
+
+    /// 一覧からテキストへ。空の行は書かない。
+    static func text(from rows: [Row]) -> String {
+        rows.filter { !$0.isBlank }.map(line(for:)).joined(separator: "\n")
+    }
+
+    /// 一覧の入力を確かめる。エラーの行番号は一覧の行番号（1 始まり）。
+    ///
+    /// 1 行を hosts の 1 行に直して `parse` に任せ、テキストと同じ規則で確かめる。
+    /// アドレスの欄だけは、IP アドレスでなければホスト名として読まず、エラーにする。
+    static func parse(rows: [Row]) -> Result {
+        var addressErrors: [LineError] = []
+        let lines = rows.enumerated().map { index, row -> String in
+            let address = row.address.trimmingCharacters(in: .whitespaces)
+            if !address.isEmpty, HostnameValidator.canonicalAddress(address) == nil {
+                addressErrors.append(LineError(line: index + 1, problem: .invalidAddress(address)))
+                return ""
+            }
+            return row.isBlank ? "" : line(for: row)
+        }
+        let result = parse(lines.joined(separator: "\n"))
+        let errors = (addressErrors + result.errors).enumerated()
+            .sorted { ($0.element.line, $0.offset) < ($1.element.line, $1.offset) }
+            .map(\.element)
+        return Result(entries: result.entries, errors: errors, warnings: result.warnings)
+    }
+
+    private static func line(for row: Row) -> String {
+        let address = row.address.trimmingCharacters(in: .whitespaces)
+        let hostname = row.hostname.trimmingCharacters(in: .whitespaces)
+        return address.isEmpty ? hostname : "\(address) \(hostname)"
     }
 
     /// アプリのドメイン欄（カンマか空白区切り）をホスト名の一覧にする。正規化と重複除去も行う。

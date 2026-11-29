@@ -221,20 +221,43 @@ struct HostsProfileEditSheet: View {
 
     @State private var name: String
     @State private var text: String
+    /// 一覧で入力している間の中身。切り替えるたびにテキストと相互に変換する。
+    @State private var rows: [HostsProfileText.Row] = []
+    @State private var entryFormat: EntryFormat = .list
     @State private var isSaving = false
     @State private var errorMessage: String?
     @FocusState private var focusedInput: Input?
 
     private enum Input: Hashable { case name, entries }
 
+    /// hosts の書式のテキストか、1 行ごとにアドレスとホスト名を入れる一覧か。
+    /// 選んだ方は保存しない。開くたびにリストから始める。
+    private enum EntryFormat: Hashable { case text, list }
+
     init(originalProfile: HostsProfile?, groupID: UUID) {
         self.originalProfile = originalProfile
         self.groupID = groupID
         _name = State(initialValue: originalProfile?.name ?? "")
-        _text = State(initialValue: originalProfile.map { HostsProfileText.format($0.entries) } ?? "")
+        let text = originalProfile.map { HostsProfileText.format($0.entries) } ?? ""
+        _text = State(initialValue: text)
+        _rows = State(initialValue: HostsProfileText.rows(from: text))
     }
 
-    private var parsed: HostsProfileText.Result { HostsProfileText.parse(text) }
+    private var parsed: HostsProfileText.Result {
+        entryFormat == .text ? HostsProfileText.parse(text) : HostsProfileText.parse(rows: rows)
+    }
+
+    /// 切り替える前の入力を、切り替えた先の形に移す。
+    private var entryFormatBinding: Binding<EntryFormat> {
+        Binding(get: { entryFormat }, set: { next in
+            guard next != entryFormat else { return }
+            switch next {
+            case .list: rows = HostsProfileText.rows(from: text)
+            case .text: text = HostsProfileText.text(from: rows)
+            }
+            entryFormat = next
+        })
+    }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
@@ -252,23 +275,23 @@ struct HostsProfileEditSheet: View {
                         .padding(.vertical, Theme.Space.controlVertical)
                         .modifier(HostsProfileInputBorder(isFocused: focusedInput == .name))
 
-                    Text("Entries")
-                        .font(.headline)
-                    Text("Write one entry per line, as in /etc/hosts: an address followed by hostnames. A line with only hostnames points to 127.0.0.1. Text after # is a comment.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text("Entries")
+                            .font(.headline)
+                        Spacer()
+                        Picker("Entry Format", selection: entryFormatBinding) {
+                            Text("List").tag(EntryFormat.list)
+                            Text(verbatim: "RAW").tag(EntryFormat.text)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
 
-                    TextEditor(text: $text)
-                        .textEditorStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                        .font(Theme.Typography.code)
-                        .focused($focusedInput, equals: .entries)
-                        .focusEffectDisabled()
-                        .padding(Theme.Space.xs)
-                        .frame(height: 180)
-                        .modifier(HostsProfileInputBorder(isFocused: focusedInput == .entries))
-                        .accessibilityLabel("Entries")
+                    switch entryFormat {
+                    case .text: textInput
+                    case .list: listInput
+                    }
 
                     ForEach(parsed.errors, id: \.line) { error in
                         Text(error.message).font(.caption).foregroundStyle(Theme.danger)
@@ -305,6 +328,85 @@ struct HostsProfileEditSheet: View {
         }
         .padding(Theme.Space.window)
         .frame(width: 560, height: 600)
+    }
+
+    @ViewBuilder
+    private var textInput: some View {
+        Text("Write one entry per line, as in /etc/hosts: an address followed by hostnames. A line with only hostnames points to 127.0.0.1. Text after # is a comment.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        TextEditor(text: $text)
+            .textEditorStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .font(Theme.Typography.code)
+            .focused($focusedInput, equals: .entries)
+            .focusEffectDisabled()
+            .padding(Theme.Space.xs)
+            .frame(height: 180)
+            .modifier(HostsProfileInputBorder(isFocused: focusedInput == .entries))
+            .accessibilityLabel("Entries")
+    }
+
+    /// 1 行ごとにアドレスとホスト名を入れる。行番号はエラーの「◯行目」と対応する。
+    @ViewBuilder
+    private var listInput: some View {
+        Text("Enter an address and a hostname on each row. If the address is empty, 127.0.0.1 is used.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        Grid(alignment: .leading, horizontalSpacing: Theme.Space.sm, verticalSpacing: Theme.Space.sm) {
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Text("Address")
+                Text("Hostname")
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+            ForEach($rows) { $row in
+                let number = (rows.firstIndex { $0.id == row.id } ?? 0) + 1
+                GridRow {
+                    Text(verbatim: "\(number)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .gridColumnAlignment(.trailing)
+                    TextField("Address", text: $row.address, prompt: Text(verbatim: HostsProfileText.defaultAddress))
+                        .font(Theme.Typography.code)
+                        .frame(width: 170)
+                    TextField("Hostname", text: $row.hostname, prompt: Text(verbatim: "myapp.test"))
+                        .font(Theme.Typography.code)
+                    Button {
+                        removeRow(row.id)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Remove Entry")
+                    .accessibilityLabel(Text("Remove Entry"))
+                }
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+
+        Button {
+            rows.append(HostsProfileText.Row())
+        } label: {
+            Label("Add Entry", systemImage: "plus.circle")
+        }
+        .buttonStyle(.borderless)
+    }
+
+    /// 最後の 1 行は消さずに空にする。入力欄が無くなると追加の仕方が分かりにくい。
+    private func removeRow(_ id: UUID) {
+        guard rows.count > 1 else {
+            rows = [HostsProfileText.Row()]
+            return
+        }
+        rows.removeAll { $0.id == id }
     }
 
     private func save() {

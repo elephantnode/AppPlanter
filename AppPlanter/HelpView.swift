@@ -229,6 +229,7 @@ private struct HostsHelp: View {
 
             HelpHeading("Groups and profiles")
             HelpParagraph("A profile is a set of entries written as in `/etc/hosts`. Profiles belong to a group, and the group decides how they switch: **One at a time** turns the others off when you turn one on, **Multiple** lets several be on together.")
+            HelpParagraph("When you add or edit a profile, **List** lets you enter an address and a hostname on each row, adding and removing rows with **+** and **−**. Switch to **RAW** to write the entries as text, as in `/etc/hosts`.")
 
             HelpHeading("Turning everything off")
             HelpParagraph("**Turn All Off** removes everything AppPlanter wrote to `/etc/hosts`. **Turn On Previous** turns the same entries back on.")
