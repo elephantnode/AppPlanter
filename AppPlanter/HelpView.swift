@@ -37,6 +37,7 @@ enum HelpSection: CaseIterable {
     case commandLine
     case backup
     case uninstall
+    case contact
 
     var title: LocalizedStringKey {
         switch self {
@@ -52,6 +53,7 @@ enum HelpSection: CaseIterable {
         case .commandLine:    "Command Line"
         case .backup:         "Backup & Restore"
         case .uninstall:      "Uninstalling"
+        case .contact:        "Support & Contact"
         }
     }
 
@@ -69,6 +71,7 @@ enum HelpSection: CaseIterable {
         case .commandLine:    "chevron.left.forwardslash.chevron.right"
         case .backup:         "externaldrive"
         case .uninstall:      "trash"
+        case .contact:        "envelope"
         }
     }
 
@@ -87,6 +90,7 @@ enum HelpSection: CaseIterable {
         case .commandLine:    CommandLineHelp()
         case .backup:         BackupHelp()
         case .uninstall:      UninstallHelp()
+        case .contact:        ContactHelp()
         }
     }
 }
@@ -346,6 +350,42 @@ private struct HelpArticle<Content: View>: View {
                 .fontWeight(.bold)
             content
         }
+    }
+}
+
+private struct ContactHelp: View {
+    var body: some View {
+        HelpArticle(title: "Support & Contact") {
+            HelpParagraph("To report a problem or request a feature, open an issue on GitHub. Please include your macOS version, the AppPlanter version shown in About, and the steps that led to the problem. If a command failed, the last lines of its log in the Logs tab help too.")
+            HelpNote("Issues on GitHub are public. Before you paste a log or a command, check that it does not contain passwords, tokens, or other private information.")
+
+            HelpHeading("Links")
+            HelpLink(title: "Report a Problem", detail: "GitHub Issues", destination: AppLinks.feedback)
+            HelpLink(title: "AppPlanter Website", detail: "elephantnode.com", destination: AppLinks.website)
+            HelpLink(title: "Source Code", detail: "GitHub", destination: AppLinks.repository)
+            HelpLink(title: "elephantnode solutions", detail: "elephantnode.com", destination: AppLinks.developer)
+
+            HelpParagraph("AppPlanter is developed by elephantnode solutions. If AppPlanter is useful to you, you can support its development from **Support Development** in the main window.")
+        }
+    }
+}
+
+/// 外部のページへのリンク。押すとブラウザで開くだけで、アプリは通信しない。
+private struct HelpLink: View {
+    let title: LocalizedStringKey
+    /// リンク先を示す短い表記（サービス名やドメイン）。訳さない。
+    let detail: String
+    let destination: URL
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Link(destination: destination) {
+                Label(title, systemImage: "arrow.up.right.square")
+            }
+            Text(verbatim: detail)
+                .foregroundStyle(.secondary)
+        }
+        .help(Text(verbatim: destination.absoluteString))
     }
 }
 

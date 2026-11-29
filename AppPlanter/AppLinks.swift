@@ -2,9 +2,15 @@ import Foundation
 
 /// アプリから開く外部リンクの一覧。
 ///
-/// ソース・リリース・不具合報告はすべて公開リポジトリ 1 つにまとめる。
+/// ソース・リリース・不具合報告は公開リポジトリ 1 つにまとめ、紹介ページと開発元は elephantnode.com に置く。
 /// リンク先を変えるときはここだけを直す。
 nonisolated enum AppLinks {
+    /// AppPlanter の紹介ページ（開発元のサイトの中）。About の「Website」とヘルプから開く
+    static let website = URL(string: "https://elephantnode.com/app/appplanter/")!
+
+    /// 開発元 elephantnode solutions のサイト。About の著作権表示とヘルプから開く
+    static let developer = URL(string: "https://elephantnode.com/")!
+
     /// 公開リポジトリ（ソース、README、リリースノート、.dmg）
     static let repository = URL(string: "https://github.com/elephantnode/AppPlanter")!
 

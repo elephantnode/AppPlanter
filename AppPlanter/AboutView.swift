@@ -59,12 +59,16 @@ struct AboutPresentation: View {
             }
 
             VStack(spacing: 4) {
-                Text("© 2026 elephantnode solutions")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Link(destination: AppLinks.developer) {
+                    Text("© 2026 elephantnode solutions")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(Text(verbatim: AppLinks.developer.absoluteString))
 
                 HStack(spacing: 12) {
-                    Link("Website", destination: AppLinks.repository)
+                    Link("Website", destination: AppLinks.website)
+                    Link("Source Code", destination: AppLinks.repository)
                     Link("Send Feedback", destination: AppLinks.feedback)
                 }
                 .font(.caption)
