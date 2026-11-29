@@ -38,7 +38,7 @@ struct DesignSettingsPreview: View {
         SettingsPaneLayout(selection: $selection) {
             switch selection {
             case .general:
-                GeneralSettingsForm(launchAtLogin: $launchAtLogin, showWindowAtLaunch: $showWindow,
+                GeneralSettingsForm(launchAtLogin: $launchAtLogin, showWindowAtLaunch: $showWindow, checkForUpdatesAutomatically: .constant(true),
                                     helperStatus: helperStatus, helperError: nil, onUninstall: {},
                                     language: { LanguageSettingsForm(selection: $language, needsRelaunch: language != .system, onRelaunch: {}) }, extra: { EmptyView() })
             case .notifications:

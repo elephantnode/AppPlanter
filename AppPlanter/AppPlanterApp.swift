@@ -71,6 +71,7 @@ struct AppPlanterApp: App {
     @StateObject private var httpsStore = HTTPSStore()
     @StateObject private var hostsHelperManager = HostsHelperManager()
     @StateObject private var navigator = MainWindowNavigator.shared
+    @StateObject private var updateChecker = UpdateChecker()
     @StateObject private var urlRouter = URLCommandRouter.shared
 
     @Environment(\.openWindow) private var openWindow
@@ -170,6 +171,12 @@ struct AppPlanterApp: App {
                         let failure = await hostsStore.attempt(HostsConfigurationEditing.restoringLastEnabled)
                         if let failure { showHostsFailure(failure) }
                     }
+                },
+                availableUpdateVersion: updateChecker.availableUpdate?.version,
+                onShowUpdate: {
+                    // ダウンロードのボタンは About にある。開くのはリリースのページだけで、入れ替えは手動。
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "about")
                 }
             )
             .task {
@@ -182,6 +189,12 @@ struct AppPlanterApp: App {
                 }
                 processManager.onFolderAccessBlocked = { showFolderAccessAlert(for: $0) }
                 httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
+                // 利用規約に同意する前と、設定で切ったときは通信しない。テストからは GitHub に触れない。
+                if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                    updateChecker.startAutomaticChecks { [settingsStore] in
+                        settingsStore.hasAcceptedTerms && settingsStore.checkForUpdatesAutomatically
+                    }
+                }
                 if !settingsStore.hasAcceptedTerms {
                     showTerms()
                 } else if settingsStore.showWindowAtLaunch {
@@ -234,6 +247,7 @@ struct AppPlanterApp: App {
 
         Window("About AppPlanter", id: "about") {
             AboutView()
+                .environmentObject(updateChecker)
         }
         .windowResizability(.contentSize)
 

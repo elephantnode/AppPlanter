@@ -87,6 +87,8 @@ links to GitHub Sponsors for anyone who wants to support development.
 - Settings are a tab of the main window (`⌘,`): launch at login, the window at launch,
   notifications, the HTTPS port and certificate, and the app language (English,
   Japanese, or the system setting).
+- AppPlanter checks GitHub for a new version once a day and shows it in the menu bar;
+  it never downloads or installs anything. Turn it off in **Settings > General**.
 - **Settings > Backup** exports every setting to a JSON file and imports it back,
   merged or replacing the current settings. Hosts items are imported turned off.
 - **Settings > General > Undo All Changes…** removes what AppPlanter added to your Mac —

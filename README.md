@@ -99,7 +99,7 @@ Register your dev servers with a shell command, then start and stop them from th
 
 ### Help & Updates
 - A built-in Help window covers each tab, groups, the menu bar, and backup
-- The About window shows the installed version and checks GitHub Releases for a newer one. This is the only network request the app makes
+- The About window shows the installed version and checks GitHub Releases for a newer one. AppPlanter also checks once a day by itself and shows **AppPlanter x.y.z Is Available…** in the menu bar when there is one; turn this off in **Settings > General**. Nothing is downloaded or installed automatically: download the new DMG and replace the app. This check is the only network request the app makes
 - The About window also links to the feedback page and to [GitHub Sponsors](https://github.com/sponsors/elephantnode), where you can support development
 
 ---
@@ -214,7 +214,7 @@ By using AppPlanter you agree to the following:
 - **Shell command execution** — AppPlanter runs the commands you register using your login shell (`zsh`) with your full user environment. Each command executes with the same privileges as your user account, equivalent to running it directly in Terminal.
 - **Your responsibility** — You are solely responsible for the commands you register. AppPlanter performs basic safety checks but does not sandbox or restrict command behavior. Do not register commands that require elevated privileges or that could cause unintended system changes.
 - **Process control** — AppPlanter can start, stop, and force-terminate processes, and can terminate any process visible in the Ports tab by PID. Use these features with care.
-- **File system access** — AppPlanter reads your working directories and writes log files to `~/.appplanter/logs/`. No data is sent to any external server, apart from the update check against the GitHub Releases API.
+- **File system access** — AppPlanter reads your working directories and writes log files to `~/.appplanter/logs/`. No data is sent to any external server, apart from the update check against the GitHub Releases API (when the About window opens, and once a day unless turned off in Settings > General).
 - **System file changes** — If you turn on hosts entries, AppPlanter installs a helper that runs with administrator rights and changes `/etc/hosts`. It only edits AppPlanter's own marked section; lines outside it are never changed. You can remove the entries with **Turn All Off** and the helper with **Uninstall Helper…** in Settings > General.
 - **Certificate trust** — If you turn on HTTPS, AppPlanter creates a local certificate authority, keeps its key in your login keychain, and asks macOS to trust it for your user account. It can only sign local names and the domains you register. You can remove it in Settings > General.
 - **License** — AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon are not covered by it: a modified version must use a different name and icon. See [LICENSE](LICENSE).

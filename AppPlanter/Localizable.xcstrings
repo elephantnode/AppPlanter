@@ -1069,6 +1069,17 @@
     "AppPlanter" : {
 
     },
+    "AppPlanter %@ Is Available…" : {
+      "comment" : "Menu bar item shown when a newer version exists. Opens the About window.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter %@ が利用できます…"
+          }
+        }
+      }
+    },
     "AppPlanter can start, stop, and force-terminate processes, and can kill any process visible in the Ports tab by PID. Use these features with care." : {
       "localizations" : {
         "ja" : {
@@ -1666,6 +1677,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アップデートを確認…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically" : {
+      "comment" : "A toggle in General settings.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートを自動で確認"
           }
         }
       }
@@ -4871,6 +4893,17 @@
     },
     "OK" : {
 
+    },
+    "Once a day, AppPlanter asks GitHub for the latest release and tells you in the menu bar when there is a new version. Nothing is downloaded or installed automatically." : {
+      "comment" : "Explanation under the automatic update check toggle.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 日 1 回、GitHub に最新のリリースを問い合わせ、新しいバージョンがあればメニューバーで知らせます。自動でダウンロードやインストールはしません。"
+          }
+        }
+      }
     },
     "Once you create groups, the menu is divided by group heading. Apps stay at the top level of the menu, so reaching an action still takes the same number of steps. Empty groups are left out of the menu." : {
       "localizations" : {

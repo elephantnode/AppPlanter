@@ -47,14 +47,17 @@ nonisolated struct SettingsArchive: Codable, Equatable {
         /// ログイン時に起動するか。UserDefaults ではなく macOS（`SMAppService`）が持つ状態なので、
         /// 書き出すときに読み取って入れる。置き換えの取り込みでだけ反映する。nil は古いファイル。
         var launchAtLogin: Bool?
+        /// 更新を自動で確認するか。nil はこの項目を持たない古いファイル（今の設定を変えない）。
+        var checkForUpdatesAutomatically: Bool?
         /// 不正な追加設定だけを除外し、他の登録は通常どおり読み込めるようにする。
         var quickSwitcherWasInvalid = false
 
         enum CodingKeys: String, CodingKey {
-            case showWindowAtLaunch, notifyOnCrash, notifyOnStart, httpsPort, quickSwitcher, language, launchAtLogin
+            case showWindowAtLaunch, notifyOnCrash, notifyOnStart, httpsPort, quickSwitcher, language, launchAtLogin, checkForUpdatesAutomatically
         }
 
-        init(showWindowAtLaunch: Bool, notifyOnCrash: Bool, notifyOnStart: Bool, httpsPort: Int? = nil, quickSwitcher: QuickSwitcherConfiguration? = nil, language: AppLanguage? = nil, launchAtLogin: Bool? = nil) {
+        init(showWindowAtLaunch: Bool, notifyOnCrash: Bool, notifyOnStart: Bool, httpsPort: Int? = nil, quickSwitcher: QuickSwitcherConfiguration? = nil, language: AppLanguage? = nil, launchAtLogin: Bool? = nil, checkForUpdatesAutomatically: Bool? = nil) {
+            self.checkForUpdatesAutomatically = checkForUpdatesAutomatically
             self.launchAtLogin = launchAtLogin
             self.language = language
             self.quickSwitcher = quickSwitcher
@@ -72,6 +75,7 @@ nonisolated struct SettingsArchive: Codable, Equatable {
             notifyOnStart = try container.decodeIfPresent(Bool.self, forKey: .notifyOnStart) ?? true
             httpsPort = try container.decodeIfPresent(Int.self, forKey: .httpsPort)
             launchAtLogin = try? container.decodeIfPresent(Bool.self, forKey: .launchAtLogin)
+            checkForUpdatesAutomatically = try? container.decodeIfPresent(Bool.self, forKey: .checkForUpdatesAutomatically)
             // 新しい版の言語など、読めない値は無視する。
             language = (try? container.decodeIfPresent(String.self, forKey: .language)).flatMap(AppLanguage.init(rawValue:))
             do {

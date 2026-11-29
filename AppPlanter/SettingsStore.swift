@@ -33,6 +33,11 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(showWindowAtLaunch, forKey: Keys.showWindowAtLaunch) }
     }
 
+    /// 1 日 1 回まで、GitHub に最新リリースを確認する（`UpdateChecker`）。入れ替えは手動。
+    @Published var checkForUpdatesAutomatically: Bool {
+        didSet { UserDefaults.standard.set(checkForUpdatesAutomatically, forKey: Keys.checkForUpdatesAutomatically) }
+    }
+
     // MARK: - Notifications
 
     @Published var notifyOnCrash: Bool {
@@ -51,6 +56,7 @@ final class SettingsStore: ObservableObject {
         self.showWindowAtLaunch = ud.bool(forKey: Keys.showWindowAtLaunch)
         self.notifyOnCrash      = ud.object(forKey: Keys.notifyOnCrash) as? Bool ?? true
         self.notifyOnStart      = ud.object(forKey: Keys.notifyOnStart) as? Bool ?? true
+        self.checkForUpdatesAutomatically = ud.object(forKey: Keys.checkForUpdatesAutomatically) as? Bool ?? true
         self.launchAtLogin      = SMAppService.mainApp.status == .enabled
     }
 
@@ -61,5 +67,6 @@ final class SettingsStore: ObservableObject {
         static let showWindowAtLaunch = "showWindowAtLaunch"
         static let notifyOnCrash      = "notifyOnCrash"
         static let notifyOnStart      = "notifyOnStart"
+        static let checkForUpdatesAutomatically = "checkForUpdatesAutomatically"
     }
 }

@@ -2,7 +2,8 @@ import SwiftUI
 import AppKit
 
 struct AboutView: View {
-    @StateObject private var updateChecker = UpdateChecker()
+    /// 自動の確認と同じものを使い、メニューバーに出た知らせと表示を揃える。
+    @EnvironmentObject var updateChecker: UpdateChecker
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"

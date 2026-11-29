@@ -192,6 +192,7 @@ struct BackupSettingsTab: View {
             settingsStore.showWindowAtLaunch = preferences.showWindowAtLaunch
             settingsStore.notifyOnCrash = preferences.notifyOnCrash
             settingsStore.notifyOnStart = preferences.notifyOnStart
+            if let check = preferences.checkForUpdatesAutomatically { settingsStore.checkForUpdatesAutomatically = check }
             quickSwitcher.applyImportedPreferences(preferences)
             if let language = preferences.language { languageStore.select(language) }
             if let port = preferences.httpsPort.flatMap(UInt16.init(exactly:)) { httpsStore.setPort(port) }
@@ -297,7 +298,8 @@ extension SettingsBackup {
                 httpsPort: Int(https.port),
                 quickSwitcher: quickSwitcher.settings.configuration,
                 language: language.selection,
-                launchAtLogin: settings.launchAtLogin
+                launchAtLogin: settings.launchAtLogin,
+                checkForUpdatesAutomatically: settings.checkForUpdatesAutomatically
             ),
             hosts: hosts.configuration,
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""

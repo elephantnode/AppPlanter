@@ -81,6 +81,9 @@ struct MenuBarView: View {
     var onShowSettings: () -> Void = {}
     var onTurnAllHostsOff: () -> Void = {}
     var onRestoreHosts: () -> Void = {}
+    /// 自動の確認で見つかった新しい版。nil なら何も出さない。
+    var availableUpdateVersion: String?
+    var onShowUpdate: () -> Void = {}
 
     /// グループが 1 つも無い状態。見出しを一切出さず、従来どおり平坦に描く。
     private var isFlat: Bool {
@@ -188,6 +191,13 @@ struct MenuBarView: View {
         }
 
         Divider()
+
+        if let availableUpdateVersion {
+            Button(String(format: String(localized: "AppPlanter %@ Is Available…"), availableUpdateVersion)) {
+                onShowUpdate()
+            }
+            Divider()
+        }
 
         // 設定とヘルプはアプリメニュー経由でしか開けなかったので、
         // メニューバー常駐時でも 1 手で開けるようにする。

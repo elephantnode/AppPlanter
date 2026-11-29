@@ -95,6 +95,7 @@ private struct GeneralSettingsTab: View {
         GeneralSettingsForm(
             launchAtLogin: Binding(get: { store.launchAtLogin }, set: { store.setLaunchAtLogin($0) }),
             showWindowAtLaunch: $store.showWindowAtLaunch,
+            checkForUpdatesAutomatically: $store.checkForUpdatesAutomatically,
             helperStatus: helperManager.status, helperError: helperManager.lastErrorMessage,
             onUninstall: { isConfirmingUninstall = true },
             language: { LanguageSettingsSection() },
@@ -117,6 +118,7 @@ private struct GeneralSettingsTab: View {
 struct GeneralSettingsForm<Language: View, Extra: View>: View {
     @Binding var launchAtLogin: Bool
     @Binding var showWindowAtLaunch: Bool
+    @Binding var checkForUpdatesAutomatically: Bool
     let helperStatus: HostsHelperRegistration.Status
     let helperError: String?
     let onUninstall: () -> Void
@@ -138,6 +140,11 @@ struct GeneralSettingsForm<Language: View, Extra: View>: View {
                 }
                 .accessibilityLabel("Show main window at launch")
                 .accessibilityHint("Open the main window automatically when AppPlanter starts.")
+                Toggle(isOn: $checkForUpdatesAutomatically) {
+                    SettingsToggleLabel(title: "Check for updates automatically", detail: "Once a day, AppPlanter asks GitHub for the latest release and tells you in the menu bar when there is a new version. Nothing is downloaded or installed automatically.")
+                }
+                .accessibilityLabel("Check for updates automatically")
+                .accessibilityHint("Once a day, AppPlanter asks GitHub for the latest release and tells you in the menu bar when there is a new version. Nothing is downloaded or installed automatically.")
             }
             Section {
                 VStack(alignment: .leading, spacing: Theme.Space.sm) {
