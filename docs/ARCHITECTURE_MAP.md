@@ -52,6 +52,7 @@ This page summarizes the current architecture so each component can be explained
 | `ShellCommandValidator` | Warn on risky shell command patterns | Shell command text | Warning list for UI confirmation | Regex patterns |
 | `URLRequestReview` | What the Review App Request sheet points out | Draft fields, registered apps | Concerns (line breaks, invisible characters, risky command, same folder) | None |
 | `AppNameConflict` | Refuse a name that would share another app's log file | Name, app being edited, registered apps | The conflicting app, or nil | None |
+| `WorkingDirectoryCheck` | Refuse a working directory that is missing, a file, or relative (a missing folder under `/tmp` could later be created by someone else) | Path, app being edited | The problem, or nil | `stat` (off the main thread) |
 | `LocalURLValidator` | Enforce the `http`/`https` allowlist on the local URL field | Raw URL text | Display message, or nil when acceptable | — |
 | `ProjectCommandDetector` | Guess a start command from the files in a directory | Working directory URL | Suggested command, or nil | `FileManager` |
 | `URLCommandParser` | Parse an `appplanter://` URL into a `DevAppDraft` | URL from the CLI, another app, or a web page | Draft values, or a `URLCommandError` | `LocalURLValidator` |
@@ -125,7 +126,7 @@ This page summarizes the current architecture so each component can be explained
 2. `AppDelegate.application(_:open:)` receives the URL. This is deliberately not `.onOpenURL`: with `MenuBarExtra` there may be no window, and on a cold launch the URL arrives before the scenes exist.
 3. `URLCommandRouter.handle` parses it with `URLCommandParser`, fills in a command via `ProjectCommandDetector` when `--cmd` was omitted, and publishes a `DevAppDraft`. A draft arriving while one is already pending is dropped, so the sheet never swaps out from under the user.
 4. `AppPlanterApp.routeURLCommandIfNeeded` activates the app and opens the `main` window — or, if `hasAcceptedTerms` is false, discards the draft and opens `terms` instead, so a URL cannot bypass the terms gate.
-5. `ContentView` presents `EditDevAppSheet` pre-filled with the draft. **Registration happens only when the user clicks Add** — any app or web page can open a URL scheme, so this confirmation, together with `URLRequestReview`'s concerns (which include `ShellCommandValidator`'s warnings), is the security boundary. A name already registered cannot be added (`AppNameConflict`).
+5. `ContentView` presents `EditDevAppSheet` pre-filled with the draft. **Registration happens only when the user clicks Add** — any app or web page can open a URL scheme, so this confirmation, together with `URLRequestReview`'s concerns (which include `ShellCommandValidator`'s warnings), is the security boundary. A name already registered cannot be added (`AppNameConflict`), nor can a folder that does not exist (`WorkingDirectoryCheck`).
 
 ### Hosts toggle flow
 1. The user turns an app domain or a profile on or off (Hosts tab, app row, or menu bar).

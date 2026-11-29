@@ -7085,6 +7085,17 @@
         }
       }
     },
+    "This folder does not exist. Choose a folder that is on this Mac." : {
+      "comment" : "A note under the working directory field when the folder does not exist.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダはありません。この Mac にあるフォルダを選んでください。"
+          }
+        }
+      }
+    },
     "This group is hidden from the menu bar" : {
       "localizations" : {
         "ja" : {
@@ -7113,6 +7124,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この名前は macOS が予約しているため変更できません。"
+          }
+        }
+      }
+    },
+    "This path is a file, not a folder." : {
+      "comment" : "A note under the working directory field when the path is a file.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このパスはフォルダではなくファイルです。"
           }
         }
       }

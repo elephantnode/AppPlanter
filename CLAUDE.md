@@ -61,6 +61,7 @@ Release signing/notarization: `tools/release.sh` (archive → export with Develo
 | `URLCommandParser` (`appplanter://` URL → `DevAppDraft`) | `URLCommandRouter` |
 | `URLRequestReview` (what the URL request sheet points out) | `EditDevAppSheet` |
 | `AppNameConflict` (a name that would share another app's log file; blocks Add and Save in every form, not only URL requests) | `EditDevAppSheet` |
+| `WorkingDirectoryCheck` (a working directory that does not exist, is a file, or is relative; blocks Add and Save in every form, unless an edit leaves the folder unchanged; only `ENOENT`/`ENOTDIR` count as missing, so a folder macOS privacy hides is not blocked; uses `stat`, so call it off the main thread) | `EditDevAppSheet` |
 | `CLIInstaller` (is `plant` on PATH, copy it there) | `CLISettingsTab` |
 | `EditorOpener` (launch editor with folder, app icons) | editor UI |
 | `EditorOpenScript` (open script presets, folder-support check, run with timeout) | `EditorOpener`, `EditorEditSheet` |

@@ -47,6 +47,12 @@ struct EditDevAppSheet: View {
         AppNameConflict.conflictingApp(for: name, editing: originalApp, in: appStore.apps)
     }
 
+    /// 作業ディレクトリを確かめた結果。`checkedDirectory` が今の入力と同じときだけ当てになる。
+    @State private var directoryProblem: WorkingDirectoryCheck.Problem?
+    @State private var checkedDirectory: String?
+
+    private var trimmedDirectory: String { workingDirectory.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     /// 確認シートで知らせること。入力を直せばその場で消える。
     private var requestConcerns: [URLRequestReview.Concern] {
         guard isExternalRequest else { return [] }
@@ -94,6 +100,9 @@ struct EditDevAppSheet: View {
                     HStack(spacing: Theme.Space.sm) {
                         TextField("Working Directory", text: $workingDirectory, prompt: Text(verbatim: "")).labelsHidden()
                         Button("Browse...") { selectDirectory() }
+                    }
+                    if let directoryProblem, checkedDirectory == trimmedDirectory {
+                        SheetNote(text: directoryProblem.message(for: trimmedDirectory), color: Theme.danger)
                     }
                 }
                 SheetFieldRow(title: "Shell Command") {
@@ -179,6 +188,14 @@ struct EditDevAppSheet: View {
             guard originalApp == nil, let groupName = draft?.groupName else { return }
             groupID = groupStore.groups.first { $0.name == groupName }?.id
         }
+        .task(id: trimmedDirectory) {
+            // 入力のたびに確かめ直す。stat はネットワーク上の場所で待たされることがあるので外で呼ぶ。
+            let path = trimmedDirectory, original = originalApp
+            let problem = await Task.detached { WorkingDirectoryCheck.problem(for: path, editing: original) }.value
+            guard !Task.isCancelled else { return }
+            directoryProblem = problem
+            checkedDirectory = path
+        }
         .alert("Potentially dangerous command detected", isPresented: .init(
             get: { !pendingWarnings.isEmpty },
             set: { if !$0 { pendingWarnings = [] } }
@@ -238,6 +255,8 @@ struct EditDevAppSheet: View {
         !workingDirectory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         localURLError == nil &&
         nameConflict == nil &&
+        // 確かめ終わるまでは押させない。
+        checkedDirectory == trimmedDirectory && directoryProblem == nil &&
         AppDomainField.errors(for: domainText).isEmpty &&
         !isSaving
     }
