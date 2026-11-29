@@ -123,7 +123,7 @@ struct CLISettingsForm: View {
 
                     SettingsCodeBlock(text: "cd ~/projects/my-site\nplant add --cmd \"npm run dev\"")
 
-                    Text("AppPlanter opens the New App form filled in with those values. Nothing is registered until you confirm.")
+                    Text("AppPlanter opens the Review App Request form filled in with those values. Nothing is registered until you click Add.")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.mute)
                         .fixedSize(horizontal: false, vertical: true)

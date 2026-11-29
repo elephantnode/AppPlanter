@@ -43,7 +43,7 @@ Register your dev servers with a shell command, then start and stop them from th
 - **Toggle** is the default. **Hold** opens on modifier release only at the editor step; release in earlier steps cancels. Menu invocation always uses Toggle.
 - Configure, clear, or reset the shortcut in **Settings > General**. Control-Tab or F6 moves between candidates and controls. Reserved assignments are rejected; registration failures keep the previous assignment. OS shortcuts or VoiceOver may intercept Hold keys, so use Toggle or another assignment when needed.
 - Settings are included in backups. Merge keeps current settings; Replace applies supplied valid settings and preserves them when an old archive has no Quick Switcher entry.
-- The action only opens the editor using its configured script, if any. It does not independently start/stop servers, change Hosts/HTTPS, or launch a terminal. No new OS permissions are requested.
+- An app is started, stopped, or opened in the browser only when you choose that action; the selection never lands on one by itself. Opening an editor uses its configured script, if any. Quick Switcher does not change Hosts/HTTPS or launch a terminal on its own. No new OS permissions are requested.
 
 ### Logs
 - View live stdout/stderr output per process in the Logs tab
@@ -76,7 +76,7 @@ Register your dev servers with a shell command, then start and stop them from th
 ### Command Line
 - Register the directory you are working in without picking it in a file dialog: `cd ~/projects/my-site && plant add --cmd "npm run dev"`
 - The `plant` script ships inside the app bundle; copy it onto your `PATH` once (see [Command Line](#command-line-1) below)
-- It opens the pre-filled **New App** form rather than writing to your settings — nothing is registered until you confirm
+- It opens the pre-filled **Review App Request** form rather than writing to your settings — nothing is registered until you click **Add**
 
 ### Notifications
 - Get notified when a process starts or crashes; each is a separate toggle in Settings
@@ -195,7 +195,7 @@ plant add --cmd "npm run dev"
 | `--group NAME` | Existing group to put the app in. |
 | `--no-menu` | Register without showing the app in the menu bar. |
 
-`plant` builds an `appplanter://add?…` URL and hands it to `open`. AppPlanter comes to the front and shows the **New App** form filled in with those values; nothing is registered until you click **Add**. That confirmation is deliberate — any app or web page on your Mac can open an `appplanter://` link, so the form is what keeps a URL from registering a command behind your back.
+`plant` builds an `appplanter://add?…` URL and hands it to `open`. AppPlanter comes to the front and shows the **Review App Request** form filled in with those values; nothing is registered until you click **Add**. That confirmation is deliberate — any app or web page on your Mac can open an `appplanter://` link, so the form is what keeps a URL from registering a command behind your back. It says the request came from outside, shows the whole command over several lines, points out line breaks, invisible characters, risky commands, and an app that already uses the same folder, and does not add on **Return**. A name that is already registered cannot be added at all, from any form, since each app's log file is named after it.
 
 ---
 

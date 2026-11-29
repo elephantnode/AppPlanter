@@ -38,6 +38,24 @@ struct EditDevAppSheet: View {
         LocalURLValidator.validationMessage(for: localURL)
     }
 
+    /// `appplanter://` から届いた登録の要求か。どのアプリや Web ページからも開けるので、
+    /// 自分で開いた新規登録とは見た目を変え、Return では追加させない（SEC-04）。
+    private var isExternalRequest: Bool { originalApp == nil && draft != nil }
+
+    /// 名前がぶつかる登録済みのアプリ。ログファイルが共有されてしまうので、追加も保存もさせない。
+    private var nameConflict: DevApp? {
+        AppNameConflict.conflictingApp(for: name, editing: originalApp, in: appStore.apps)
+    }
+
+    /// 確認シートで知らせること。入力を直せばその場で消える。
+    private var requestConcerns: [URLRequestReview.Concern] {
+        guard isExternalRequest else { return [] }
+        return URLRequestReview.concerns(
+            workingDirectory: workingDirectory,
+            shellCommand: shellCommand, existingApps: appStore.apps
+        )
+    }
+
     init(originalApp: DevApp?, draft: DevAppDraft? = nil, onSave: @escaping (DevApp) -> Void) {
         self.originalApp = originalApp
         self.draft = draft
@@ -57,9 +75,20 @@ struct EditDevAppSheet: View {
         VStack(alignment: .leading, spacing: Theme.Space.window) {
             header
 
+            if isExternalRequest {
+                externalRequestNotice
+            }
+
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 SheetFieldRow(title: "Name") {
                     TextField("Name", text: $name, prompt: Text(verbatim: "")).labelsHidden()
+                    if let nameConflict {
+                        SheetNote(
+                            text: String(format: String(localized: "An app named “%@” is already registered."), nameConflict.name)
+                                + " " + String(localized: "Use a different name. Each app writes its log to a file named after the app."),
+                            color: Theme.danger
+                        )
+                    }
                 }
                 SheetFieldRow(title: "Working Directory") {
                     HStack(spacing: Theme.Space.sm) {
@@ -68,7 +97,15 @@ struct EditDevAppSheet: View {
                     }
                 }
                 SheetFieldRow(title: "Shell Command") {
-                    TextField("Shell Command", text: $shellCommand, prompt: optionalPrompt("npm run dev")).labelsHidden()
+                    if isExternalRequest {
+                        // 1 行の欄だと、改行の後や大量の空白の後ろが見えない。全文を折り返して見せる。
+                        TextField("Shell Command", text: $shellCommand, prompt: optionalPrompt("npm run dev"), axis: .vertical)
+                            .lineLimit(1...10)
+                            .font(Theme.Typography.code)
+                            .labelsHidden()
+                    } else {
+                        TextField("Shell Command", text: $shellCommand, prompt: optionalPrompt("npm run dev")).labelsHidden()
+                    }
                 }
             }
 
@@ -122,7 +159,8 @@ struct EditDevAppSheet: View {
                 Button(originalApp == nil ? "Add" : "Save") {
                     attemptSave()
                 }
-                .keyboardShortcut(.defaultAction)
+                // 外から届いた要求は、Return では追加しない。Add をクリックして初めて登録する。
+                .keyboardShortcut(isExternalRequest ? nil : .defaultAction)
                 .disabled(!canSave)
             }
         }
@@ -162,10 +200,31 @@ struct EditDevAppSheet: View {
         HStack(spacing: Theme.Space.md) {
             QuickSwitcherLetterTile(text: trimmedName.isEmpty ? "+" : QuickSwitcherAppearance.monogram(trimmedName),
                                     hue: (color ?? QuickSwitcherAppearance.automaticColor(for: originalApp?.id ?? draftID)).hue, size: 40)
-            Text(originalApp == nil ? "New App" : "Edit App")
+            Text(originalApp != nil ? "Edit App" : isExternalRequest ? "Review App Request" : "New App")
                 .font(.title2)
                 .fontWeight(.semibold)
         }
+    }
+
+    /// 外から届いた要求であることと、見落としやすい点。
+    private var externalRequestNotice: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Label("Another app or a web page asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions.", systemImage: "exclamationmark.triangle.fill")
+                .font(Theme.Typography.body)
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(requestConcerns.enumerated()), id: \.offset) { _, concern in
+                Text(verbatim: "・" + concern.message)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Theme.Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.warning.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.warning.opacity(0.6), lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -178,6 +237,7 @@ struct EditDevAppSheet: View {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !workingDirectory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         localURLError == nil &&
+        nameConflict == nil &&
         AppDomainField.errors(for: domainText).isEmpty &&
         !isSaving
     }

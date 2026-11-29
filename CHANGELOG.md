@@ -18,6 +18,8 @@ links to GitHub Sponsors for anyone who wants to support development.
   stop it from the main window or the menu bar. Commands run through zsh with your login
   shell environment; **Stop** ends the whole process group.
 - The **New App** form suggests a start command from the files in the folder.
+- Two apps cannot share a name, since each app's log file is named after it. Names that
+  differ only in case, or in a space versus `_`, count as the same.
 - Each app can have a fixed local URL; otherwise it is detected from the log output.
 - Groups split the registered apps into separate lists. The Apps tab is two columns:
   groups on the left, the selected group's apps on the right. Each app belongs to at most
@@ -67,8 +69,10 @@ links to GitHub Sponsors for anyone who wants to support development.
 
 ### Command line
 - `plant add --cmd "npm run dev"` registers the current folder. It opens the pre-filled
-  **New App** form through the `appplanter://` URL scheme, and nothing is registered
-  until you click **Add**. Install it from **Settings > Command Line**.
+  **Review App Request** form through the `appplanter://` URL scheme, and nothing is
+  registered until you click **Add**. The form says the request came from outside, shows
+  the whole command, warns about line breaks, invisible characters, risky commands, and
+  duplicates, and does not add on Return. Install it from **Settings > Command Line**.
 
 ### Settings
 - Settings are a tab of the main window (`⌘,`): launch at login, the window at launch,

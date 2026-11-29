@@ -50,6 +50,8 @@ This page summarizes the current architecture so each component can be explained
 | `FolderAccess` | Tell a macOS privacy denial (`EPERM`) from other read failures of a working directory | Path, process output | `ProcessManager.onFolderAccessBlocked` → alert with a link to Files and Folders | `opendir` |
 | `MainWindowContent` | Show `ContentView` only after the terms are accepted | `SettingsStore.hasAcceptedTerms` | Opens the terms window otherwise | `ContentView`, `TermsRequiredView` |
 | `ShellCommandValidator` | Warn on risky shell command patterns | Shell command text | Warning list for UI confirmation | Regex patterns |
+| `URLRequestReview` | What the Review App Request sheet points out | Draft fields, registered apps | Concerns (line breaks, invisible characters, risky command, same folder) | None |
+| `AppNameConflict` | Refuse a name that would share another app's log file | Name, app being edited, registered apps | The conflicting app, or nil | None |
 | `LocalURLValidator` | Enforce the `http`/`https` allowlist on the local URL field | Raw URL text | Display message, or nil when acceptable | — |
 | `ProjectCommandDetector` | Guess a start command from the files in a directory | Working directory URL | Suggested command, or nil | `FileManager` |
 | `URLCommandParser` | Parse an `appplanter://` URL into a `DevAppDraft` | URL from the CLI, another app, or a web page | Draft values, or a `URLCommandError` | `LocalURLValidator` |
@@ -92,7 +94,9 @@ This page summarizes the current architecture so each component can be explained
 | `GroupRegistryStore` | `registeredAppGroups` |
 | `AppListMigration` | `appListSchemaVersion` |
 | `EditorRegistryStore` | `registeredEditorApps`, `preferredTerminalApp` |
-| `SettingsStore` | `showWindowAtLaunch`, `notifyOnCrash`, `notifyOnStart` |
+| `SettingsStore` | `hasAcceptedTerms`, `showWindowAtLaunch`, `notifyOnCrash`, `notifyOnStart` |
+| `QuickSwitcherSettingsStore` | `quickSwitcherConfiguration` |
+| `AppLanguageStore` | `AppleLanguages` (the app's own domain only, read with `CFPreferencesCopyValue`) |
 | `HostsStore` | `hostsConfiguration` |
 | `HTTPSStore` | `httpsPort` |
 | `LocalCertificateAuthority` | `~/.appplanter/https/authority.json`, `ca.pem` (public data); the key is in the login keychain |
@@ -121,7 +125,7 @@ This page summarizes the current architecture so each component can be explained
 2. `AppDelegate.application(_:open:)` receives the URL. This is deliberately not `.onOpenURL`: with `MenuBarExtra` there may be no window, and on a cold launch the URL arrives before the scenes exist.
 3. `URLCommandRouter.handle` parses it with `URLCommandParser`, fills in a command via `ProjectCommandDetector` when `--cmd` was omitted, and publishes a `DevAppDraft`. A draft arriving while one is already pending is dropped, so the sheet never swaps out from under the user.
 4. `AppPlanterApp.routeURLCommandIfNeeded` activates the app and opens the `main` window — or, if `hasAcceptedTerms` is false, discards the draft and opens `terms` instead, so a URL cannot bypass the terms gate.
-5. `ContentView` presents `EditDevAppSheet` pre-filled with the draft. **Registration happens only when the user clicks Add** — any app or web page can open a URL scheme, so this confirmation, together with `ShellCommandValidator`'s warnings, is the security boundary.
+5. `ContentView` presents `EditDevAppSheet` pre-filled with the draft. **Registration happens only when the user clicks Add** — any app or web page can open a URL scheme, so this confirmation, together with `URLRequestReview`'s concerns (which include `ShellCommandValidator`'s warnings), is the security boundary. A name already registered cannot be added (`AppNameConflict`).
 
 ### Hosts toggle flow
 1. The user turns an app domain or a profile on or off (Hosts tab, app row, or menu bar).
@@ -160,7 +164,7 @@ This page summarizes the current architecture so each component can be explained
 
 - `QuickSwitcherState` derives the groups (`category` in code: All, each group, Ungrouped) and ordered candidates from the existing registries and `AppListGrouping`. Selection is by ID, lives for one session, and is cancelled on target removal, movement, or import.
 - `GlobalShortcutService` wraps exclusive Carbon registration, checks known/system symbolic shortcuts, and keeps the previous registration until a replacement succeeds. `QuickSwitcherPanel` receives local key/flags events only while key; it removes observers when hidden.
-- `QuickSwitcherController` resolves latest IDs and validates the directory before delegating exclusively to `EditorOpener`. The opener reports failures but has no success-completion contract. No process, Hosts, or HTTPS actions are coupled to selection.
+- `QuickSwitcherController` resolves latest IDs and validates the directory before delegating exclusively to `EditorOpener`. The opener reports failures but has no success-completion contract. Start, stop, and open-in-browser run only when the user chooses that action (`QuickSwitcherAction`); the editor step always starts on an editor, and a changed command or a vanished action runs nothing. No Hosts or HTTPS actions are coupled to selection.
 - `QuickSwitcherAction` lists what can be done with the app itself (left of the editors). The controller reaches processes and the browser only through `QuickSwitcherRuntime`, which `AppPlanterApp` builds. `BrowserLaunchService` waits until the started app responds (`BrowserLaunchPolicy`, `LocalPortProbe`) before opening the browser, and gives up if the process stops or restarts.
 - `QuickSwitcherAppearance` decides icon colors, monograms, magnification, and entrance delays (pure). `QuickSwitcherIcons` draws the folders, tiles, and the translucent surface.
 - `QuickSwitcherSettingsStore` persists `quickSwitcherConfiguration` through injected defaults. Optional `Preferences.quickSwitcher` travels through export, import, and pre-import snapshots. Merge/missing old fields preserve current values; invalid settings are skipped with a warning. Archive schema remains 2.

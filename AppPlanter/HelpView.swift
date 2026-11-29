@@ -279,7 +279,7 @@ private struct CommandLineHelp: View {
 
             HelpHeading("Registering an app")
             HelpParagraph("`cd ~/projects/my-site`\n`plant add --cmd \"npm run dev\"`")
-            HelpParagraph("AppPlanter comes to the front and opens the **New App** form filled in with those values. Nothing is registered until you click **Add**, so you can correct anything first.")
+            HelpParagraph("AppPlanter comes to the front and opens the **Review App Request** form filled in with those values. It is marked as a request from outside, and **Return** does not add it. Nothing is registered until you click **Add**, so you can correct anything first.")
 
             HelpHeading("Options")
             HelpField(name: "--name", description: "App name. Defaults to the name of the directory.")
@@ -435,7 +435,7 @@ private struct QuickSwitcherHelp: View {
             HelpParagraph("Toggle stays open after you release the shortcut. In Hold, keep Command, Option, or Control held while choosing; releasing a required modifier opens only at the editor step. Releasing earlier cancels. Menu invocation always uses Toggle.")
             HelpParagraph("Control-Tab or F6 moves between candidates and controls. Tab moves normally in controls.")
             HelpParagraph("Change, clear, or restore the shortcut in Settings > General. Reserved or unavailable shortcuts show an error; the File menu entry remains available. System shortcuts and VoiceOver can take precedence over Hold navigation.")
-            HelpNote("Quick Switcher only opens the editor. It does not start or stop development servers, change Hosts or HTTPS, or open a terminal independently. A registered editor script still performs its configured actions.")
+            HelpNote("Quick Switcher starts, stops, or opens an app in the browser only when you choose that action yourself; it never picks one for you. It does not change Hosts or HTTPS or open a terminal on its own. A registered editor script still performs its configured actions.")
         }
     }
 }

