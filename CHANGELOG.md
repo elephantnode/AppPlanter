@@ -22,6 +22,9 @@ links to GitHub Sponsors for anyone who wants to support development.
 - The **New App** form suggests a start command from the files in the folder.
 - Two apps cannot share a name, since each app's log file is named after it. Names that
   differ only in case, or in a space versus `_`, count as the same.
+- An app cannot be added or saved with a working directory that does not exist, is a
+  file, or is a relative path. Editing an app without changing its folder still saves,
+  for example while an external disk is disconnected.
 - Each app can have a fixed local URL; otherwise it is detected from the log output.
 - Groups split the registered apps into separate lists. The Apps tab is two columns:
   groups on the left, the selected group's apps on the right. Each app belongs to at most
@@ -46,7 +49,8 @@ links to GitHub Sponsors for anyone who wants to support development.
 ### Editors, logs, and ports
 - Register editors (VS Code, Cursor, Zed, and others) and open a project folder in them.
   An editor can also be a command only, without an app — for example `cursor .`. Icons
-  can be the app's own icon or an SF Symbol with a preset color.
+  can be the app's own icon or an SF Symbol with a preset color. Editors are reordered by
+  their handle (≡), like apps.
 - Logs tab: live output of each process, capped at about 200 KB, also saved to
   `~/.appplanter/logs/`. A log file past 50 MB moves to `<app-name>.log.1`, and only that
   one earlier file is kept.
@@ -56,7 +60,9 @@ links to GitHub Sponsors for anyone who wants to support development.
 ### Hosts and HTTPS
 - **Hosts** tab: give an app a local domain such as `myapp.test` and turn it on or off;
   while it is on, **Open URL** uses the domain and keeps the port. Sets of `/etc/hosts`
-  entries can be grouped into profiles and switched from the Hosts tab or the menu bar.
+  entries can be grouped into profiles and switched from the Hosts tab or the menu bar;
+  any number of profiles can be on at once. A profile's entries are entered as a list, an
+  address and a hostname on each row, or as **RAW** text written as in `/etc/hosts`.
   **Turn All Off** removes every entry AppPlanter wrote, and **Turn On Previous** brings
   them back. AppPlanter edits only its own marked section of `/etc/hosts`, through a
   helper you approve once in System Settings. Users who are not administrators can only
@@ -74,7 +80,8 @@ links to GitHub Sponsors for anyone who wants to support development.
   **Review App Request** form through the `appplanter://` URL scheme, and nothing is
   registered until you click **Add**. The form says the request came from outside, shows
   the whole command, warns about line breaks, invisible characters, risky commands, and
-  duplicates, and does not add on Return. Install it from **Settings > Command Line**.
+  duplicates, and does not add on Return. Install it from **Settings > Command Line**,
+  which also lists its options, or from **Install Command Line Tool…** in the app menu.
 
 ### Settings
 - Settings are a tab of the main window (`⌘,`): launch at login, the window at launch,
