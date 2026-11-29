@@ -71,7 +71,7 @@ Release signing/notarization: `tools/release.sh` (archive → export with Develo
 | `HostsHelperPolicy` (in `Shared/`: who may write which addresses; administrator lookup) | the helper, `PrivilegedHostsBackend` |
 | `AppListMigration` (legacy group membership → `DevApp.groupID`) | `AppPlanterApp.init`, `SettingsBackup.apply` |
 | `AppListGrouping` (per-group sections, sidebar selection) | `AppsTabView`, `GroupSidebarView`, menu bar snapshot |
-| `AppOrdering` (reorder within one section) | `AppRegistryStore` |
+| `AppOrdering` (reorder within one section) | `AppRegistryStore`, `EditorRegistryStore` |
 | `DevAppDrag` (drag payload encode/decode) | `AppsTabView`, `GroupSidebarView` |
 | `HostnameValidator`, `HostsFileDocument`, `HostsFileUpdater` (in `Shared/`: validation, managed-block edits, building the new file) | `HostsStore`, the helper |
 | `HostsConfigurationEditing` (every configuration change, exclusive groups, Turn All Off / Turn On Previous) | `HostsStore`, hosts UI |
@@ -124,7 +124,7 @@ Keys: `registeredDevApps`, `registeredAppGroups`, `registeredEditorApps`, `prefe
 - **Localization is mandatory for user-facing text.** Source language `en`, with `ja` in `AppPlanter/Localizable.xcstrings` (~760 strings). Use `String(localized:)` and `String(format: String(localized: "%@ ..."), …)`.
 - **`xcodebuild` does not register new strings in the catalog.** It emits `.stringsdata` under `DerivedData/…/Objects-normal/<arch>/`, but only a build from Xcode.app merges those back into `Localizable.xcstrings`. After adding strings in a CLI-only session, build once in Xcode or merge the emitted `.stringsdata` by hand, otherwise the new keys are silently missing. When editing the catalog directly, keep existing key order — Xcode's collation is locale-aware and re-sorting produces an enormous diff — and verify format specifiers match between `en` and `ja`.
 - Inline code comments in this codebase are written in Japanese; match the surrounding file.
-- **App rows are reordered only through `AppRowHandle`.** The card keeps `.onDrag` for moving an app to a group; do not add `List.onMove` (the two drags compete and the first one is often lost) or `.onDrop` reordering on the rows (it goes through file promises and stalls the window). `AppsTabView` must not observe `AppRowReorderController`, or the whole list redraws while dragging.
+- **App rows and editor rows are reordered only through `AppRowHandle`.** The app card keeps `.onDrag` for moving an app to a group; do not add `List.onMove` (the two drags compete and the first one is often lost) or `.onDrop` reordering on the rows (it goes through file promises and stalls the window). `AppsTabView` and `EditorsTabView` must not observe `AppRowReorderController`, or the whole list redraws while dragging. The controller finds drop positions from the `NSTableView` behind a `List`, so a list that uses the handle must be a `List`, not a `ScrollView`.
 - `Info.plist` is checked in and hand-maintained (`GENERATE_INFOPLIST_FILE = NO`) — add plist keys there, not to build settings. It declares the drag-and-drop UTI `com.elephantnode.AppPlanter.dev-app` under `UTExportedTypeDeclarations`; `DevAppDrag.contentType` uses `UTType(exportedAs:)`, which **traps at runtime** if that declaration is removed.
 - README.md and README.ja.md are mirrored; update both.
 

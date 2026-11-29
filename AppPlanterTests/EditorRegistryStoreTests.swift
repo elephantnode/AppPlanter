@@ -41,6 +41,25 @@ final class EditorRegistryStoreTests: XCTestCase {
         }
     }
 
+    /// つまみでの並び替えが保存されること。
+    func testMoveReordersAndPersists() async {
+        nonisolated(unsafe) let defaults = self.defaults!
+        let names = ["Cursor", "Zed", "Xcode"]
+
+        await MainActor.run {
+            let store = EditorRegistryStore(defaults: defaults)
+            names.forEach { store.add(EditorApp(name: $0, appPath: "/Applications/\($0).app", shortLabel: "E")) }
+            let ids = store.editors.map(\.id)
+
+            store.move(from: [0], to: 3, within: ids)
+            XCTAssertEqual(store.editors.map(\.name), ["Zed", "Xcode", "Cursor"])
+        }
+
+        await MainActor.run {
+            XCTAssertEqual(EditorRegistryStore(defaults: defaults).editors.map(\.name), ["Zed", "Xcode", "Cursor"])
+        }
+    }
+
     /// 回帰テスト: 読み込み失敗時に元データを破壊しないこと。
     func testLoadFailureDoesNotOverwriteStoredData() async {
         nonisolated(unsafe) let defaults = self.defaults!

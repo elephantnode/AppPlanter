@@ -52,6 +52,14 @@ final class EditorRegistryStore: ObservableObject {
         editors.removeAll { $0.id == editor.id }
     }
 
+    /// つまみでの並び替え。アプリと同じく `AppOrdering` に任せる。
+    /// `sectionIDs` は一覧に描いた順（エディタは区切りが無いので全件）。
+    func move(from source: IndexSet, to destination: Int, within sectionIDs: [UUID]) {
+        let reordered = AppOrdering.moving(editors, from: source, to: destination, within: sectionIDs)
+        guard reordered != editors else { return }
+        editors = reordered
+    }
+
     func moveUp(_ editor: EditorApp) {
         guard canMoveUp(editor), let index = index(of: editor) else { return }
         editors.swapAt(index, index - 1)

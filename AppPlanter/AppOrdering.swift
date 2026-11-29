@@ -2,7 +2,7 @@ import Foundation
 // move(fromOffsets:toOffset:) は SwiftUI が RangeReplaceableCollection に生やしている。
 import SwiftUI
 
-/// 並び替えの配列演算。`AppRegistryStore` から切り出した純粋関数。
+/// 並び替えの配列演算。`AppRegistryStore` と `EditorRegistryStore` から切り出した純粋関数。
 nonisolated enum AppOrdering {
 
     /// 行のどちら側へ入れるか。
@@ -35,20 +35,20 @@ nonisolated enum AppOrdering {
         return (IndexSet(integer: source), destination)
     }
 
-    /// `sectionIDs` に含まれるアプリだけを並び替え、それ以外は `apps` 内の
-    /// 絶対位置を保つ。
+    /// `sectionIDs` に含まれる項目だけを並び替え、それ以外は `apps` 内の
+    /// 絶対位置を保つ。アプリにもエディタにも使う。
     ///
     /// `sectionIDs` は **呼び出し側がセクションを描画したそのままの順**で渡す。
     /// ここで導出しないことが、検索フィルタが効いている状態でも正しく動く理由。
     ///
     /// 与えられた `sectionIDs` が実際の配列と食い違う（重複・古い ID を含む）
     /// 場合は何もせずそのまま返す。
-    static func moving(
-        _ apps: [DevApp],
+    static func moving<Item: Identifiable & Equatable>(
+        _ apps: [Item],
         from source: IndexSet,
         to destination: Int,
         within sectionIDs: [UUID]
-    ) -> [DevApp] {
+    ) -> [Item] where Item.ID == UUID {
         let members = Set(sectionIDs)
         let slots = apps.indices.filter { members.contains(apps[$0].id) }
         var ordered = sectionIDs.compactMap { id in apps.first { $0.id == id } }

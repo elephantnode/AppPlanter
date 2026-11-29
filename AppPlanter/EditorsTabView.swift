@@ -9,36 +9,43 @@ struct EditorsTabView: View {
 
     @State private var editorToDelete: EditorApp?
     @State private var editorToEdit: EditorApp?
+    /// 見るのは行ごとの `AppRowReorderAppearance` だけ。この画面で観察すると、動かすたびに一覧全体を描き直す。
+    @State private var reorderController = AppRowReorderController()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.section) {
+        // 並び替えのつまみは NSTableView の行の位置で挿入先を決めるので、ScrollView ではなく List にする。
+        List {
+            Section {
                 terminalSection
+                    .cardListRow()
+            } header: {
+                sectionTitle("Terminal")
+            }
 
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    Text("Editors")
-                        .font(.headline)
-                        .padding(.leading, Theme.Space.xs)
-
-                    if editorStore.editors.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.Space.md) {
-                            Text("No registered editors")
-                                .foregroundStyle(Theme.mute)
-                            Button("New Editor") { onAddEditor() }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .themedCard(padding: Theme.Space.md)
-                    } else {
-                        LazyVStack(spacing: Theme.Space.sm) {
-                            ForEach(editorStore.editors) { editor in
-                                editorRow(editor)
-                            }
-                        }
+            Section {
+                if editorStore.editors.isEmpty {
+                    VStack(alignment: .leading, spacing: Theme.Space.md) {
+                        Text("No registered editors")
+                            .foregroundStyle(Theme.mute)
+                        Button("New Editor") { onAddEditor() }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .themedCard(padding: Theme.Space.md)
+                    .cardListRow()
+                } else {
+                    let editorIDs = editorStore.editors.map(\.id)
+                    ForEach(editorStore.editors) { editor in
+                        editorRow(editor, editorIDs: editorIDs)
+                            .modifier(AppRowReorderAppearance(appID: editor.id, controller: reorderController))
+                            .cardListRow()
                     }
                 }
+            } header: {
+                sectionTitle("Editors")
             }
-            .padding(Theme.Space.xs)
         }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
         .sheet(item: $editorToEdit) { editor in
             EditorEditSheet(originalEditor: editor) { updated in
                 editorStore.update(updated)
@@ -65,20 +72,34 @@ struct EditorsTabView: View {
         }
     }
 
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(Theme.ink)
+            .textCase(nil)
+    }
+
     // MARK: - Editor row
 
-    private func editorRow(_ editor: EditorApp) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Space.md) {
-                editorSummary(editor)
-                Spacer(minLength: Theme.Space.md)
-                editorActions(editor)
+    /// 並び替えはアプリの一覧と同じく、つまみ（AppRowHandle）で行う。List の onMove と併用しないこと。
+    private func editorRow(_ editor: EditorApp, editorIDs: [UUID]) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            AppRowHandle(appID: editor.id, sectionIDs: editorIDs, controller: reorderController) { movedID, edge, targetID in
+                guard let move = AppOrdering.move(movedID, to: edge, of: targetID, within: editorIDs) else { return }
+                editorStore.move(from: move.source, to: move.destination, within: editorIDs)
             }
-            VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                editorSummary(editor)
-                HStack {
-                    Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.md) {
+                    editorSummary(editor)
+                    Spacer(minLength: Theme.Space.md)
                     editorActions(editor)
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    editorSummary(editor)
+                    HStack {
+                        Spacer(minLength: 0)
+                        editorActions(editor)
+                    }
                 }
             }
         }
@@ -164,27 +185,21 @@ struct EditorsTabView: View {
     // MARK: - Terminal section
 
     private var terminalSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Terminal")
-                .font(.headline)
-                .padding(.leading, Theme.Space.xs)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.Space.md) {
-                    terminalSummary
-                    Spacer(minLength: Theme.Space.md)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.md) {
+                terminalSummary
+                Spacer(minLength: Theme.Space.md)
+                terminalActions
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                terminalSummary
+                HStack {
+                    Spacer(minLength: 0)
                     terminalActions
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    terminalSummary
-                    HStack {
-                        Spacer(minLength: 0)
-                        terminalActions
-                    }
-                }
             }
-            .themedCard(padding: Theme.Space.md)
         }
+        .themedCard(padding: Theme.Space.md)
     }
 
     @ViewBuilder
