@@ -1174,6 +1174,17 @@
         }
       }
     },
+    "AppPlanter is a free, open-source app built to make local development easier, so you can focus on creating." : {
+      "comment" : "Purpose of the app on the development support screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発環境を整える手間を減らし、ものづくりに集中できるように。そんな思いで、AppPlanter を無料のオープンソースアプリとして開発しています。"
+          }
+        }
+      }
+    },
     "AppPlanter is free to use. If it saves you time, you can support its development." : {
       "localizations" : {
         "ja" : {
@@ -3732,6 +3743,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エディタがグレーアウトしている場合、登録したパスに `.app` が見つかりません。"
+          }
+        }
+      }
+    },
+    "If AppPlanter helps with your daily work, please consider supporting its development. Your support helps keep the app maintained and makes future improvements possible. It also means a lot to the developer." : {
+      "comment" : "Warm, optional request for development support.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が日々の開発のお役に立てていたら、よろしければ開発を応援していただけるとうれしいです。いただいたご支援は、継続的なメンテナンスや使いやすさの改善を支え、開発を続ける大きな励みになります。"
           }
         }
       }
@@ -6417,6 +6439,39 @@
         }
       }
     },
+    "Support Development" : {
+      "comment" : "Navigation rail item and title of the screen for supporting development.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発を応援"
+          }
+        }
+      }
+    },
+    "Support Development…" : {
+      "comment" : "Menu item that opens the Support Development screen of the main window.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発を応援…"
+          }
+        }
+      }
+    },
+    "Support is optional. All features are available for free." : {
+      "comment" : "Reassurance below the support button.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご支援は任意です。すべての機能を無料でお使いいただけます。"
+          }
+        }
+      }
+    },
     "Switch to the Logs tab and bring the main window to front." : {
       "localizations" : {
         "ja" : {
@@ -6527,6 +6582,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "テスト版"
+          }
+        }
+      }
+    },
+    "Thank you for using AppPlanter." : {
+      "comment" : "Heading thanking users on the development support screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter を使ってくださって、ありがとうございます。"
           }
         }
       }

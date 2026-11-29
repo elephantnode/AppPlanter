@@ -8,11 +8,13 @@ enum MainTab: Hashable, CaseIterable {
     case logs
     case ports
     case hosts
+    /// 開発の応援。アイコン列では設定のすぐ上に置く。開いてもブラウザは開かず、画面のボタンで開く。
+    case support
     /// アイコン列では、ほかのタブと分けて下端に置く。
     case settings
 
     /// アイコン列の上側に並べるタブ。
-    static let primary: [MainTab] = allCases.filter { $0 != .settings }
+    static let primary: [MainTab] = allCases.filter { $0 != .settings && $0 != .support }
 
     var title: String {
         switch self {
@@ -21,6 +23,7 @@ enum MainTab: Hashable, CaseIterable {
         case .logs: String(localized: "Logs")
         case .ports: String(localized: "Ports")
         case .hosts: String(localized: "Hosts")
+        case .support: String(localized: "Support Development")
         case .settings: String(localized: "Settings")
         }
     }
@@ -32,6 +35,7 @@ enum MainTab: Hashable, CaseIterable {
         case .logs: "list.bullet.rectangle"
         case .ports: "number.sign"
         case .hosts: "globe"
+        case .support: "heart"
         case .settings: "gearshape"
         }
     }
@@ -44,7 +48,7 @@ enum MainTab: Hashable, CaseIterable {
         case .logs: "3"
         case .ports: "4"
         case .hosts: "5"
-        case .settings: nil
+        case .support, .settings: nil
         }
     }
 }
@@ -191,6 +195,8 @@ struct ContentView: View {
             PortsTabView(selectedTab: $selectedTab)
         case .hosts:
             HostsTabView()
+        case .support:
+            SupportTabView()
         case .settings:
             SettingsTabView(selection: $settingsPane)
         }
@@ -256,7 +262,7 @@ struct ContentView: View {
 }
 #endif
 
-/// ウィンドウ左端の縦のアイコン列。いちばん上にアプリのアイコン、その下にタブ、いちばん下に設定タブとヘルプ。
+/// ウィンドウ左端の縦のアイコン列。いちばん上にアプリのアイコン、その下にタブ、いちばん下に開発の応援・設定タブ・ヘルプ。
 private struct NavigationRail: View {
     @Binding var selectedTab: MainTab
 
@@ -290,6 +296,10 @@ private struct NavigationRail: View {
             }
 
             Spacer()
+
+            RailButton(title: MainTab.support.title, systemImage: MainTab.support.systemImage, isSelected: selectedTab == .support) {
+                selectedTab = .support
+            }
 
             RailButton(title: MainTab.settings.title, systemImage: MainTab.settings.systemImage, isSelected: selectedTab == .settings) {
                 selectedTab = .settings

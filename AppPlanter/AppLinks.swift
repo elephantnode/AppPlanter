@@ -14,6 +14,21 @@ nonisolated enum AppLinks {
     /// 不具合報告・要望の窓口
     static let feedback = URL(string: "https://github.com/elephantnode/AppPlanter/issues")!
 
-    /// 開発の応援（GitHub Sponsors）。任意で、使える機能は変わらない
+    /// 開発の応援（GitHub Sponsors）。任意で、使える機能は変わらない。日英共通の正式な URL。
     static let support = URL(string: "https://github.com/sponsors/elephantnode")!
+
+    /// 言語ごとに別のページを用意したときだけ書く（キーは `en`、`ja` などの言語コード）。
+    /// 書いていない言語は `support` を使う。
+    static let supportByLanguage: [String: URL] = [:]
+
+    /// 表示言語に合った応援のページ。About のボタン、メニュー、支援画面はすべてここを通す。
+    static func support(forLanguage identifier: String, overrides: [String: URL] = supportByLanguage) -> URL {
+        let code = Locale.Language(identifier: identifier).languageCode?.identifier ?? identifier
+        return overrides[code] ?? support
+    }
+
+    /// 今の AppPlanter の表示言語（言語の設定は次の起動で反映されるので、起動中は変わらない）での応援のページ。
+    static var currentSupport: URL {
+        support(forLanguage: Bundle.main.preferredLocalizations.first ?? "en")
+    }
 }

@@ -79,6 +79,7 @@ struct MenuBarView: View {
     var onToggleHostsProfile: (UUID, Bool) -> Void = { _, _ in }
     var onManageHosts: () -> Void = {}
     var onShowSettings: () -> Void = {}
+    var onShowSupport: () -> Void = {}
     var onTurnAllHostsOff: () -> Void = {}
     var onRestoreHosts: () -> Void = {}
     /// 自動の確認で見つかった新しい版。nil なら何も出さない。
@@ -208,6 +209,13 @@ struct MenuBarView: View {
         }
 
         helpButton
+
+        // メイン画面の「開発を応援」を開く。ブラウザは、その画面のボタンを押したときだけ開く。
+        Button("Support Development…") {
+            onShowSupport()
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+        }
 
         Divider()
 

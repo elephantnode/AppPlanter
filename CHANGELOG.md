@@ -13,7 +13,9 @@ First public release. AppPlanter is free, open-source software under the MIT Lic
 The AppPlanter name and app icon are not covered by the license; a modified version
 must use its own.
 The source, releases, and Issues live in `elephantnode/AppPlanter`, and the About window
-links to GitHub Sponsors for anyone who wants to support development.
+links to GitHub Sponsors for anyone who wants to support development, as does the
+**Support Development** screen in the main window, which **Support Development…** in
+the app menu, the Help menu, and the menu bar opens.
 
 ### Apps
 - Register a dev server with a name, working directory, and shell command, and start or

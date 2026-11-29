@@ -100,7 +100,7 @@ Register your dev servers with a shell command, then start and stop them from th
 ### Help & Updates
 - A built-in Help window covers each tab, groups, the menu bar, and backup
 - The About window shows the installed version and checks GitHub Releases for a newer one. AppPlanter also checks once a day by itself and shows **AppPlanter x.y.z Is Available…** in the menu bar when there is one; turn this off in **Settings > General**. Nothing is downloaded or installed automatically: download the new DMG and replace the app. This check is the only network request the app makes
-- The About window also links to the feedback page and to [GitHub Sponsors](https://github.com/sponsors/elephantnode), where you can support development
+- The About window also links to the feedback page and to [GitHub Sponsors](https://github.com/sponsors/elephantnode), where you can support development. **Support Development** (the heart above the gear in the main window's icon column) shows the same button inside the window, and **Support Development…** in the app menu, the Help menu, and the menu bar opens that screen
 
 ---
 

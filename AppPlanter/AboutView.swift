@@ -54,7 +54,7 @@ struct AboutPresentation: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Link(destination: AppLinks.support) {
+                Link(destination: AppLinks.currentSupport) {
                     Label("Support AppPlanter", systemImage: "heart.fill")
                 }
                 .buttonStyle(.bordered)

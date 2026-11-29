@@ -160,6 +160,9 @@ struct AppPlanterApp: App {
                 onShowSettings: {
                     navigator.showSettings()
                 },
+                onShowSupport: {
+                    navigator.requestedTab = .support
+                },
                 onTurnAllHostsOff: {
                     Task {
                         let failure = await hostsStore.attempt(force: true, HostsConfigurationEditing.turningAllOff)
@@ -234,7 +237,8 @@ struct AppPlanterApp: App {
             AppCommands(
                 onQuickSwitcher: { quickSwitcher.invoke(fromShortcut: false) },
                 onShowSettings: { showMain { navigator.showSettings() } },
-                onShowCommandLine: { showMain { navigator.showSettings(.commandLine) } }
+                onShowCommandLine: { showMain { navigator.showSettings(.commandLine) } },
+                onShowSupport: { showMain { navigator.requestedTab = .support } }
             )
         }
 
@@ -474,6 +478,7 @@ struct AppCommands: Commands {
     var onQuickSwitcher: () -> Void = {}
     let onShowSettings: () -> Void
     var onShowCommandLine: () -> Void = {}
+    var onShowSupport: () -> Void = {}
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -489,6 +494,7 @@ struct AppCommands: Commands {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "about")
             }
+            supportButton
         }
 
         // 設定はメイン画面のタブなので、標準の設定ウィンドウの代わりにそのタブを開く。
@@ -505,6 +511,12 @@ struct AppCommands: Commands {
                 openWindow(id: "help")
             }
             .keyboardShortcut("?", modifiers: .command)
+            supportButton
         }
+    }
+
+    /// メイン画面の「開発を応援」を開く。ブラウザは、その画面のボタンを押したときだけ開く。
+    private var supportButton: some View {
+        Button("Support Development…", action: onShowSupport)
     }
 }
