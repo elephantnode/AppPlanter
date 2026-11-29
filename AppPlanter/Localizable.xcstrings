@@ -670,12 +670,12 @@
         }
       }
     },
-    "A profile is a set of entries written as in `/etc/hosts`. Profiles belong to a group, and the group decides how they switch: **One at a time** turns the others off when you turn one on, **Multiple** lets several be on together." : {
+    "A profile is a set of entries written as in `/etc/hosts`. Profiles belong to a group, and any number of them can be on at the same time." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロファイルは、`/etc/hosts` と同じ書き方で並べたエントリのセットです。プロファイルはグループに属し、切り替え方はグループで決まります。**一つだけ有効** では、1 つを ON にするとほかが OFF になります。**複数を有効** では、いくつでも同時に ON にできます。"
+            "value" : "プロファイルは、`/etc/hosts` と同じ書き方で並べたエントリのセットです。プロファイルはグループに属し、いくつでも同時に ON にできます。"
           }
         }
       }

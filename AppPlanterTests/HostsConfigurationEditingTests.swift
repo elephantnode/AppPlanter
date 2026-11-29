@@ -20,7 +20,8 @@ final class HostsConfigurationEditingTests: XCTestCase {
     // MARK: - 排他・複数
 
     /// 排他グループでは 1 回の操作で旧プロファイルから新プロファイルへ切り替わる。他グループは影響なし。
-    func testExclusiveSwitchesInOneStep() {
+    func testExclusiveSwitchesInOneStep() throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         let (config, _, b, _) = makeConfig()
         let result = HostsConfigurationEditing.settingProfile(b.id, enabled: true, in: config)
         XCTAssertEqual(enabledNames(result), ["B", "Shared"])
@@ -33,6 +34,23 @@ final class HostsConfigurationEditingTests: XCTestCase {
         XCTAssertEqual(enabledNames(result), ["Shared"])
     }
 
+    /// 排他を止めている間は、保存されたモードが排他でも「複数」として動き、モード自体は書き換えない。
+    func testExclusiveGroupsActAsMultipleWhileSwitchedOff() throws {
+        try XCTSkipIf(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループが有効になっている")
+        let (config, _, b, _) = makeConfig()
+        let result = HostsConfigurationEditing.settingProfile(b.id, enabled: true, in: config)
+        XCTAssertEqual(enabledNames(result), ["A", "B", "Shared"])
+        XCTAssertEqual(result.groups.first { $0.id == exclusive.id }?.mode, .exclusive)
+        XCTAssertEqual(result.groups.first { $0.id == exclusive.id }?.effectiveMode, .multiple)
+
+        // グループを保存し直しても、保存されたモードはそのまま。
+        var renamed = exclusive
+        renamed.name = "Renamed"
+        let saved = HostsConfigurationEditing.savingGroup(renamed, in: result)
+        XCTAssertEqual(saved.groups.first { $0.id == exclusive.id }?.mode, .exclusive)
+        XCTAssertEqual(enabledNames(saved), ["A", "B", "Shared"])
+    }
+
     func testMultipleAllowsSeveral() {
         var (config, _, _, _) = makeConfig()
         let second = HostsProfile(groupID: multiple.id, name: "Second")
@@ -41,7 +59,8 @@ final class HostsConfigurationEditingTests: XCTestCase {
         XCTAssertEqual(enabledNames(result), ["A", "Shared", "Second"])
     }
 
-    func testSwitchingToExclusiveKeepsFirstEnabled() {
+    func testSwitchingToExclusiveKeepsFirstEnabled() throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         var (config, _, _, _) = makeConfig()
         config.profiles.append(HostsProfile(groupID: multiple.id, name: "Second", isEnabled: true))
         let result = HostsConfigurationEditing.settingMode(.exclusive, forGroup: multiple.id, in: config)
@@ -74,7 +93,8 @@ final class HostsConfigurationEditingTests: XCTestCase {
     }
 
     /// 有効なプロファイルを別の排他グループへ移すと、移動先で「一つだけ有効」が守られる。
-    func testMovingEnabledProfileIntoExclusiveGroup() {
+    func testMovingEnabledProfileIntoExclusiveGroup() throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         let (config, _, _, shared) = makeConfig()
         var moved = shared
         moved.groupID = exclusive.id
@@ -91,7 +111,8 @@ final class HostsConfigurationEditingTests: XCTestCase {
     }
 
     /// 名前とモードを更新し、排他に変えたら有効なプロファイルを 1 つに絞る。
-    func testSavingExistingGroupUpdatesNameAndMode() {
+    func testSavingExistingGroupUpdatesNameAndMode() throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         var (config, _, _, _) = makeConfig()
         config.profiles.append(HostsProfile(groupID: multiple.id, name: "Second", isEnabled: true))
         var renamed = multiple
@@ -199,7 +220,8 @@ final class HostsConfigurationEditingTests: XCTestCase {
     }
 
     /// 解除後に排他へ変えたグループでも、戻したとき「一つだけ有効」が守られる。
-    func testRestoreRespectsExclusiveMode() {
+    func testRestoreRespectsExclusiveMode() throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         var (config, _, _, _) = makeConfig()
         config.profiles.append(HostsProfile(groupID: multiple.id, name: "Second", isEnabled: true))
         var off = HostsConfigurationEditing.turningAllOff(config)

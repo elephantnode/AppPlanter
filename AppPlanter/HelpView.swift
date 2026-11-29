@@ -228,7 +228,7 @@ private struct HostsHelp: View {
             HelpParagraph("Click **Add Domain…** next to an app, or fill in **Local Domain** when you edit the app. Turn the switch on and the domain points to this Mac. While it is on, **Open URL** opens the domain with the app's port, for example `http://myapp.test:3000`.")
 
             HelpHeading("Groups and profiles")
-            HelpParagraph("A profile is a set of entries written as in `/etc/hosts`. Profiles belong to a group, and the group decides how they switch: **One at a time** turns the others off when you turn one on, **Multiple** lets several be on together.")
+            HelpParagraph("A profile is a set of entries written as in `/etc/hosts`. Profiles belong to a group, and any number of them can be on at the same time.")
             HelpParagraph("When you add or edit a profile, **List** lets you enter an address and a hostname on each row, adding and removing rows with **+** and **−**. Switch to **RAW** to write the entries as text, as in `/etc/hosts`.")
 
             HelpHeading("Turning everything off")

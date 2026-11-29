@@ -411,7 +411,7 @@ struct AppPlanterApp: App {
             return MenuBarHostsData.Group(
                 id: group.id,
                 name: group.name,
-                isExclusive: group.mode == .exclusive,
+                isExclusive: group.effectiveMode == .exclusive,
                 profiles: profiles.map { MenuBarHostsData.Item(id: $0.id, title: $0.name, isOn: $0.isEnabled) }
             )
         }

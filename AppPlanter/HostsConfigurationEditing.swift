@@ -14,7 +14,7 @@ nonisolated enum HostsConfigurationEditing {
         var result = configuration
         guard let index = result.profiles.firstIndex(where: { $0.id == profileID }) else { return result }
         let groupID = result.profiles[index].groupID
-        let isExclusive = result.groups.first { $0.id == groupID }?.mode == .exclusive
+        let isExclusive = result.groups.first { $0.id == groupID }?.effectiveMode == .exclusive
 
         if enabled && isExclusive {
             for other in result.profiles.indices where result.profiles[other].groupID == groupID {
@@ -129,7 +129,7 @@ nonisolated enum HostsConfigurationEditing {
         guard let groupIndex = result.groups.firstIndex(where: { $0.id == groupID }) else { return result }
         result.groups[groupIndex].mode = mode
 
-        if mode == .exclusive {
+        if result.groups[groupIndex].effectiveMode == .exclusive {
             var keptOne = false
             for index in result.profiles.indices
             where result.profiles[index].groupID == groupID && result.profiles[index].isEnabled {

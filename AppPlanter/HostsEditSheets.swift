@@ -153,7 +153,8 @@ struct HostsGroupEditSheet: View {
         self.originalGroup = originalGroup
         self.onSaved = onSaved
         _name = State(initialValue: originalGroup?.name ?? "")
-        _mode = State(initialValue: originalGroup?.mode ?? .exclusive)
+        // 排他を止めている間は新しいグループを「複数」で作る。既存のグループは保存されたモードを変えない。
+        _mode = State(initialValue: originalGroup?.mode ?? (HostsFeatures.exclusiveGroups ? .exclusive : .multiple))
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -165,16 +166,18 @@ struct HostsGroupEditSheet: View {
 
             Form {
                 TextField("Name", text: $name, prompt: Text("e.g., group-a"))
-                Picker("Mode", selection: $mode) {
-                    Text("One at a time").tag(HostsGroupMode.exclusive)
-                    Text("Multiple").tag(HostsGroupMode.multiple)
+                if HostsFeatures.exclusiveGroups {
+                    Picker("Mode", selection: $mode) {
+                        Text("One at a time").tag(HostsGroupMode.exclusive)
+                        Text("Multiple").tag(HostsGroupMode.multiple)
+                    }
+                    .pickerStyle(.radioGroup)
+                    Text(mode == .exclusive
+                         ? String(localized: "Use this to switch between alternatives, such as one project's domains at a time.")
+                         : String(localized: "Use this for sets you combine freely, such as shared tools."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .pickerStyle(.radioGroup)
-                Text(mode == .exclusive
-                     ? String(localized: "Use this to switch between alternatives, such as one project's domains at a time.")
-                     : String(localized: "Use this for sets you combine freely, such as shared tools."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             InlineErrorText(message: errorMessage)

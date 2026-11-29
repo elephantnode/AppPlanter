@@ -149,6 +149,7 @@ final class HostsStoreTests: XCTestCase {
 
     /// 排他グループの切り替えは 1 回の書き込みで済む。
     func testExclusiveSwitchWritesOnce() async throws {
+        try XCTSkipUnless(HostsFeatures.exclusiveGroups, "「一つだけ有効」のグループは止めている（HostsFeatures）")
         let group = HostsGroup(name: "Projects", mode: .exclusive)
         let a = HostsProfile(groupID: group.id, name: "A", entries: [entry("127.0.0.1", "a.test")])
         let b = HostsProfile(groupID: group.id, name: "B", entries: [entry("127.0.0.1", "b.test")])

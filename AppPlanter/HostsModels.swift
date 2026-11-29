@@ -48,6 +48,14 @@ nonisolated struct AppDomainBinding: Codable, Hashable, Identifiable {
     }
 }
 
+/// 止めている機能のスイッチ。
+nonisolated enum HostsFeatures {
+    /// 「一つだけ有効」（排他）のグループ。切り替えが分かりにくいので、今はどのグループも「複数を有効」として
+    /// 動かし、モードを選ぶ画面も出さない。保存されたモードは書き換えないので、true に戻せば元の設定で動く。
+    /// 排他のテストは、これが false の間はスキップされる。
+    static let exclusiveGroups = false
+}
+
 /// グループ内のプロファイルの切り替え方。
 nonisolated enum HostsGroupMode: String, Codable, CaseIterable {
     /// 一つだけ有効（全てオフも可）。
@@ -65,6 +73,12 @@ nonisolated struct HostsGroup: Codable, Hashable, Identifiable {
         self.id = id
         self.name = name
         self.mode = mode
+    }
+
+    /// 実際の切り替え方。動きと表示はこちらを見る。`mode` は保存された値で、
+    /// `HostsFeatures.exclusiveGroups` が false の間は排他でも「複数」として扱う。
+    var effectiveMode: HostsGroupMode {
+        HostsFeatures.exclusiveGroups ? mode : .multiple
     }
 
     enum CodingKeys: String, CodingKey {

@@ -245,7 +245,7 @@ struct HostsTabView: View {
     private func groupSidebarRow(_ group: HostsGroup) -> some View {
         let enabledCount = configuration.profiles(in: group.id).filter(\.isEnabled).count
         return HStack {
-            SidebarLabel(title: group.name, systemImage: group.mode == .exclusive ? "circle.circle" : "checklist",
+            SidebarLabel(title: group.name, systemImage: group.effectiveMode == .exclusive ? "circle.circle" : "checklist",
                          isSelected: selection == .group(group.id))
             Spacer()
             if enabledCount > 0 {
@@ -421,7 +421,7 @@ struct HostsTabView: View {
                 }
             }
 
-            Text(group.mode == .exclusive
+            Text(group.effectiveMode == .exclusive
                  ? String(localized: "Turning a profile on turns the others in this group off. All can be off.")
                  : String(localized: "Any number of profiles in this group can be on at the same time."))
                 .font(.callout)
@@ -456,20 +456,22 @@ struct HostsTabView: View {
 
     private func groupControls(_ group: HostsGroup) -> some View {
         HStack(spacing: Theme.Space.sm) {
-            Picker("Mode", selection: Binding(
-                get: { group.mode },
-                set: { mode in
-                    var updated = group
-                    updated.mode = mode
-                    Task { _ = await hostsStore.saveGroup(updated) }
+            if HostsFeatures.exclusiveGroups {
+                Picker("Mode", selection: Binding(
+                    get: { group.mode },
+                    set: { mode in
+                        var updated = group
+                        updated.mode = mode
+                        Task { _ = await hostsStore.saveGroup(updated) }
+                    }
+                )) {
+                    Text("One at a time").tag(HostsGroupMode.exclusive)
+                    Text("Multiple").tag(HostsGroupMode.multiple)
                 }
-            )) {
-                Text("One at a time").tag(HostsGroupMode.exclusive)
-                Text("Multiple").tag(HostsGroupMode.multiple)
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .disabled(hostsStore.isApplying)
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .disabled(hostsStore.isApplying)
 
             Menu {
                 Button("Edit Group…") { editingGroup = group }

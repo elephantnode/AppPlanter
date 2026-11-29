@@ -57,7 +57,7 @@ Register your dev servers with a shell command, then start and stop them from th
 
 ### Hosts
 - Give an app its own local domain, such as `myapp.test`, and turn it on or off. While it is on, **Open URL** uses the domain instead of `localhost` and keeps the port
-- Group sets of `/etc/hosts` entries into profiles. A group either allows **one profile at a time** (switch between projects) or **multiple** at once (shared tools)
+- Group sets of `/etc/hosts` entries into profiles, and turn any number of them on at once
 - **Turn All Off** removes every entry AppPlanter wrote; **Turn On Previous** brings back what was on before
 - AppPlanter only edits its own marked section of `/etc/hosts`; lines outside it are never changed. If that section was edited by hand, AppPlanter stops and asks before writing
 - Changing `/etc/hosts` needs administrator rights, so AppPlanter installs a small helper the first time. You approve it once in System Settings > General > Login Items & Extensions
