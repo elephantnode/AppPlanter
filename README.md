@@ -326,4 +326,4 @@ AppPlanter is free and open source. If it saves you time, you can support its de
 
 ## License
 
-The source code is under the MIT License. The AppPlanter name and app icon are not covered by it, and elephantnode reserves all rights to them: an unmodified copy may be redistributed free of charge with them, but a modified version or anything sold must use a different name and icon. See [LICENSE](LICENSE).
+The source code is under the MIT License. The AppPlanter name and app icon are not covered by it, and elephantnode solutions reserves all rights to them: an unmodified copy may be redistributed free of charge with them, but a modified version or anything sold must use a different name and icon. See [LICENSE](LICENSE).

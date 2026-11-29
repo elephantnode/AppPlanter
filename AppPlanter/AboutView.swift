@@ -61,7 +61,7 @@ struct AboutPresentation: View {
             }
 
             VStack(spacing: 4) {
-                Text("© 2026 elephantnode")
+                Text("© 2026 elephantnode solutions")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 

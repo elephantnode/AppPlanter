@@ -36,6 +36,8 @@ For each release:
 - [ ] Set `MARKETING_VERSION` to the release version and raise `CURRENT_PROJECT_VERSION` by one (`agvtool next-version -all`). The build number only ever goes up, and the app and the helper share it
 - [ ] Commit, so the build matches a commit (the script warns about uncommitted changes)
 - [ ] Dry run without contacting Apple: `tools/release.sh --skip-notarize`
+- [ ] Review the generated DMG in Finder in light and dark appearance: full background and footer visible, native app/Applications icons and labels aligned, no overlap, and no unnecessary chrome. See [DMG design and regeneration](DMG_DESIGN.md)
+- [ ] Read back the mounted DMG with `/usr/bin/python3 tools/dmg/verify_layout.py <mount-point>` (Finder settings, Applications link, and both Retina TIFF representations)
 - [ ] Full run: `tools/release.sh`
 - [ ] The script has checked, for both `AppPlanter.app` and `Contents/MacOS/AppPlanterHostsHelper` in `build/export/`: `Authority=Developer ID Application`, `TeamIdentifier=P4Q6T79UFJ`, a secure timestamp, Hardened Runtime, no `get-task-allow`, and `x86_64 arm64`; and that `Contents/Library/LaunchDaemons/com.elephantnode.AppPlanter.HostsHelper.plist` is in the bundle
 - [ ] Both Gatekeeper checks at the end report `accepted` with `source=Notarized Developer ID`:

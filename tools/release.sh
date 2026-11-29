@@ -48,12 +48,11 @@ helper_path="$app_path/Contents/MacOS/$helper_name"
 
 step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "error: $1" >&2; exit 1; }
-staging=""
 
 # このスクリプトが作ったアプリのコピーを LaunchServices の登録から外す。失敗して止まったときも行う。
 unregister_copies() {
     local dir app
-    for dir in "$archive_path" "$export_dir" "$derived_data" "$staging"; do
+    for dir in "$archive_path" "$export_dir" "$derived_data"; do
         [[ -n "$dir" && -d "$dir" ]] || continue
         while IFS= read -r -d '' app; do
             "$lsregister" -u "$app" 2>/dev/null || true
@@ -61,11 +60,7 @@ unregister_copies() {
     done
 }
 
-cleanup() {
-    unregister_copies
-    [[ -n "$staging" ]] && rm -rf "$staging"
-}
-trap cleanup EXIT
+trap unregister_copies EXIT
 
 # notarytool に出して Accepted を待つ。失敗したら Apple のログを表示して止める。
 notarize() {
@@ -151,10 +146,7 @@ if (( ! skip_notarize )); then
 fi
 
 step "Build DMG"
-staging="$(mktemp -d "${TMPDIR:-/tmp}/appplanter-dmg.XXXXXX")"
-ditto "$app_path" "$staging/$app_name.app"
-ln -s /Applications "$staging/Applications"
-hdiutil create -volname "$app_name" -srcfolder "$staging" -ov -format UDZO "$dmg_path" -quiet
+"$repo_dir/tools/build_dmg.sh" "$app_path" "$dmg_path"
 codesign --sign "$identity" --timestamp "$dmg_path"
 codesign --verify --verbose=2 "$dmg_path"
 
