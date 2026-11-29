@@ -217,7 +217,7 @@ By using AppPlanter you agree to the following:
 - **File system access** — AppPlanter reads your working directories and writes log files to `~/.appplanter/logs/`. No data is sent to any external server, apart from the update check against the GitHub Releases API.
 - **System file changes** — If you turn on hosts entries, AppPlanter installs a helper that runs with administrator rights and changes `/etc/hosts`. It only edits AppPlanter's own marked section; lines outside it are never changed. You can remove the entries with **Turn All Off** and the helper with **Uninstall Helper…** in Settings > General.
 - **Certificate trust** — If you turn on HTTPS, AppPlanter creates a local certificate authority, keeps its key in your login keychain, and asks macOS to trust it for your user account. It can only sign local names and the domains you register. You can remove it in Settings > General.
-- **License** — AppPlanter is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. See [LICENSE](LICENSE).
+- **License** — AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon are not covered by it: a modified version must use a different name and icon. See [LICENSE](LICENSE).
 - **Test version** — Features may change or be removed.
 - **No warranty** — AppPlanter is provided "as is" without warranty of any kind. The developers are not liable for any damage, data loss, or system issues arising from its use.
 
@@ -326,4 +326,4 @@ AppPlanter is free and open source. If it saves you time, you can support its de
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+The source code is under the MIT License. The AppPlanter name and app icon are not covered by it, and elephantnode reserves all rights to them: an unmodified copy may be redistributed free of charge with them, but a modified version or anything sold must use a different name and icon. See [LICENSE](LICENSE).

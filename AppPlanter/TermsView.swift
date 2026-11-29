@@ -109,7 +109,7 @@ struct TermsPresentation: View {
                     }
 
                     TermsSection(title: "License") {
-                        Text("AppPlanter is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license.")
+                        Text("AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon are not covered by it: a modified version must use a different name and icon.")
                     }
 
                     TermsSection(title: "Test Version") {

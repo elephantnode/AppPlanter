@@ -1341,16 +1341,6 @@
         }
       }
     },
-    "AppPlanter is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AppPlanter は、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。"
-          }
-        }
-      }
-    },
     "AppPlanter is free to use. If it saves you time, you can support its development." : {
       "localizations" : {
         "ja" : {
@@ -1367,6 +1357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このプロセスを終了する権限がありません。システムまたは他のユーザーが所有している可能性があります。"
+          }
+        }
+      }
+    },
+    "AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon are not covered by it: a modified version must use a different name and icon." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter のソースコードは、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。AppPlanter という名前とアイコンは対象外で、改変したものには別の名前とアイコンを使う必要があります。"
           }
         }
       }
