@@ -130,6 +130,21 @@ struct CLISettingsForm: View {
                 }
             }
 
+            Section("Options") {
+                // plant.sh の usage と同じ内容。オプションを変えたら plant.sh・ヘルプと揃えて直す。
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Theme.Space.md, verticalSpacing: Theme.Space.sm) {
+                    ForEach(Self.options, id: \.flag) { option in
+                        GridRow {
+                            Text(verbatim: option.flag)
+                                .font(Theme.Typography.code)
+                                .textSelection(.enabled)
+                            Text(option.summary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+
             Section {
                 statusRow
 
@@ -183,6 +198,16 @@ struct CLISettingsForm: View {
         }
         .modifier(SettingsFormStyle())
     }
+
+    /// 説明文はヘルプの「Options」（`CommandLineHelp`）と同じキーを使い、訳を共有する。
+    private static let options: [(flag: String, summary: LocalizedStringKey)] = [
+        ("--name NAME", "App name. Defaults to the name of the directory."),
+        ("--dir PATH", "Working directory. Defaults to the current directory."),
+        ("--cmd CMD", "Shell command to run. If omitted, AppPlanter guesses one from the files in the directory."),
+        ("--url URL", "Local URL. Only `http://` and `https://` are accepted."),
+        ("--group NAME", "Name of an existing group to put the app in."),
+        ("--no-menu", "Register the app without showing it in the menu bar."),
+    ]
 
     @ViewBuilder
     private var statusRow: some View {

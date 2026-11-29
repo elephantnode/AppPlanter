@@ -220,7 +220,8 @@ struct AppPlanterApp: App {
             CommandGroup(replacing: .newItem) { }
             AppCommands(
                 onQuickSwitcher: { quickSwitcher.invoke(fromShortcut: false) },
-                onShowSettings: { showMain { navigator.showSettings() } }
+                onShowSettings: { showMain { navigator.showSettings() } },
+                onShowCommandLine: { showMain { navigator.showSettings(.commandLine) } }
             )
         }
 
@@ -458,6 +459,7 @@ struct AppPlanterApp: App {
 struct AppCommands: Commands {
     var onQuickSwitcher: () -> Void = {}
     let onShowSettings: () -> Void
+    var onShowCommandLine: () -> Void = {}
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -479,6 +481,8 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .appSettings) {
             Button("Settings…", action: onShowSettings)
             .keyboardShortcut(",", modifiers: .command)
+            // 直接コピーせず設定の区分を開く。PATH に無い場所への設置や更新の判断はそこで見せる。
+            Button("Install Command Line Tool…", action: onShowCommandLine)
         }
 
         CommandGroup(replacing: .help) {
