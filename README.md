@@ -31,6 +31,7 @@ Register a dev server once — a name, a folder, and a command — then start an
 - **Start and stop from the menu bar** — `npm run dev`, `rails s`, `uvicorn`, anything you run in Terminal. **Stop** ends everything the command started.
 - **Logs and URLs** — live output for every app, and the `localhost` URL picked up from the log, one click away.
 - **Groups** — keep a project's frontend, backend, and worker together, each with its own color.
+- **Your editors and terminal** — register as many editors as you like (VS Code, Cursor, Zed, Xcode…, or a command such as `cursor .`) and your favorite terminal, then open any project in the one you want with a click.
 - **Quick Switcher** — press **Option-Tab**, pick a project, and open it in your editor, start it, or open it in the browser.
 - **Local domains and HTTPS** — give an app `myapp.test` and open `https://myapp.test` with no browser warning.
 - **Ports** — see what is listening on which port, and stop it.
