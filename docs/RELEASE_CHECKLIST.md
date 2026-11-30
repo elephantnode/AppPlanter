@@ -33,7 +33,7 @@ One-time setup on the release Mac:
 
 For each release:
 
-- [ ] Set `MARKETING_VERSION` to the release version and raise `CURRENT_PROJECT_VERSION` by one (`agvtool next-version -all`). The build number only ever goes up, and the app and the helper share it
+- [ ] Set `MARKETING_VERSION` to the release version and raise `CURRENT_PROJECT_VERSION` by one (`agvtool next-version -all`). The build number only ever goes up, and the app and the helper share it. `agvtool` also rewrites `CFBundleVersion` in `AppPlanter/Info.plist` to the literal number; put it back to `$(CURRENT_PROJECT_VERSION)` (`git checkout -- AppPlanter/Info.plist`) so the project setting stays the only source
 - [ ] Commit, so the build matches a commit (the script warns about uncommitted changes)
 - [ ] Dry run without contacting Apple: `tools/release.sh --skip-notarize`
 - [ ] Review the generated DMG in Finder in light and dark appearance: full background and footer visible, native app/Applications icons and labels aligned, no overlap, and no unnecessary chrome. See [DMG design and regeneration](DMG_DESIGN.md)
