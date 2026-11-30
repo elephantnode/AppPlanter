@@ -110,7 +110,7 @@ Register your dev servers with a shell command, then start and stop them from th
 
 Download the latest `.dmg` from [Releases](https://github.com/elephantnode/AppPlanter/releases), open it, and drag AppPlanter to your Applications folder.
 
-AppPlanter is free, open-source software (MIT License), currently in a test version. Bug reports, requests, and pull requests are welcome on the [issue tracker](https://github.com/elephantnode/AppPlanter/issues).
+AppPlanter is free, open-source software (MIT License). Bug reports, requests, and pull requests are welcome on the [issue tracker](https://github.com/elephantnode/AppPlanter/issues).
 
 ### Uninstalling
 
@@ -217,9 +217,10 @@ By using AppPlanter you agree to the following:
 - **File system access** — AppPlanter reads your working directories and writes log files to `~/.appplanter/logs/`. No data is sent to any external server, apart from the update check against the GitHub Releases API (when the About window opens, and once a day unless turned off in Settings > General).
 - **System file changes** — If you turn on hosts entries, AppPlanter installs a helper that runs with administrator rights and changes `/etc/hosts`. It only edits AppPlanter's own marked section; lines outside it are never changed. You can remove the entries with **Turn All Off** and the helper with **Uninstall Helper…** in Settings > General.
 - **Certificate trust** — If you turn on HTTPS, AppPlanter creates a local certificate authority, keeps its key in your login keychain, and asks macOS to trust it for your user account. It can only sign local names and the domains you register. You can remove it in Settings > General.
-- **License** — AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo. See [LICENSE](LICENSE).
-- **Test version** — Features may change or be removed.
+- **License** — AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode name and logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo. See [LICENSE](LICENSE).
+- **Changes** — Features may change or be removed in future versions.
 - **No warranty** — AppPlanter is provided "as is" without warranty of any kind. The developers are not liable for any damage, data loss, or system issues arising from its use.
+- **Updates** — These terms may be updated with new versions of the app. Continued use after an update constitutes acceptance of the revised terms.
 
 On first launch, AppPlanter will ask you to accept these terms before proceeding.
 
@@ -268,7 +269,7 @@ xcodebuild test -scheme AppPlanter -destination 'platform=macOS' \
   -only-testing:AppPlanterTests/ShellCommandValidatorTests
 ```
 
-The `AppPlanterTests` target covers the pure helper types and the stores: `AppListGroupingTests`, `AppListMigrationTests`, `AppRegistryStoreTests`, `DevAppDragTests`, `EditorOpenScriptTests`, `EditorRegistryStoreTests`, `GroupRegistryStoreTests`, `LocalURLDetectorTests`, `RegistryPersistenceTests`, `SettingsBackupTests`, `ShellCommandValidatorTests`.
+The `AppPlanterTests` target covers the pure helper types and the stores, in test classes named after the type they check (for example `ShellCommandValidatorTests` or `HostsStoreTests`). The tests never touch the real `/etc/hosts`, keychain, trust settings, or port 443: stores take their backends by injection.
 
 Tests are hosted by the app, so they must never touch `UserDefaults.standard` — that domain holds the developer's real data. Use `TestDefaults.make(_:)` and inject the result into the store under test.
 
@@ -287,6 +288,7 @@ It uses real NSPanel windows with memory-only data and fake editor opening, and 
 - Environment variable resolution depends on login shell behavior (`zsh -l -c env`), resolved once per launch.
 - Process and port tooling (`kill`, `lsof`, shell commands) can vary across machine setup and permissions.
 - Settings live only in `UserDefaults`, so a bundle identifier change or a stray write to that domain loses them. Export a backup before making such changes.
+- AppPlanter's section of `/etc/hosts` is one for the whole Mac. If several users of the same Mac turn hosts entries on and off, each change replaces the section with that user's entries.
 
 ---
 

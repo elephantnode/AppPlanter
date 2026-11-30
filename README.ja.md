@@ -110,7 +110,7 @@
 
 [Releases](https://github.com/elephantnode/AppPlanter/releases) から最新の `.dmg` をダウンロードし、AppPlanter を Applications フォルダにドラッグしてインストールします。
 
-AppPlanter は MIT ライセンスの無料のオープンソースソフトウェアで、現在はテスト版です。不具合の報告、要望、プルリクエストは [Issues](https://github.com/elephantnode/AppPlanter/issues) へお寄せください。
+AppPlanter は MIT ライセンスの無料のオープンソースソフトウェアです。不具合の報告、要望、プルリクエストは [Issues](https://github.com/elephantnode/AppPlanter/issues) へお寄せください。
 
 ### アンインストール
 
@@ -217,9 +217,10 @@ AppPlanter を使用することで、以下の規約に同意したものとみ
 - **ファイルシステムへのアクセス** — AppPlanter は作業ディレクトリを参照し、`~/.appplanter/logs/` にログファイルを書き込みます。GitHub Releases API への更新確認（About を開いたときと、設定 > 一般 で止めていなければ 1 日 1 回）を除き、データが外部サーバーに送信されることはありません。
 - **システムファイルの変更** — Hosts のエントリを ON にすると、AppPlanter は管理者権限で動くヘルパーをインストールし、`/etc/hosts` を変更します。変更するのは AppPlanter が目印を付けた自分の区画だけで、区画の外の行には触れません。エントリは Hosts タブの **すべて解除** で、ヘルパーは 設定 > 一般 の **ヘルパーをアンインストール…** で取り除けます。
 - **証明書の信頼** — HTTPS を ON にすると、AppPlanter はローカルの認証局（CA）を作り、鍵をログインキーチェーンに保管し、ご利用のユーザーの信頼設定に追加します（macOS の確認が出ます）。署名できるのはローカル用の名前と、登録したドメインだけです。設定 > 一般 から削除できます。
-- **利用許諾** — AppPlanter のソースコードは、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。AppPlanter という名前とアイコン、elephantnode のロゴは対象外で、改変したものには別の名前とアイコンを使い、elephantnode のロゴは使えません。詳しくは [LICENSE](LICENSE) を参照してください。
-- **テスト版** — 機能は変更・削除されることがあります。
+- **利用許諾** — AppPlanter のソースコードは、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。AppPlanter という名前とアイコン、elephantnode の名前とロゴは対象外で、改変したものには別の名前とアイコンを使い、elephantnode のロゴは使えません。詳しくは [LICENSE](LICENSE) を参照してください。
+- **変更について** — 機能は今後のバージョンで変更・削除されることがあります。
 - **無保証** — AppPlanter は「現状のまま」提供され、いかなる保証もありません。開発者は、本アプリの使用によって生じたいかなる損害、データの損失、またはシステムの問題についても責任を負いません。
+- **規約の更新** — 利用規約はアプリの新バージョンとともに更新される場合があります。更新後も引き続きアプリを使用することで、改訂後の規約に同意したものとみなします。
 
 初回起動時に、これらの規約への同意確認が表示されます。
 
@@ -268,7 +269,7 @@ xcodebuild test -scheme AppPlanter -destination 'platform=macOS' \
   -only-testing:AppPlanterTests/ShellCommandValidatorTests
 ```
 
-`AppPlanterTests` ターゲットは、純粋なヘルパー型と各ストアを対象にしています: `AppListGroupingTests`、`AppListMigrationTests`、`AppRegistryStoreTests`、`DevAppDragTests`、`EditorOpenScriptTests`、`EditorRegistryStoreTests`、`GroupRegistryStoreTests`、`LocalURLDetectorTests`、`RegistryPersistenceTests`、`SettingsBackupTests`、`ShellCommandValidatorTests`。
+`AppPlanterTests` ターゲットは、純粋なヘルパー型と各ストアを対象にしています。テストクラスは、確かめる型の名前で分かれています（例: `ShellCommandValidatorTests`、`HostsStoreTests`）。テストは本物の `/etc/hosts`、キーチェーン、信頼設定、443 番ポートには触れません。ストアは書き込み先を注入で受け取ります。
 
 テストはアプリをホストにして動くため、`UserDefaults.standard` には絶対に触れてはいけません（開発者自身の実データがそこにあります）。`TestDefaults.make(_:)` で作った UserDefaults を、テスト対象のストアに注入してください。
 
@@ -287,6 +288,7 @@ bash tools/check_quick_switcher_native.sh
 - 環境変数の解決はログインシェルの動作（`zsh -l -c env`）に依存し、解決は起動時の 1 回だけです。
 - プロセス・ポートの操作（`kill`、`lsof`、シェルコマンド）は環境や権限設定によって動作が異なる場合があります。
 - 設定の実体は `UserDefaults` にしかないため、バンドル ID の変更やそのドメインへの誤った書き込みで失われます。こうした変更の前にバックアップを書き出してください。
+- `/etc/hosts` の AppPlanter の区画は、Mac 全体で 1 つです。同じ Mac の複数のユーザーがそれぞれ Hosts のエントリを切り替えると、切り替えるたびに、その人のエントリで区画が置き換わります。
 
 ---
 

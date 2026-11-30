@@ -1280,12 +1280,12 @@
         }
       }
     },
-    "AppPlanter reads your working directories and writes log files to ~/.appplanter/logs/. No files are sent to any external server. The only network request is the update check against GitHub." : {
+    "AppPlanter reads your working directories and writes log files to ~/.appplanter/logs/. No data is sent to any external server, apart from the update check against the GitHub Releases API (when the About window opens, and once a day unless turned off in Settings > General)." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppPlanter は作業ディレクトリを参照し、~/.appplanter/logs/ にログファイルを書き込みます。ファイルが外部サーバーに送信されることはありません。通信は GitHub への更新確認だけです。"
+            "value" : "AppPlanter は作業ディレクトリを参照し、~/.appplanter/logs/ にログファイルを書き込みます。GitHub Releases API への更新確認（About を開いたときと、設定 > 一般 で止めていなければ 1 日 1 回）を除き、データが外部サーバーに送信されることはありません。"
           }
         }
       }
@@ -1459,12 +1459,12 @@
         }
       }
     },
-    "AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo." : {
+    "AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode name and logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppPlanter のソースコードは、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。AppPlanter という名前とアイコン、elephantnode のロゴは対象外で、改変したものには別の名前とアイコンを使い、elephantnode のロゴは使えません。"
+            "value" : "AppPlanter のソースコードは、MIT ライセンスで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、利用、複製、改変、再配布ができます。AppPlanter という名前とアイコン、elephantnode の名前とロゴは対象外で、改変したものには別の名前とアイコンを使い、elephantnode のロゴは使えません。"
           }
         }
       }
@@ -1685,6 +1685,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change..."
+          }
+        }
+      }
+    },
+    "Changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更について"
           }
         }
       }
@@ -3328,6 +3338,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "機能"
+          }
+        }
+      }
+    },
+    "Features may change or be removed in future versions." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能は今後のバージョンで変更・削除されることがあります。"
           }
         }
       }
@@ -6678,16 +6698,6 @@
         }
       }
     },
-    "Test Version" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テスト版"
-          }
-        }
-      }
-    },
     "Thank you for using AppPlanter." : {
       "comment" : "Heading thanking users on the development support screen.",
       "localizations" : {
@@ -7413,16 +7423,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このグループはメニューバーに表示されません"
-          }
-        }
-      }
-    },
-    "This is a test version. Features may change or be removed." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これはテスト版です。機能は変更・削除されることがあります。"
           }
         }
       }

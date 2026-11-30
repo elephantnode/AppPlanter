@@ -100,7 +100,7 @@ struct TermsPresentation: View {
                     }
 
                     TermsSection(title: "File System Access") {
-                        Text("AppPlanter reads your working directories and writes log files to ~/.appplanter/logs/. No files are sent to any external server. The only network request is the update check against GitHub.")
+                        Text("AppPlanter reads your working directories and writes log files to ~/.appplanter/logs/. No data is sent to any external server, apart from the update check against the GitHub Releases API (when the About window opens, and once a day unless turned off in Settings > General).")
                     }
 
                     TermsSection(title: "System File Changes") {
@@ -109,11 +109,11 @@ struct TermsPresentation: View {
                     }
 
                     TermsSection(title: "License") {
-                        Text("AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo.")
+                        Text("AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode name and logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo.")
                     }
 
-                    TermsSection(title: "Test Version") {
-                        Text("This is a test version. Features may change or be removed.")
+                    TermsSection(title: "Changes") {
+                        Text("Features may change or be removed in future versions.")
                     }
 
                     TermsSection(title: "No Warranty") {
