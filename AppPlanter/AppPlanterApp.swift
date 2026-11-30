@@ -30,6 +30,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var quickSwitcherSetup: (() -> Void)?
     private var didLaunch = false
     private var didStartQuickSwitcher = false
+    private var launchWork: (() -> Void)?
+    private var didRunLaunchWork = false
+
+    /// 起動時に 1 回だけ行うこと（利用規約や main ウィンドウを開く、HTTPS の待ち受けを始めるなど）。
+    ///
+    /// メニューバーの中身の `.task` には置かない。`MenuBarExtra` の中身は、利用者がメニューを初めて
+    /// 開くまで現れないので、そこに置くと、ウィンドウが復元されない起動（初回の起動、ログイン時の起動）では
+    /// 何も起きなかった。`body` の評価で預かり、起動が終わってから動かす（Quick Switcher と同じ）。
+    func configureLaunch(_ work: @escaping () -> Void) {
+        guard launchWork == nil else { return }
+        launchWork = work
+        runLaunchWorkIfReady()
+    }
+    private func runLaunchWorkIfReady() {
+        guard didLaunch, !didRunLaunchWork, let launchWork else { return }
+        didRunLaunchWork = true
+        Task { @MainActor in launchWork() }
+    }
 
     func configureQuickSwitcher(_ controller: QuickSwitcherController, apps: AppRegistryStore,
                                 groups: GroupRegistryStore, editors: EditorRegistryStore, settings: SettingsStore,
@@ -45,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task.detached(priority: .utility) { PrivateFiles.tightenExisting() }
         }
         startQuickSwitcherIfReady()
+        runLaunchWorkIfReady()
     }
     private func startQuickSwitcherIfReady() {
         guard didLaunch, !didStartQuickSwitcher, let quickSwitcherSetup else { return }
@@ -79,7 +98,6 @@ struct AppPlanterApp: App {
     @StateObject private var urlRouter = URLCommandRouter.shared
 
     @Environment(\.openWindow) private var openWindow
-    @State private var hasHandledLaunch = false
     @State private var browserLauncher = BrowserLaunchService()
 
     init() {
@@ -95,6 +113,7 @@ struct AppPlanterApp: App {
     var body: some Scene {
         // メニューの展開やmainウィンドウの生成に依存せず、アプリ寿命へ接続する。
         let _ = configureQuickSwitcher()
+        let _ = configureLaunch()
         MenuBarExtra("AppPlanter", systemImage: "apple.meditate") {
             MenuBarView(
                 needsTerms: !settingsStore.hasAcceptedTerms,
@@ -186,31 +205,6 @@ struct AppPlanterApp: App {
                     openWindow(id: "about")
                 }
             )
-            .task {
-                guard !hasHandledLaunch else { return }
-                hasHandledLaunch = true
-                // 削除済みのアプリを指すドメイン設定を掃除する。登録の読み込みに失敗している
-                // ときはアプリ一覧が空に見えるので、全部を孤立と誤認しないよう触らない。
-                if appStore.persistenceError == nil {
-                    hostsStore.removeOrphanAppDomains(keeping: Set(appStore.apps.map(\.id)))
-                }
-                processManager.onFolderAccessBlocked = { showFolderAccessAlert(for: $0) }
-                httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
-                // 利用規約に同意する前と、設定で切ったときは通信しない。テストからは GitHub に触れない。
-                if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-                    updateChecker.startAutomaticChecks { [settingsStore] in
-                        settingsStore.hasAcceptedTerms && settingsStore.checkForUpdatesAutomatically
-                    }
-                }
-                if !settingsStore.hasAcceptedTerms {
-                    showTerms()
-                } else if settingsStore.showWindowAtLaunch {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "main")
-                }
-                // コールド起動では URL がシーン構築より先に届く。ここで拾い直す。
-                routeURLCommandIfNeeded()
-            }
             .onChange(of: urlRouter.pendingDraft) {
                 routeURLCommandIfNeeded()
             }
@@ -263,6 +257,37 @@ struct AppPlanterApp: App {
             HelpView()
         }
         .defaultSize(width: 700, height: 520)
+    }
+
+    // MARK: - 起動
+
+    /// 起動時に 1 回だけ行うこと。`AppDelegate.configureLaunch` が、起動が終わってから呼ぶ。
+    /// テストのホストとして起動したときは何もしない（本物の設定やウィンドウに触れない）。
+    private func configureLaunch() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        appDelegate.configureLaunch { handleLaunch() }
+    }
+
+    private func handleLaunch() {
+        // 削除済みのアプリを指すドメイン設定を掃除する。登録の読み込みに失敗している
+        // ときはアプリ一覧が空に見えるので、全部を孤立と誤認しないよう触らない。
+        if appStore.persistenceError == nil {
+            hostsStore.removeOrphanAppDomains(keeping: Set(appStore.apps.map(\.id)))
+        }
+        processManager.onFolderAccessBlocked = { showFolderAccessAlert(for: $0) }
+        httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
+        // 利用規約に同意する前と、設定で切ったときは通信しない（テストでは `configureLaunch` がここまで来させない）。
+        updateChecker.startAutomaticChecks { [settingsStore] in
+            settingsStore.hasAcceptedTerms && settingsStore.checkForUpdatesAutomatically
+        }
+        if !settingsStore.hasAcceptedTerms {
+            showTerms()
+        } else if settingsStore.showWindowAtLaunch {
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+        }
+        // コールド起動では URL がシーン構築より先に届く。ここで拾い直す。
+        routeURLCommandIfNeeded()
     }
 
     // MARK: - ウィンドウ
