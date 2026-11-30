@@ -4999,6 +4999,17 @@
         }
       }
     },
+    "Only administrators can add names other than those ending in .test, .localhost, .internal, .example, .invalid, or .home.arpa, so nothing was written. Use a name such as myapp.test, or ask an administrator." : {
+      "comment" : "Error shown when a standard user's hosts entry uses a name outside the development domains.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者以外が追加できるのは、.test、.localhost、.internal、.example、.invalid、.home.arpa で終わる名前だけです。何も書き込んでいません。myapp.test のような名前を使うか、管理者に依頼してください。"
+          }
+        }
+      }
+    },
     "Only administrators can point a name to an address outside this Mac and the local network, so nothing was written. Use an address such as 127.0.0.1 or 192.168.x.x, or ask an administrator." : {
       "comment" : "Error when a standard user tries to write a public address to /etc/hosts.",
       "localizations" : {

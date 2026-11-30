@@ -28,8 +28,8 @@ nonisolated struct PrivilegedHostsBackend: HostsFileBackend {
     func apply(entries: [HostsEntry], expectedDigest: String) async throws(HostsUpdateError) {
         guard HostsHelperRegistration.status() == .enabled else { throw .helperUnavailable }
         // ヘルパーも同じ規則で断る。先に確かめて、理由の分かるエラーにする。
-        guard HostsHelperPolicy.disallowedEntries(entries, callerIsAdministrator: HostsHelperPolicy.isAdministrator(uid: getuid())).isEmpty else {
-            throw .addressNotAllowed
+        if let violation = HostsHelperPolicy.violation(entries, callerIsAdministrator: HostsHelperPolicy.isAdministrator(uid: getuid())) {
+            throw violation
         }
         guard let payload = try? JSONEncoder().encode(entries) else { throw .invalidEntry }
 

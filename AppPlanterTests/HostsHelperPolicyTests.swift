@@ -19,6 +19,41 @@ final class HostsHelperPolicyTests: XCTestCase {
         }
     }
 
+    /// 標準ユーザーが書ける名前は、開発用に予約された名前だけ。
+    func testDevelopmentHostnames() {
+        for name in ["myapp.test", "API.MyApp.Test", "myapp.test.", "localhost", "app.localhost", "db.internal",
+                     "www.example", "x.invalid", "nas.home.arpa"] {
+            XCTAssertTrue(HostsHelperPolicy.isDevelopmentHostname(name), name)
+        }
+        for name in ["apple.com", "swscan.apple.com", "wpad", "myapp", "test", "internal", "home.arpa", ".test",
+                     "printer.local", "example.com", "test.com", "mytest", "myapp.plant", "localhost.evil.com", ""] {
+            XCTAssertFalse(HostsHelperPolicy.isDevelopmentHostname(name), name)
+        }
+    }
+
+    /// 127.0.0.1 は名前を潰す用途にもなる。実在の名前は、ループバックでも LAN でも標準ユーザーには書かせない（F1）。
+    func testStandardUsersCannotRedirectRealNames() {
+        let entries = [
+            HostsEntry(address: "127.0.0.1", hostname: "swscan.apple.com"),
+            HostsEntry(address: "192.168.1.50", hostname: "intranet.corp.example.com"),
+            HostsEntry(address: "127.0.0.1", hostname: "wpad"),
+            HostsEntry(address: "::1", hostname: "apple.com"),
+        ]
+        XCTAssertEqual(HostsHelperPolicy.disallowedEntries(entries, callerIsAdministrator: false), entries)
+        XCTAssertEqual(HostsHelperPolicy.violation(entries, callerIsAdministrator: false), .hostnameNotAllowed)
+        XCTAssertNil(HostsHelperPolicy.violation(entries, callerIsAdministrator: true))
+    }
+
+    /// 外を指すアドレスがあれば、名前の理由より先にアドレスの理由を知らせる。
+    func testViolationPrefersTheAddressReason() {
+        let entries = [
+            HostsEntry(address: "127.0.0.1", hostname: "apple.com"),
+            HostsEntry(address: "203.0.113.5", hostname: "myapp.test"),
+        ]
+        XCTAssertEqual(HostsHelperPolicy.violation(entries, callerIsAdministrator: false), .addressNotAllowed)
+        XCTAssertNil(HostsHelperPolicy.violation([HostsEntry(address: "127.0.0.1", hostname: "myapp.test")], callerIsAdministrator: false))
+    }
+
     func testOnlyAdministratorsMayWritePublicAddresses() {
         let entries = [
             HostsEntry(address: "127.0.0.1", hostname: "myapp.test"),

@@ -2,20 +2,45 @@ import Foundation
 
 /// 権限ヘルパーに書き込みを頼めるのは誰で、何を書けるか。アプリとヘルパーの両方でコンパイルする。
 ///
-/// 管理者は `sudo` で /etc/hosts を自分で書き換えられるので、どのアドレスでも書ける。
+/// 管理者は `sudo` で /etc/hosts を自分で書き換えられるので、どの名前・アドレスでも書ける。
 /// 標準ユーザーは、このヘルパーが無ければ /etc/hosts に触れられない。ヘルパーは管理者が一度
-/// 承認すれば同じ Mac の全ユーザーから使えるため、標準ユーザーにはこの Mac と手元のネットワークの
-/// アドレスだけを許す — `apple.com` を別のサーバーに向けるような書き換えを、管理者の権限を
-/// 借りてできないようにする。
+/// 承認すれば同じ Mac の全ユーザーから使えるため、標準ユーザーには、開発用に予約された名前
+/// （`developmentSuffixes`）を、この Mac と手元のネットワークのアドレスに向けることだけを許す。
+/// `apple.com` を別のサーバーに向ける、アップデートの配信先を 127.0.0.1 に向けて潰す、といった
+/// Mac の全ユーザーに効く書き換えを、管理者の権限を借りてできないようにする（アドレスだけの
+/// 制限では、127.0.0.1 に向けることで名前を潰せてしまった）。
 nonisolated enum HostsHelperPolicy {
 
     /// macOS の admin グループ。
     static let adminGroupID: gid_t = 80
 
+    /// 標準ユーザーが書ける名前の末尾。どれも実在のサイトには使われない、予約済みの名前
+    /// （RFC 2606 / 6761 / 8375、ICANN の `.internal`）。`.local` は mDNS で手元の別の機器の名前に
+    /// 使われるので含めない。
+    static let developmentSuffixes = ["test", "localhost", "internal", "example", "invalid", "home.arpa"]
+
     /// 書けない項目。空なら書いてよい。
     static func disallowedEntries(_ entries: [HostsEntry], callerIsAdministrator: Bool) -> [HostsEntry] {
         guard !callerIsAdministrator else { return [] }
-        return entries.filter { !isLocalAddress($0.address) }
+        return entries.filter { !isLocalAddress($0.address) || !isDevelopmentHostname($0.hostname) }
+    }
+
+    /// 書けないときの理由。アドレスが外を指すものを先に知らせる。書いてよければ nil。
+    static func violation(_ entries: [HostsEntry], callerIsAdministrator: Bool) -> HostsUpdateError? {
+        let disallowed = disallowedEntries(entries, callerIsAdministrator: callerIsAdministrator)
+        if disallowed.isEmpty { return nil }
+        return disallowed.contains { !isLocalAddress($0.address) } ? .addressNotAllowed : .hostnameNotAllowed
+    }
+
+    /// 開発用に予約された名前か。`localhost` そのものと、`developmentSuffixes` の下の名前
+    /// （`myapp.test` など）。`test` だけのような末尾そのものは含めない。大文字小文字と末尾の `.` は問わない。
+    static func isDevelopmentHostname(_ raw: String) -> Bool {
+        var name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if name.hasSuffix(".") { name.removeLast() }
+        if name == "localhost" { return true }
+        return developmentSuffixes.contains { suffix in
+            name.hasSuffix("." + suffix) && name.count > suffix.count + 1 && !name.hasPrefix(".")
+        }
     }
 
     /// この Mac か、手元のネットワークを指すアドレスか。

@@ -55,9 +55,9 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
               let entries = try? JSONDecoder().decode([HostsEntry].self, from: entriesJSON) else {
             throw .invalidEntry
         }
-        // 標準ユーザーには、この Mac と手元のネットワークのアドレスだけを許す（アプリ側の確認は信用しない）。
-        guard HostsHelperPolicy.disallowedEntries(entries, callerIsAdministrator: callerIsAdministrator).isEmpty else {
-            throw .addressNotAllowed
+        // 標準ユーザーには、開発用の名前をこの Mac と手元のネットワークに向けることだけを許す（アプリ側の確認は信用しない）。
+        if let violation = HostsHelperPolicy.violation(entries, callerIsAdministrator: callerIsAdministrator) {
+            throw violation
         }
 
         let current: Data

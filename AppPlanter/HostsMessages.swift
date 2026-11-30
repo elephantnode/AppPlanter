@@ -63,6 +63,8 @@ nonisolated extension HostsUpdateError {
             return String(localized: "The AppPlanter helper is not available. Install and approve it in the Hosts tab.")
         case .addressNotAllowed:
             return String(localized: "Only administrators can point a name to an address outside this Mac and the local network, so nothing was written. Use an address such as 127.0.0.1 or 192.168.x.x, or ask an administrator.")
+        case .hostnameNotAllowed:
+            return String(localized: "Only administrators can add names other than those ending in .test, .localhost, .internal, .example, .invalid, or .home.arpa, so nothing was written. Use a name such as myapp.test, or ask an administrator.")
         case .helperOutdated:
             return String(localized: "The hosts helper that is running belongs to another version of AppPlanter, so nothing was written. Update it in the Hosts tab.")
         }

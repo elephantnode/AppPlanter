@@ -68,7 +68,8 @@ the app menu, the Help menu, and the menu bar opens.
   **Turn All Off** removes every entry AppPlanter wrote, and **Turn On Previous** brings
   them back. AppPlanter edits only its own marked section of `/etc/hosts`, through a
   helper you approve once in System Settings. Users who are not administrators can only
-  point names to this Mac and the local network. The helper exits when it is not in use,
+  point names reserved for development (such as `myapp.test`) to this Mac and the local
+  network. The helper exits when it is not in use,
   and AppPlanter offers **Update Helper** if one from another version is still running.
 - **HTTPS** for app domains: `https://myapp.test` opens without a browser warning. A
   local certificate authority, limited to local names and the domains that use HTTPS (the

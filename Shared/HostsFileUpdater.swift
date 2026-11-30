@@ -16,6 +16,8 @@ nonisolated enum HostsUpdateError: Int, Error, Equatable {
     case helperOutdated = 7
     /// 標準ユーザーの依頼に、この Mac と手元のネットワーク以外のアドレスが含まれる（`HostsHelperPolicy`）。
     case addressNotAllowed = 8
+    /// 標準ユーザーの依頼に、開発用に予約された名前（`.test` など）以外の名前が含まれる（`HostsHelperPolicy`）。
+    case hostnameNotAllowed = 9
 }
 
 /// 管理区画の差し替え。権限ヘルパーとテスト用のバックエンドで同じ手順を使う。

@@ -12,7 +12,9 @@ nonisolated enum HostsHelperConstants {
     ///
     /// 2: 接続が途切れて 60 秒たったら終了するようにした。1 のヘルパーは終了しないので、アプリを
     ///    更新しても古いプロセスが root で動き続ける。上げておけば、それを見分けて入れ替えられる。
-    static let protocolVersion = 2
+    /// 3: 標準ユーザーには、開発用に予約された名前（`.test` など）だけを書かせるようにした
+    ///    （`HostsHelperPolicy.developmentSuffixes`）。2 のヘルパーは名前を確かめないので、入れ替えさせる。
+    static let protocolVersion = 3
 
     /// 最後の接続が切れてから終了するまでの秒数。次の接続で launchd がアプリ内の今のバイナリから起動し直す。
     static let idleExitSeconds: Double = 60
