@@ -22,6 +22,22 @@ private func showFolderAccessAlert(for app: DevApp) {
     if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(FolderAccess.settingsURL) }
 }
 
+/// 開発用ではない hosts の行を新しく書く前の確認（`HostsWriteReview`）。
+///
+/// 既定のボタンは「キャンセル」。Return では書かない。
+@MainActor
+private func confirmHostsEntries(_ entries: [HostsEntry]) -> Bool {
+    let alert = NSAlert()
+    alert.messageText = String(localized: "Write these lines to /etc/hosts?")
+    alert.informativeText = String(localized: "These names will point to these addresses for every account on this Mac. Write them only if you added them yourself.")
+        + "\n\n" + HostsWriteReview.displayLines(entries).joined(separator: "\n")
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: String(localized: "Cancel"))
+    alert.addButton(withTitle: String(localized: "Write to /etc/hosts"))
+    NSApp.activate(ignoringOtherApps: true)
+    return alert.runModal() == .alertSecondButtonReturn
+}
+
 /// URL スキーム（`appplanter://`）の受け口。
 ///
 /// `MenuBarExtra` ベースのアプリでは `.onOpenURL` はウィンドウが無いと発火しないため、
@@ -275,6 +291,7 @@ struct AppPlanterApp: App {
             hostsStore.removeOrphanAppDomains(keeping: Set(appStore.apps.map(\.id)))
         }
         processManager.onFolderAccessBlocked = { showFolderAccessAlert(for: $0) }
+        hostsStore.confirmNewEntries = { confirmHostsEntries($0) }
         httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
         // 利用規約に同意する前と、設定で切ったときは通信しない（テストでは `configureLaunch` がここまで来させない）。
         updateChecker.startAutomaticChecks { [settingsStore] in
@@ -484,6 +501,8 @@ struct AppPlanterApp: App {
 
     /// メニューバーからの切り替えが失敗したとき。メイン画面が無いこともあるのでアラートで出す。
     private func showHostsFailure(_ failure: HostsStore.Failure) {
+        // 確認で取りやめたのは利用者自身。
+        guard failure != .notConfirmed else { return }
         let message = failure.message { $0.displayName(apps: appStore.apps, configuration: hostsStore.configuration) }
         NSApp.activate(ignoringOtherApps: true)
         showNSAlert(title: String(localized: "Could not update /etc/hosts"), message: message)

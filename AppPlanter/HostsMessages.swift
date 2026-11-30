@@ -107,6 +107,8 @@ extension HostsStore.Failure {
             return String(localized: "/etc/hosts could not be read.") + "\n\n" + detail
         case .update(let error):
             return error.message
+        case .notConfirmed:
+            return String(localized: "You did not confirm the new lines, so nothing was written.")
         }
     }
 }

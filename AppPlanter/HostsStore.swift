@@ -19,6 +19,8 @@ final class HostsStore: ObservableObject {
         case brokenMarkers(HostsFileDocument.BrokenReason)
         case unreadable(String)
         case update(HostsUpdateError)
+        /// 新しく書く行を見せたが、利用者が書かないことを選んだ（`HostsWriteReview`）。
+        case notConfirmed
     }
 
     static let userDefaultsKey = "hostsConfiguration"
@@ -37,6 +39,12 @@ final class HostsStore: ObservableObject {
     @Published private(set) var isApplying = false
     @Published var lastFailure: Failure?
     @Published var persistenceError: AppLaunchAlertInfo?
+
+    /// 開発用ではない行を新しく書く前に、その行を見せて確かめる。書いてよければ true。
+    ///
+    /// アプリは起動時に確認の画面をつなぐ（`AppPlanterApp.handleLaunch`）。テストでは差し替える。
+    /// 設定は同じ利用者のプロセスなら書き換えられるので、どの操作から書くときもここを通す。
+    var confirmNewEntries: (@MainActor ([HostsEntry]) async -> Bool)?
 
     private let defaults: UserDefaults
     private let backend: HostsFileBackend
@@ -73,7 +81,8 @@ final class HostsStore: ObservableObject {
     @discardableResult
     func commit(force: Bool = false, _ transform: @escaping (HostsConfiguration) -> HostsConfiguration) async -> Bool {
         let failure = await attempt(force: force, transform)
-        lastFailure = failure
+        // 確認で取りやめたのは利用者自身なので、失敗として重ねて知らせない。
+        lastFailure = failure == .notConfirmed ? nil : failure
         return failure == nil
     }
 
@@ -241,6 +250,12 @@ final class HostsStore: ObservableObject {
         guard newPlan.invalidEntries.isEmpty else { return .invalidEntries(newPlan.invalidEntries) }
         if !force && HostsReconciler.status(desired: oldPlan.entries, fileText: snapshot.text) != .inSync {
             return .outOfSync
+        }
+
+        // 実際に書く行で判定する。設定が外から書き換えられていても、ここは通る。
+        let unreviewed = HostsWriteReview.entriesNeedingConfirmation(newPlan.entries, alreadyWritten: managed ?? [])
+        if !unreviewed.isEmpty, let confirmNewEntries, await !confirmNewEntries(unreviewed) {
+            return .notConfirmed
         }
 
         do {

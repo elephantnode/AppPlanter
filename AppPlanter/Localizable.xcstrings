@@ -909,6 +909,17 @@
         }
       }
     },
+    "and %lld more" : {
+      "comment" : "Last line of a shortened list of hosts lines; the number of lines not shown.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほか %lld 行"
+          }
+        }
+      }
+    },
     "Another app or a web page asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions." : {
       "comment" : "Warning at the top of the sheet for an add request received through the appplanter:// URL scheme.",
       "localizations" : {
@@ -7282,6 +7293,17 @@
         }
       }
     },
+    "These names will point to these addresses for every account on this Mac. Write them only if you added them yourself." : {
+      "comment" : "Body of the confirmation shown before new non-development hosts lines are written; the lines follow.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac のすべてのアカウントで、これらの名前が下のアドレスを指すようになります。自分で追加した行のときだけ書いてください。"
+          }
+        }
+      }
+    },
     "These terms may be updated with new versions of the app. Continued use after an update constitutes acceptance of the revised terms." : {
       "localizations" : {
         "ja" : {
@@ -8144,6 +8166,28 @@
         }
       }
     },
+    "Write these lines to /etc/hosts?" : {
+      "comment" : "Title of the confirmation shown before new non-development hosts lines are written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの行を /etc/hosts に書きますか？"
+          }
+        }
+      }
+    },
+    "Write to /etc/hosts" : {
+      "comment" : "Button that confirms writing new hosts lines.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/etc/hosts に書く"
+          }
+        }
+      }
+    },
     "Yellow" : {
       "localizations" : {
         "ja" : {
@@ -8170,6 +8214,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定 > 一般 からいつでも削除できます。"
+          }
+        }
+      }
+    },
+    "You did not confirm the new lines, so nothing was written." : {
+      "comment" : "Shown in an edit sheet when the user declined writing new hosts lines.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい行を確認で取りやめたので、何も書き込んでいません。"
           }
         }
       }
