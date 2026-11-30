@@ -96,13 +96,44 @@ final class LocalCertificateAuthorityTests: XCTestCase {
         XCTAssertNoThrow(try authority().issue(hostnames: ["a.test"]))
     }
 
-    func testRevokedTrustIsDetectedAndRestored() throws {
+    /// 信頼が外れた CA は信頼し直さず、作り直す。古い鍵は残さない。
+    func testRevokedTrustIsDetectedAndReplaced() throws {
         let record = try authority().prepare(hostnames: ["a.test"])
         trust.revokeAll()
         XCTAssertEqual(authority().status(), .untrusted(record))
         XCTAssertThrowsError(try authority().issue(hostnames: ["a.test"]))
-        XCTAssertEqual(try authority().prepare(hostnames: ["a.test"]), record)
-        XCTAssertEqual(authority().status(), .ready(record))
+        let replaced = try authority().prepare(hostnames: ["a.test"])
+        XCTAssertNotEqual(replaced.id, record.id)
+        XCTAssertEqual(authority().status(), .ready(replaced))
+        XCTAssertEqual(trust.trusted, [replaced.certificate])
+        XCTAssertEqual(Array(keys.keys.keys), [replaced.id])
+        XCTAssertNoThrow(try authority().issue(hostnames: ["a.test"]))
+    }
+
+    /// 同じ利用者のプロセスが、自分の鍵と名前の制限の広い CA を記録ファイルに置いても、
+    /// それを信頼しない（F3）。信頼するのは、いま作った確認の画面どおりの CA だけ。
+    func testPlantedAuthorityIsNeverTrusted() throws {
+        let key = try keys.createKey(id: "evil")
+        let validity = X509Builder.Validity.days(3650, from: Date())
+        let planted = try X509Builder.makeAuthority(
+            commonName: "Planted CA", publicKey: key.publicKey, permittedNames: ["com", "test"],
+            validity: validity, sign: key.sign
+        )
+        let record = CertificateAuthorityRecord(
+            id: "evil", certificate: planted, commonName: "Planted CA",
+            permittedNames: ["com", "test"], expiresAt: validity.notAfter
+        )
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(record).write(to: directory.appendingPathComponent("authority.json"))
+        XCTAssertEqual(authority().status(), .untrusted(record))
+
+        let prepared = try authority().prepare(hostnames: ["a.test"])
+        XCTAssertNotEqual(prepared.id, "evil")
+        XCTAssertFalse(trust.isTrusted(planted))
+        XCTAssertEqual(trust.trusted, [prepared.certificate])
+        XCTAssertEqual(prepared.permittedNames, CertificateScope.permittedNames(for: ["a.test"]))
+        XCTAssertNil(try keys.key(id: "evil"))
+        XCTAssertThrowsError(try authority().issue(hostnames: ["www.example.com"]))
     }
 
     /// 記録ファイルの証明書とキーチェーンの鍵が対になっていなければ使わない。

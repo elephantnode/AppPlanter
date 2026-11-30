@@ -121,19 +121,16 @@ nonisolated final class LocalCertificateAuthority: Sendable {
     ///
     /// 作り直すときは、新しい CA の信頼が済んでから古いものを消す。途中で取り消されても、
     /// 使えていたものは使えるまま残る。
+    ///
+    /// 信頼が外れた CA（`.untrusted`）は信頼し直さず、必ず作り直す。記録ファイルと
+    /// キーチェーンの鍵は利用者のプロセスなら置けるので、鍵と証明書が対になっていても、
+    /// AppPlanter が作ったもの・名前の制限があるものとは限らない。作り直せば、信頼するのは
+    /// いま作った証明書だけになり、確認の画面で見せた範囲（`HTTPSStore.plannedScope`）と一致する。
     @discardableResult
     func prepare(hostnames: [String]) throws -> CertificateAuthorityRecord {
-        let current = status()
-        switch current {
-        case .ready(let record) where CertificateScope.uncovered(hostnames, permittedNames: record.permittedNames).isEmpty:
+        if case .ready(let record) = status(),
+           CertificateScope.uncovered(hostnames, permittedNames: record.permittedNames).isEmpty {
             return record
-        case .untrusted(let record)
-            where CertificateScope.uncovered(hostnames, permittedNames: record.permittedNames).isEmpty
-                && record.expiresAt.timeIntervalSince(now()) >= Self.renewalMargin:
-            try trustStore.trust(record.certificate)
-            return record
-        default:
-            break
         }
 
         let previous = record()
