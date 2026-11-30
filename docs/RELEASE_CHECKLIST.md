@@ -52,6 +52,7 @@ Do this on a second Mac or user account. On the development Mac, every Xcode and
 - [ ] Install from generated DMG on a secondary Mac/user profile
 - [ ] Confirm app launches without removing quarantine manually
 - [ ] Confirm first-run behavior and notification prompts are acceptable
+- [ ] First launch opens the terms by itself: on an account that has never run AppPlanter, open the installed app once and confirm the **terms window appears without clicking the menu bar icon**. After accepting, quit with the main window closed and launch again (so no window is restored): with **Show window at launch** on, the main window opens by itself; with an app using HTTPS, `https://<its domain>` answers before the menu is ever opened. Launch work must run from `AppDelegate`, not from the menu's content, which appears only once the menu is opened
 - [ ] Confirm menu bar actions behave as expected without Xcode attached
 - [ ] Terms: with `hasAcceptedTerms` unset, confirm the menu bar shows only the terms, Help, and Quit, `⌘,` opens the terms, and the main window shows no controls
 - [ ] URL request: `open "appplanter://add?dir=/tmp/review-test&name=<a registered name>&cmd=npm%20run%20dev%0Aecho%20second-line"` opens **Review App Request** with the warning, both command lines visible, and the line-break concern; **Return** does not add it, and **Add** stays disabled until the name is changed (also in a hand-opened **New App** form)
