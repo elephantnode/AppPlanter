@@ -66,6 +66,7 @@ Release signing/notarization: `tools/release.sh` (archive → export with Develo
 | `EditorOpener` (launch editor with folder, app icons) | editor UI |
 | `EditorOpenScript` (open script presets, folder-support check, run with timeout) | `EditorOpener`, `EditorEditSheet` |
 | `RegistryPersistence` (corrupt-data backup, load-failure messages) | registry stores |
+| `PrivateFiles` (owner-only `~/.appplanter`: folders 0700, files 0600, tighten folders older builds left 0755 at launch) | `ProcessManager`, `RegistryPersistence`, `AppDelegate` |
 | `SettingsBackup` (archive encode/decode, import merge rules) | `BackupSettingsTab`, `UndoChangesSheet` |
 | `UninstallPlan` (which steps Undo All Changes takes, and when it must not start) | `UndoChangesSheet` |
 | `HostsHelperCompatibility` (is the running helper this app's version) | `HostsHelperManager`, `PrivilegedHostsBackend` |

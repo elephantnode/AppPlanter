@@ -40,6 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
         didLaunch = true
+        // 前のバージョンが他のユーザーも辿れる権限で作った ~/.appplanter を閉じる。テストでは本物に触れない。
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            Task.detached(priority: .utility) { PrivateFiles.tightenExisting() }
+        }
         startQuickSwitcherIfReady()
     }
     private func startQuickSwitcherIfReady() {

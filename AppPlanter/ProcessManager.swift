@@ -96,7 +96,7 @@ nonisolated final class LogFileWriter: @unchecked Sendable {
         let rotated = ProcessLogService.rotatedLogFileURL(for: url)
         try? fileManager.removeItem(at: rotated)
         guard (try? fileManager.moveItem(at: url, to: rotated)) != nil,
-              fileManager.createFile(atPath: url.path, contents: nil),
+              PrivateFiles.createFile(at: url, fileManager: fileManager),
               let reopened = try? FileHandle(forWritingTo: url) else { return }
         handle = reopened
         let notice = Data(ProcessLogService.rotationNotice(rotatedFileName: rotated.lastPathComponent).utf8)
@@ -171,10 +171,10 @@ final class ProcessManager: NSObject, ObservableObject {
 
     // ~/.appplanter/logs/ ディレクトリ（初回アクセス時に作成）
     private static let appLogDirectory: URL = {
-        let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".appplanter/logs")
+        let dir = PrivateFiles.rootDirectory.appendingPathComponent("logs", isDirectory: true)
         do {
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            // ログには開発サーバーの出力がそのまま入る。本人だけが読めるようにする（`PrivateFiles`）。
+            try PrivateFiles.prepareDirectory(dir)
         } catch {
             print("[AppPlanter] Failed to create log directory: \(error.localizedDescription)")
         }
@@ -520,7 +520,7 @@ final class ProcessManager: NSObject, ObservableObject {
         guard let logDirectory else { return LogFileWriter(handle: nil, url: nil) }
         let fileURL = logDirectory.appendingPathComponent(logFileName(for: app.name))
         try? FileManager.default.removeItem(at: ProcessLogService.rotatedLogFileURL(for: fileURL))
-        FileManager.default.createFile(atPath: fileURL.path, contents: nil)
+        PrivateFiles.createFile(at: fileURL)
         do {
             let handle = try FileHandle(forWritingTo: fileURL)
             knownLogFiles[app.id] = fileURL

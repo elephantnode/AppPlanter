@@ -326,6 +326,10 @@ final class ProcessManagerTests: XCTestCase {
         // 1 回の読み取りは上限を少しはみ出すことがある。
         XCTAssertLessThanOrEqual(size(fileURL), limit + 65_536)
         XCTAssertGreaterThan(size(rotated), 0)
+        // 開発サーバーの出力が入るので、移した後のファイルも本人だけが読める（F4）。
+        let mode = { (url: URL) in (((try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]) as? Int) ?? -1) & 0o777 }
+        XCTAssertEqual(mode(fileURL), 0o600)
+        XCTAssertEqual(mode(rotated), 0o600)
         XCTAssertLessThanOrEqual(size(rotated), limit + 65_536)
         let notice = Data(ProcessLogService.rotationNotice(rotatedFileName: rotated.lastPathComponent).utf8)
         XCTAssertEqual(try Data(contentsOf: fileURL).prefix(notice.count), notice)

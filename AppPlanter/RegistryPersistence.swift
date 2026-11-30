@@ -52,9 +52,12 @@ nonisolated enum RegistryPersistence {
     static func write(_ data: Data, fileName: String, describedAs description: String) -> URL? {
         let directory = backupDirectory
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            // 中身は登録したコマンドなど。UserDefaults の plist と同じく、本人だけが読めるようにする。
+            try PrivateFiles.prepareDirectory(directory)
             let fileURL = directory.appendingPathComponent(fileName)
-            try data.write(to: fileURL)
+            guard PrivateFiles.createFile(at: fileURL, contents: data) else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: fileURL.path])
+            }
             return fileURL
         } catch {
             print("[AppPlanter] Failed to back up \(description): \(error.localizedDescription)")

@@ -55,7 +55,8 @@ the app menu, the Help menu, and the menu bar opens.
   their handle (≡), like apps.
 - Logs tab: live output of each process, capped at about 200 KB, also saved to
   `~/.appplanter/logs/`. A log file past 50 MB moves to `<app-name>.log.1`, and only that
-  one earlier file is kept.
+  one earlier file is kept. Logs and settings backups in `~/.appplanter` can be read only
+  by your own account.
 - Ports tab: listening TCP ports with their process and the registered app using them.
   A process can be stopped after confirmation.
 
