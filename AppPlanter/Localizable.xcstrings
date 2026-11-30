@@ -6874,13 +6874,13 @@
         }
       }
     },
-    "The command is long and may not be shown in full. Scroll through the whole command before adding it." : {
-      "comment" : "Concern shown for an add request whose shell command is too long to fit in the field.",
+    "The command is long. Read all of it before you click Add." : {
+      "comment" : "Concern shown for an add request whose shell command is long.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コマンドが長く、全部は表示されていない可能性があります。追加する前に、最後までスクロールして確かめてください。"
+            "value" : "コマンドが長くなっています。追加する前に、最後まで読んでください。"
           }
         }
       }

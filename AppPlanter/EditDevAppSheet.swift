@@ -78,6 +78,55 @@ struct EditDevAppSheet: View {
     }
 
     var body: some View {
+        Group {
+            if isExternalRequest {
+                // 外から届いた要求は、コマンドを行数で区切らず全文を見せる。収まらなければシートごとスクロールさせる。
+                // 追加のボタンはコマンドの後ろにあるので、押すにはコマンドの最後まで目を通すことになる。
+                ViewThatFits(in: .vertical) {
+                    form
+                    ScrollView { form }
+                }
+                .frame(maxHeight: Self.maxExternalRequestHeight)
+            } else {
+                form
+            }
+        }
+        .onAppear {
+            if let originalApp {
+                domainText = hostsStore.configuration.appDomain(for: originalApp.id)?.hostnames.joined(separator: ", ") ?? ""
+            }
+        }
+        .task {
+            // グループは名前で届くので、実在するグループへの解決はここで行う。
+            // groupStore は @EnvironmentObject なので init では見られない。
+            guard originalApp == nil, let groupName = draft?.groupName else { return }
+            groupID = groupStore.groups.first { $0.name == groupName }?.id
+        }
+        .task(id: trimmedDirectory) {
+            // 入力のたびに確かめ直す。stat はネットワーク上の場所で待たされることがあるので外で呼ぶ。
+            let path = trimmedDirectory, original = originalApp
+            let problem = await Task.detached { WorkingDirectoryCheck.problem(for: path, editing: original) }.value
+            guard !Task.isCancelled else { return }
+            directoryProblem = problem
+            checkedDirectory = path
+        }
+        .alert("Potentially dangerous command detected", isPresented: .init(
+            get: { !pendingWarnings.isEmpty },
+            set: { if !$0 { pendingWarnings = [] } }
+        )) {
+            Button("Register", role: .destructive) {
+                pendingWarnings = []
+                save()
+            }
+            Button("Cancel", role: .cancel) {
+                pendingWarnings = []
+            }
+        } message: {
+            Text(pendingWarnings.map { "・\($0.reason)" }.joined(separator: "\n"))
+        }
+    }
+
+    private var form: some View {
         VStack(alignment: .leading, spacing: Theme.Space.window) {
             header
 
@@ -107,9 +156,9 @@ struct EditDevAppSheet: View {
                 }
                 SheetFieldRow(title: "Shell Command") {
                     if isExternalRequest {
-                        // 1 行の欄だと、改行の後や大量の空白の後ろが見えない。全文を折り返して見せる。
+                        // 1 行の欄だと、改行の後や大量の空白の後ろが見えない。行数で区切らず、全文を折り返して見せる。
+                        // 欄の中をスクロールさせると、全角文字などで前を埋めて後ろを隠せてしまう（文字数では測れない）。
                         TextField("Shell Command", text: $shellCommand, prompt: optionalPrompt("npm run dev"), axis: .vertical)
-                            .lineLimit(1...10)
                             .font(Theme.Typography.code)
                             .labelsHidden()
                     } else {
@@ -177,39 +226,11 @@ struct EditDevAppSheet: View {
         .padding(Theme.Space.section)
         .frame(width: Theme.Metrics.appSheetWidth)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear {
-            if let originalApp {
-                domainText = hostsStore.configuration.appDomain(for: originalApp.id)?.hostnames.joined(separator: ", ") ?? ""
-            }
-        }
-        .task {
-            // グループは名前で届くので、実在するグループへの解決はここで行う。
-            // groupStore は @EnvironmentObject なので init では見られない。
-            guard originalApp == nil, let groupName = draft?.groupName else { return }
-            groupID = groupStore.groups.first { $0.name == groupName }?.id
-        }
-        .task(id: trimmedDirectory) {
-            // 入力のたびに確かめ直す。stat はネットワーク上の場所で待たされることがあるので外で呼ぶ。
-            let path = trimmedDirectory, original = originalApp
-            let problem = await Task.detached { WorkingDirectoryCheck.problem(for: path, editing: original) }.value
-            guard !Task.isCancelled else { return }
-            directoryProblem = problem
-            checkedDirectory = path
-        }
-        .alert("Potentially dangerous command detected", isPresented: .init(
-            get: { !pendingWarnings.isEmpty },
-            set: { if !$0 { pendingWarnings = [] } }
-        )) {
-            Button("Register", role: .destructive) {
-                pendingWarnings = []
-                save()
-            }
-            Button("Cancel", role: .cancel) {
-                pendingWarnings = []
-            }
-        } message: {
-            Text(pendingWarnings.map { "・\($0.reason)" }.joined(separator: "\n"))
-        }
+    }
+
+    /// URL からの要求のシートの高さの上限。これを超えるとシートの中をスクロールする。
+    private static var maxExternalRequestHeight: CGFloat {
+        max(480, (NSScreen.main?.visibleFrame.height ?? 800) - 120)
     }
 
     /// 名前と色を変えると、一覧に出るタイルもその場で変わる。

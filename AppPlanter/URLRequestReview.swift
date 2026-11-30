@@ -11,7 +11,7 @@ enum URLRequestReview {
         case commandHasLineBreaks
         /// 制御文字や、文字の向きを変える・幅の無い文字など、画面に見えない文字がある。
         case commandHasInvisibleCharacters
-        /// 長くて欄に収まらない。続きは欄の中をスクロールしないと見えない。
+        /// 長い。シートには全文が出るが、読み飛ばされやすい。
         case commandIsLong
         /// `ShellCommandValidator` の警告。
         case dangerousCommand(String)
@@ -25,7 +25,7 @@ enum URLRequestReview {
             case .commandHasInvisibleCharacters:
                 String(localized: "The command contains characters that are not visible. What runs may differ from what you see.")
             case .commandIsLong:
-                String(localized: "The command is long and may not be shown in full. Scroll through the whole command before adding it.")
+                String(localized: "The command is long. Read all of it before you click Add.")
             case .dangerousCommand(let reason):
                 reason
             case .sameDirectory(let name):
@@ -63,8 +63,8 @@ enum URLRequestReview {
         ["\n", "\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}"].contains(scalar)
     }
 
-    /// これより長いコマンドは、確認シートの欄（最大 10 行）に収まらないことがある。
-    /// 前を無害に見せ、実行させたい部分を欄の外へ押し出す手口を知らせる（ふつうの空白を大量にはさむ場合も含む）。
+    /// これより長いコマンドには注意を出す。確認シートはコマンドの全文を行数で区切らずに見せるので、
+    /// 欄の外に隠れることはないが、前を無害に見せて後ろに本命を置く手口は、長いと読み飛ばされやすい。
     nonisolated static let longCommandLength = 400
 
     /// 画面に何も表示されないか、ふつうの空白と見分けられない文字。
