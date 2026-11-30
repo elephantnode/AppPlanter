@@ -195,7 +195,7 @@ plant add --cmd "npm run dev"
 | `--group NAME` | Existing group to put the app in. |
 | `--no-menu` | Register without showing the app in the menu bar. |
 
-`plant` builds an `appplanter://add?…` URL and hands it to `open`. AppPlanter comes to the front and shows the **Review App Request** form filled in with those values; nothing is registered until you click **Add**. That confirmation is deliberate — any app or web page on your Mac can open an `appplanter://` link, so the form is what keeps a URL from registering a command behind your back. It says the request came from outside, shows the whole command over several lines, points out line breaks, invisible characters, risky commands, and an app that already uses the same folder, and does not add on **Return**. A name that is already registered cannot be added at all, from any form, since each app's log file is named after it.
+`plant` builds an `appplanter://add?…` URL and hands it to `open`. AppPlanter comes to the front and shows the **Review App Request** form filled in with those values; nothing is registered until you click **Add**. That confirmation is deliberate — any app or web page on your Mac can open an `appplanter://` link, so the form is what keeps a URL from registering a command behind your back. It says the request came from outside, shows the whole command over several lines, points out line breaks, invisible or blank-looking characters, a command too long to show in full, risky commands, and an app that already uses the same folder, and does not add on **Return**. A name that is already registered cannot be added at all, from any form, since each app's log file is named after it.
 
 ---
 

@@ -11,6 +11,8 @@ enum URLRequestReview {
         case commandHasLineBreaks
         /// 制御文字や、文字の向きを変える・幅の無い文字など、画面に見えない文字がある。
         case commandHasInvisibleCharacters
+        /// 長くて欄に収まらない。続きは欄の中をスクロールしないと見えない。
+        case commandIsLong
         /// `ShellCommandValidator` の警告。
         case dangerousCommand(String)
         /// 同じフォルダのアプリがある（既存のアプリの名前）。
@@ -22,6 +24,8 @@ enum URLRequestReview {
                 String(localized: "The command has more than one line. Every line runs as a separate command.")
             case .commandHasInvisibleCharacters:
                 String(localized: "The command contains characters that are not visible. What runs may differ from what you see.")
+            case .commandIsLong:
+                String(localized: "The command is long and may not be shown in full. Scroll through the whole command before adding it.")
             case .dangerousCommand(let reason):
                 reason
             case .sameDirectory(let name):
@@ -38,6 +42,9 @@ enum URLRequestReview {
         }
         if command.unicodeScalars.contains(where: isInvisible) {
             concerns.append(.commandHasInvisibleCharacters)
+        }
+        if command.count > longCommandLength {
+            concerns.append(.commandIsLong)
         }
         if !command.isEmpty {
             concerns += ShellCommandValidator.warnings(for: command).map { .dangerousCommand($0.reason) }
@@ -56,12 +63,28 @@ enum URLRequestReview {
         ["\n", "\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}"].contains(scalar)
     }
 
+    /// これより長いコマンドは、確認シートの欄（最大 10 行）に収まらないことがある。
+    /// 前を無害に見せ、実行させたい部分を欄の外へ押し出す手口を知らせる（ふつうの空白を大量にはさむ場合も含む）。
+    nonisolated static let longCommandLength = 400
+
+    /// 画面に何も表示されないか、ふつうの空白と見分けられない文字。
+    ///
+    /// zsh は U+0020 とタブ以外の空白（U+00A0、U+3000 など）を区切りとして扱わず、ただの文字として実行する。
+    /// 空白に見える文字で欄を埋めると、後ろに続く部分が見えないまま実行される。
     /// タブは見えるので含めない。改行は `isLineBreak` で別に知らせる。
     nonisolated static func isInvisible(_ scalar: Unicode.Scalar) -> Bool {
-        if scalar == "\t" || isLineBreak(scalar) { return false }
-        switch scalar.properties.generalCategory {
-        case .control, .format, .lineSeparator, .paragraphSeparator: return true
-        default: return false
+        if scalar == "\t" || scalar == " " || isLineBreak(scalar) { return false }
+        let properties = scalar.properties
+        // U+3164 などのフィラー、異体字セレクタ、結合書記素接続子（CGJ）など、表示されない文字。
+        if properties.isDefaultIgnorableCodePoint { return true }
+        // 点字の空白。記号（So）だが、空白に見える。
+        if scalar == "\u{2800}" { return true }
+        switch properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator,
+             .spaceSeparator, .privateUse, .unassigned, .surrogate:
+            return true
+        default:
+            return false
         }
     }
 

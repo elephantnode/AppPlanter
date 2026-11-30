@@ -81,8 +81,8 @@ the app menu, the Help menu, and the menu bar opens.
 - `plant add --cmd "npm run dev"` registers the current folder. It opens the pre-filled
   **Review App Request** form through the `appplanter://` URL scheme, and nothing is
   registered until you click **Add**. The form says the request came from outside, shows
-  the whole command, warns about line breaks, invisible characters, risky commands, and
-  duplicates, and does not add on Return. Install it from **Settings > Command Line**,
+  the whole command, warns about line breaks, invisible or blank-looking characters, a
+  command too long to show in full, risky commands, and duplicates, and does not add on Return. Install it from **Settings > Command Line**,
   which also lists its options, or from **Install Command Line Tool…** in the app menu.
 
 ### Settings

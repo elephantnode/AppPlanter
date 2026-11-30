@@ -6863,6 +6863,17 @@
         }
       }
     },
+    "The command is long and may not be shown in full. Scroll through the whole command before adding it." : {
+      "comment" : "Concern shown for an add request whose shell command is too long to fit in the field.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドが長く、全部は表示されていない可能性があります。追加する前に、最後までスクロールして確かめてください。"
+          }
+        }
+      }
+    },
     "The command to execute, e.g. `npm run dev`, `bundle exec rails s`, or `python manage.py runserver`." : {
       "localizations" : {
         "ja" : {
