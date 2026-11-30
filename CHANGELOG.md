@@ -97,7 +97,7 @@ the app menu, the Help menu, and the menu bar opens.
   merged or replacing the current settings. Hosts items are imported turned off.
 - **Settings > General > Undo All Changes…** removes what AppPlanter added to your Mac —
   the hosts entries, the local certificate, the hosts helper, Launch at Login, and the
-  `plant` command — after saving a backup of your settings. Help and the README describe
+  `plant` command — after saving a backup of your settings. Help and the User Guide describe
   how to remove them by hand if AppPlanter is already deleted.
 - Backups remember which hosts items were on; after importing, **Turn On Previous**
   turns them back on. Launch at Login is included and applied by a Replace import.

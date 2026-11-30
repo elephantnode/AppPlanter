@@ -12,8 +12,8 @@
 
 ## 2. Safety and Documentation
 
-- [ ] README includes known limitations for shell command execution
-- [ ] README includes troubleshooting for permission, path, and launch failures
+- [ ] `docs/GUIDE.md` includes known limitations for shell command execution
+- [ ] `docs/GUIDE.md` includes troubleshooting for permission, path, and launch failures
 - [ ] CHANGELOG includes release notes for the target version
 - [ ] License and repository metadata are present and up to date
 - [ ] The GitHub Sponsors page that `AppLinks.support` opens is live
