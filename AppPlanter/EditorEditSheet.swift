@@ -229,7 +229,7 @@ struct EditorEditSheet: View {
 
             Group {
                 if openMode == .commandOnly {
-                    Text("Runs with zsh in the project folder using your login shell environment, so `cursor .` opens the project in Cursor. $1 is also the project folder.")
+                    Text("Runs with zsh in the project folder using your login shell environment, so `cursor .` opens the project in Grok Build. $1 is also the project folder.")
                 } else {
                     Text("Runs with zsh using your login shell environment. $1 is the project folder and $2 is the path to the app. When the script succeeds, the app is brought to the front.")
                 }

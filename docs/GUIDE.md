@@ -37,7 +37,7 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - Register editors like VS Code, Grok Build (formerly Cursor), or Zed, and pick one terminal app as your preferred terminal
 - Open any app's working directory in your preferred editor — or in that terminal — from the main window or the menu bar
 - For tools that cannot take a folder from macOS (such as Orca), set an open script per editor; known tools get a preset when you register them
-- Register an editor as a command only, with no app — for example `code .` to open the project in VS Code. It runs in the project folder with your login shell environment
+- Register an editor as a command only, with no app — for example `cursor .` to open Grok Build (formerly Cursor) in IDE mode. It runs in the project folder with your login shell environment
 - Give each editor its app's own icon, or pick an SF Symbol and a color — handy for telling command-only editors apart
 
 ### Quick Switcher

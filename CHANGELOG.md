@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Help and the editor form call Cursor by its new name, Grok Build. The `cursor .`
+  example still works.
+
 ### Fixed
 - Only one copy of AppPlanter runs at a time. Two copies running together — another
   build, or an older version left running — wrote back each other's stale settings:

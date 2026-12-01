@@ -169,7 +169,7 @@ private struct EditorsHelp: View {
             HelpParagraph("Register editor apps so you can open project directories directly from AppPlanter.")
 
             HelpHeading("Registering an editor")
-            HelpParagraph("Click **New Editor**, then **Browse...** to select the editor's `.app` bundle (e.g. `/Applications/Cursor.app`). AppPlanter fills in the name and a short label from the app name.")
+            HelpParagraph("Click **New Editor**, then **Browse...** to select the editor's `.app` bundle (e.g. `/Applications/Zed.app`). AppPlanter fills in the name and a short label from the app name.")
 
             HelpHeading("Opening a project")
             HelpParagraph("In the Apps tab, use the editor icon buttons on each app row to open the working directory in the registered editor. The same options appear in the menu bar.")
@@ -178,7 +178,7 @@ private struct EditorsHelp: View {
             HelpParagraph("Some tools, such as Orca, do not accept a folder from macOS and need their own command instead. Click **Edit...** on the editor, choose **Run a script**, and write the command. `$1` is the project folder and `$2` is the path to the app. For known tools, AppPlanter fills in a preset when you register them.")
 
             HelpHeading("Command-line editors")
-            HelpParagraph("To open projects with a command instead of an app, choose **Command line only** and write the command, such as `cursor .` to open Cursor in IDE mode. It runs in the project folder with your login shell environment, so any command on your `PATH` works.")
+            HelpParagraph("To open projects with a command instead of an app, choose **Command line only** and write the command, such as `cursor .` to open Grok Build (formerly Cursor) in IDE mode. It runs in the project folder with your login shell environment, so any command on your `PATH` works.")
 
             HelpHeading("Icons")
             HelpParagraph("Click **Choose…** next to **Icon** in the editor form to use the app's own icon, or an SF Symbol in a color of your choice. Command-only editors show their short label unless you pick a symbol.")

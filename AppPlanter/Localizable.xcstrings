@@ -1929,12 +1929,12 @@
         }
       }
     },
-    "Click **New Editor**, then **Browse...** to select the editor's `.app` bundle (e.g. `/Applications/Cursor.app`). AppPlanter fills in the name and a short label from the app name." : {
+    "Click **New Editor**, then **Browse...** to select the editor's `.app` bundle (e.g. `/Applications/Zed.app`). AppPlanter fills in the name and a short label from the app name." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "**New Editor** をクリックし、**Browse...** でエディタの `.app`（例: `/Applications/Cursor.app`）を選択します。名前とショートラベルはアプリ名から自動で入ります。"
+            "value" : "**New Editor** をクリックし、**Browse...** でエディタの `.app`（例: `/Applications/Zed.app`）を選択します。名前とショートラベルはアプリ名から自動で入ります。"
           }
         }
       }
@@ -6004,12 +6004,12 @@
         }
       }
     },
-    "Runs with zsh in the project folder using your login shell environment, so `cursor .` opens the project in Cursor. $1 is also the project folder." : {
+    "Runs with zsh in the project folder using your login shell environment, so `cursor .` opens the project in Grok Build. $1 is also the project folder." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロジェクトのフォルダで、ログインシェルの環境の zsh で実行します。そのため `cursor .` でプロジェクトを Cursor で開けます。$1 にもプロジェクトのフォルダが入ります。"
+            "value" : "プロジェクトのフォルダで、ログインシェルの環境の zsh で実行します。そのため `cursor .` でプロジェクトを Grok Build で開けます。$1 にもプロジェクトのフォルダが入ります。"
           }
         }
       }
@@ -7524,12 +7524,12 @@
         }
       }
     },
-    "To open projects with a command instead of an app, choose **Command line only** and write the command, such as `cursor .` to open Cursor in IDE mode. It runs in the project folder with your login shell environment, so any command on your `PATH` works." : {
+    "To open projects with a command instead of an app, choose **Command line only** and write the command, such as `cursor .` to open Grok Build (formerly Cursor) in IDE mode. It runs in the project folder with your login shell environment, so any command on your `PATH` works." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリではなくコマンドでプロジェクトを開くには、**Command line only** を選んでコマンドを書きます。たとえば `cursor .` なら Cursor を IDE モードで開きます。コマンドはプロジェクトのフォルダで、ログインシェルの環境で実行されるので、`PATH` 上のコマンドならそのまま使えます。"
+            "value" : "アプリではなくコマンドでプロジェクトを開くには、**Command line only** を選んでコマンドを書きます。たとえば `cursor .` なら Grok Build（旧 Cursor）を IDE モードで開きます。コマンドはプロジェクトのフォルダで、ログインシェルの環境で実行されるので、`PATH` 上のコマンドならそのまま使えます。"
           }
         }
       }

@@ -25,7 +25,7 @@ struct QuickSwitcherPreview: View {
                        workingDirectory: "/Preview/Projects/日本語と空白を含むパス/Project \(index + 1)", shellCommand: "npm run dev", groupID: work.id)
             }
             editors.editors = (0..<(many ? 23 : 3)).map { index in
-                EditorApp(name: ["Visual Studio Code", "Cursor", "Command / コマンド"][index % 3] + (index > 2 ? " \(index + 1)" : ""),
+                EditorApp(name: ["Visual Studio Code", "Grok Build", "Command / コマンド"][index % 3] + (index > 2 ? " \(index + 1)" : ""),
                           appPath: "", shortLabel: "\(index + 1)", openScript: "fixture-only")
             }
         }
