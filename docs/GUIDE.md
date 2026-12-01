@@ -82,6 +82,12 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - The `plant` script ships inside the app bundle; copy it onto your `PATH` once (see [Command Line](#command-line-1) below)
 - It opens the pre-filled **Review App Request** form rather than writing to your settings — nothing is registered until you click **Add**
 
+### AI Agents
+- Coding agents such as Claude Code or Codex can ask AppPlanter which dev server belongs to a project, its status and URL, the listening ports, the local domains, and — if you allow it — its log, instead of starting another copy of the server
+- Off by default: turn it on in **Settings > AI Agents**, which also shows the command that registers the bundled `appplanter-agent` tool as an MCP server
+- `npx skills add elephantnode/AppPlanter` installs a skill that tells agents when to ask AppPlanter
+- In this version agents can only read. The security design and every tool are described in [AI Agents](AI_AGENTS.md)
+
 ### Notifications
 - Get notified when a process starts or crashes; each is a separate toggle in Settings
 
@@ -192,6 +198,7 @@ Apps, groups, editors, and preferences are stored in `UserDefaults`, keyed by th
 - `/etc/hosts` is changed only by the bundled helper (`AppPlanterHostsHelper`), which runs as root. It accepts nothing but hostname/address pairs from a correctly signed AppPlanter — a released helper accepts only a Developer ID–signed AppPlanter — validates them again, and never edits lines outside AppPlanter's section. Once an administrator approves it, every user of the Mac can use it, so a user who is not an administrator can only add names reserved for development — `localhost` and names ending in `.test`, `.localhost`, `.internal`, `.example`, `.invalid`, or `.home.arpa` — and only point them to this Mac (`127.0.0.1`, `::1`) and the local network (`10.x`, `172.16–31.x`, `192.168.x`, `169.254.x`, `fc00::/7`, `fe80::/10`). That keeps them from redirecting or blocking a real name such as `apple.com` for everyone on the Mac. Administrators, who could edit `/etc/hosts` with `sudo` anyway, can use any name and address. It exits after a minute without requests, so after an update the next request starts the new copy; AppPlanter checks the helper's version before every write and offers **Update Helper** if an older one is still running. To remove the helper together with its entries, use **Undo All Changes…** in Settings > General.
 - The HTTPS certificate authority is created on your Mac and never leaves it. Its key is stored as non-extractable in the login keychain, trust is limited to SSL for your user account, and the certificate itself forbids signing for IP addresses or any name other than `.test`, `.localhost`, `.internal`, and the domains that use HTTPS when you approve it (together with the names under them, which is how certificate name constraints work). The approval sheet lists that whole scope. Names without a dot, such as `myapp`, cannot use HTTPS, because allowing one would allow its whole top-level domain. The proxy forwards only to this Mac.
 - Commands you start count as AppPlanter for macOS privacy settings. If a project is in your Desktop, Documents, or Downloads folder, in cloud storage, or on a network or removable volume, macOS asks whether AppPlanter may access it. Full Disk Access is not needed.
+- AI agent access is off until you turn it on in Settings > AI Agents, and reading logs is a separate switch. AppPlanter answers agents only on a Unix domain socket in `~/.appplanter/agent` that only your account can open, and only to the `appplanter-agent` tool signed by the same team; nothing listens on the network. In this version agents can only read. See [AI Agents](AI_AGENTS.md).
 - Prefer project-local commands such as `npm run dev`, `pnpm dev`, `bundle exec rails s`, and avoid privileged commands.
 
 ---

@@ -38,6 +38,7 @@ Open any project folder in the IDE or editor you like with one click. Register a
 - **Local domains and HTTPS** — give an app `myapp.test` and open `https://myapp.test` with no browser warning.
 - **Ports** — see what is listening on which port, and stop it.
 - **`plant` command** — `plant add --cmd "npm run dev"` registers the folder you are in.
+- **AI agents** — Claude Code, Codex, and other agents can ask AppPlanter for a project's server, URL, ports, and logs instead of starting another copy (off until you turn it on; read-only). See [AI Agents](docs/AI_AGENTS.md).
 - **Nothing leaves your Mac** — no account and no analytics. The only network request is the update check against GitHub Releases.
 
 Every app is also in the menu bar:
@@ -97,6 +98,7 @@ By using AppPlanter you agree to the following:
 - **File system access** — AppPlanter reads your working directories and writes log files to `~/.appplanter/logs/`. No data is sent to any external server, apart from the update check against the GitHub Releases API (when the About window opens, and once a day unless turned off in Settings > General).
 - **System file changes** — If you turn on hosts entries, AppPlanter installs a helper that runs with administrator rights and changes `/etc/hosts`. It only edits AppPlanter's own marked section; lines outside it are never changed. You can remove the entries with **Turn All Off** and the helper with **Uninstall Helper…** in Settings > General.
 - **Certificate trust** — If you turn on HTTPS, AppPlanter creates a local certificate authority, keeps its key in your login keychain, and asks macOS to trust it for your user account. It can only sign local names and the domains you register. You can remove it in Settings > General.
+- **AI agents** — If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. What they read is sent to the company that runs each agent, under its own terms. Both settings are off until you turn them on.
 - **License** — AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode name and logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo. See [LICENSE](LICENSE).
 - **Changes** — Features may change or be removed in future versions.
 - **No warranty** — AppPlanter is provided "as is" without warranty of any kind. The developers are not liable for any damage, data loss, or system issues arising from its use.

@@ -223,6 +223,16 @@
         }
       }
     },
+    "If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. What they read is sent to the company that runs each agent, under its own terms. Both settings are off until you turn them on." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI エージェントへのアクセスを ON にすると、つないだコーディングエージェントが、登録したアプリとその状態、URL、ポート、ローカルドメインを読めるようになり、あわせて許可すればアプリのログも読めるようになります。読んだ内容は、それぞれのエージェントを提供する会社に、その会社の規約のもとで送られます。どちらの設定も、ON にするまで OFF です。"
+          }
+        }
+      }
+    },
     "In this version agents can only read: your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. They cannot start, stop, register, or change anything." : {
       "localizations" : {
         "ja" : {

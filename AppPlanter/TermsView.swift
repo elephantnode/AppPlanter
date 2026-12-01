@@ -108,6 +108,10 @@ struct TermsPresentation: View {
                         Text("If you turn on HTTPS, AppPlanter creates a local certificate authority, keeps its key in your login keychain, and asks macOS to trust it for your user account. It can only sign local names and the domains you register. You can remove it in Settings > General.")
                     }
 
+                    TermsSection(title: "AI Agents") {
+                        Text("If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. What they read is sent to the company that runs each agent, under its own terms. Both settings are off until you turn them on.")
+                    }
+
                     TermsSection(title: "License") {
                         Text("AppPlanter's source code is open-source software released under the MIT License. You may use, copy, modify, and distribute it under the terms of that license. The AppPlanter name and icon and the elephantnode name and logo are not covered by it: a modified version must use a different name and icon and must not use the elephantnode logo.")
                     }

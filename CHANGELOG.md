@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **AI agents.** Coding agents such as Claude Code or Codex can ask AppPlanter which dev
+  server belongs to a project, its status and URL, the listening ports, the local domains,
+  and — if you allow it — its log, instead of starting another copy of the server. The
+  bundled `appplanter-agent` tool is an MCP server and a command-line tool; register it from
+  **Settings > AI Agents**, which is off by default and has a separate switch for logs.
+  Agents can only read in this version. They reach AppPlanter only through a socket in
+  `~/.appplanter/agent` that only your account can open, and only the signed tool is
+  answered; nothing listens on the network. `npx skills add elephantnode/AppPlanter`
+  installs a skill that tells agents when to ask AppPlanter. See `docs/AI_AGENTS.md`.
+- The terms of use describe what AI agents can read once you allow them.
+
 ## [1.0.1] - 2026-12-01
 
 ### Changed
