@@ -1,0 +1,175 @@
+import Foundation
+
+// アプリとツール（appplanter-agent）がソケットでやり取りする要求と応答。1 行に 1 つの JSON を書く。
+
+/// ソケットで呼べるメソッド。第 1 段階は読み取りだけ。
+nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
+    case hello
+    case listApps = "list_apps"
+    case getApp = "get_app"
+    case findAppForPath = "find_app_for_path"
+    case readLogs = "read_logs"
+    case listPorts = "list_ports"
+    case getHostsState = "get_hosts_state"
+
+    /// ログの中身を返すか。ログは別のスイッチで許可する。
+    var readsLogs: Bool { self == .readLogs }
+}
+
+/// 要求を送ってきたクライアント（MCP なら Claude Code など）の名乗り。記録と表示にだけ使い、信用はしない。
+nonisolated struct AgentClientInfo: Codable, Equatable, Sendable {
+    var name: String
+    var version: String?
+}
+
+nonisolated struct AgentRequest: Codable, Equatable, Sendable {
+    var id: Int
+    var method: String
+    var params: [String: JSONValue]
+    var client: AgentClientInfo?
+
+    init(id: Int, method: AgentMethod, params: [String: JSONValue] = [:], client: AgentClientInfo? = nil) {
+        self.id = id
+        self.method = method.rawValue
+        self.params = params
+        self.client = client
+    }
+}
+
+nonisolated struct AgentError: Codable, Equatable, Error, Sendable {
+    enum Code: String, Codable, Sendable {
+        /// 設定 > AI エージェントでアクセスが OFF。
+        case accessDisabled
+        /// ログの読み取りが OFF。
+        case logAccessDisabled
+        /// 利用規約に同意していない。
+        case termsNotAccepted
+        case unknownMethod
+        case unknownApp
+        /// 名前やフォルダが複数のアプリに当てはまる。
+        case ambiguousApp
+        case versionMismatch
+        case badRequest
+        case `internal`
+    }
+
+    var code: Code
+    var message: String
+
+    init(_ code: Code, _ message: String) {
+        self.code = code
+        self.message = message
+    }
+}
+
+nonisolated struct AgentResponse: Codable, Equatable, Sendable {
+    var id: Int
+    var result: JSONValue?
+    var error: AgentError?
+
+    static func success(id: Int, _ result: JSONValue) -> AgentResponse {
+        AgentResponse(id: id, result: result, error: nil)
+    }
+
+    static func failure(id: Int, _ error: AgentError) -> AgentResponse {
+        AgentResponse(id: id, result: nil, error: error)
+    }
+}
+
+// MARK: - 結果の型
+
+nonisolated struct AgentHello: Codable, Equatable, Sendable {
+    var protocolVersion: Int
+    var appVersion: String
+    var methods: [String]
+    var accessEnabled: Bool
+    var logAccessEnabled: Bool
+}
+
+/// アプリの状態。文字列の状態表示（`ProcessManager.statusTextByAppID`）ではなく、決まった形で返す。
+nonisolated struct AgentAppStatus: Codable, Equatable, Sendable {
+    enum Kind: String, Codable, Sendable {
+        case running
+        case stopped
+        /// 止める操作をしていないのに 0 以外で終わった。
+        case crashed
+        /// 起動できなかった（フォルダが無い、コマンドが空など）。
+        case failedToStart
+    }
+
+    var kind: Kind
+    var exitCode: Int32?
+    var message: String?
+}
+
+nonisolated struct AgentApp: Codable, Equatable, Sendable {
+    var id: String
+    var name: String
+    var workingDirectory: String
+    var group: String?
+    var status: AgentAppStatus
+    var pid: Int?
+    /// 開くときに使う URL。ドメインと HTTPS が有効なら、それを反映したもの。
+    var url: String?
+    /// hosts で有効になっているドメイン。
+    var domains: [String]
+    var usesHTTPS: Bool
+    var logFile: String
+    /// 登録したコマンド。`get_app` でだけ返す。
+    var command: String?
+    /// 今の実行を始めた時刻（ISO 8601）。
+    var startedAt: String?
+}
+
+nonisolated struct AgentFindResult: Codable, Equatable, Sendable {
+    var path: String
+    var app: AgentApp?
+    /// 見つからない、または複数に当てはまるときの説明。
+    var note: String?
+}
+
+nonisolated struct AgentLogChunk: Codable, Equatable, Sendable {
+    var app: String
+    var text: String
+    /// 次に `since` に渡すと、ここから後の出力だけを読める。
+    var cursor: String
+    /// 渡されたカーソルが使えなかった（実行し直した、ファイルが移った）ので、末尾から読み直した。
+    var reset: Bool
+    /// 上限を超えたので、古い側を省いた。
+    var truncated: Bool
+    var logFile: String
+}
+
+nonisolated struct AgentPort: Codable, Equatable, Sendable {
+    var port: Int
+    var pid: Int
+    var processName: String
+    var command: String?
+    /// このポートを使っている登録アプリ。AppPlanter が起動していないプロセスなら nil。
+    var appID: String?
+    var appName: String?
+}
+
+nonisolated struct AgentHostsState: Codable, Equatable, Sendable {
+    struct AppDomain: Codable, Equatable, Sendable {
+        var appID: String
+        var appName: String?
+        var hostnames: [String]
+        var enabled: Bool
+        var usesHTTPS: Bool
+    }
+
+    struct Profile: Codable, Equatable, Sendable {
+        var id: String
+        var name: String
+        var group: String?
+        var enabled: Bool
+        /// `127.0.0.1  myapp.test` の形の行。
+        var entries: [String]
+    }
+
+    /// `inSync` / `outOfSync` / `brokenMarkers` / `unreadable`。
+    var fileStatus: String
+    var appDomains: [AppDomain]
+    var profiles: [Profile]
+}
