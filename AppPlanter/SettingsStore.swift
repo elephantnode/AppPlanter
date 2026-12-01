@@ -48,6 +48,22 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(notifyOnStart, forKey: Keys.notifyOnStart) }
     }
 
+    // MARK: - AI Agents
+
+    /// AI エージェント（同梱の appplanter-agent）がソケットにつなぐのを許すか。既定は OFF。
+    ///
+    /// 許可は Mac の利用者本人の判断なので、`hasAcceptedTerms` と同じく `SettingsArchive` には入れない。
+    /// 取り込んだバックアップで、黙ってエージェントに許可が付かないようにするため。
+    @Published var agentAccessEnabled: Bool {
+        didSet { UserDefaults.standard.set(agentAccessEnabled, forKey: Keys.agentAccessEnabled) }
+    }
+
+    /// エージェントにログを読ませるか。ログにはトークンなどが出ることがあり、それがエージェントの
+    /// 提供元に送られるので、アクセスとは別に許可してもらう。既定は OFF。バックアップには入れない。
+    @Published var agentLogAccessEnabled: Bool {
+        didSet { UserDefaults.standard.set(agentLogAccessEnabled, forKey: Keys.agentLogAccessEnabled) }
+    }
+
     // MARK: - Init
 
     init() {
@@ -57,6 +73,8 @@ final class SettingsStore: ObservableObject {
         self.notifyOnCrash      = ud.object(forKey: Keys.notifyOnCrash) as? Bool ?? true
         self.notifyOnStart      = ud.object(forKey: Keys.notifyOnStart) as? Bool ?? true
         self.checkForUpdatesAutomatically = ud.object(forKey: Keys.checkForUpdatesAutomatically) as? Bool ?? true
+        self.agentAccessEnabled = ud.bool(forKey: Keys.agentAccessEnabled)
+        self.agentLogAccessEnabled = ud.bool(forKey: Keys.agentLogAccessEnabled)
         self.launchAtLogin      = SMAppService.mainApp.status == .enabled
     }
 
@@ -68,5 +86,7 @@ final class SettingsStore: ObservableObject {
         static let notifyOnCrash      = "notifyOnCrash"
         static let notifyOnStart      = "notifyOnStart"
         static let checkForUpdatesAutomatically = "checkForUpdatesAutomatically"
+        static let agentAccessEnabled = "agentAccessEnabled"
+        static let agentLogAccessEnabled = "agentLogAccessEnabled"
     }
 }

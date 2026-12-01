@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 import Combine
 
-struct PortInfo: Identifiable {
+nonisolated struct PortInfo: Identifiable {
     let id = UUID()
     let port: Int
     let pid: Int
@@ -89,7 +89,7 @@ final class PortManager: ObservableObject {
         )
     }
 
-    private nonisolated static func fetchListeningPorts() -> [PortInfo] {
+    nonisolated static func fetchListeningPorts() -> [PortInfo] {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")

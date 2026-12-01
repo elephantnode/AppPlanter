@@ -1,0 +1,202 @@
+import Foundation
+
+/// 要求に答えるために、main actor の上でストアから写し取った値。
+///
+/// 答えを作る `AgentRequestHandler` はこれだけを見るので、main actor やストアなしにテストできる。
+nonisolated struct AgentSnapshot: Sendable {
+    struct App: Sendable {
+        var app: DevApp
+        var groupName: String?
+        var isRunning: Bool
+        var pid: Int?
+        var lastOutcome: ProcessRunOutcome?
+        /// 開くときの URL（ドメインと HTTPS を反映したもの）。
+        var url: String?
+        /// ログから見つけた URL か、登録した URL（ポートの持ち主の判定に使う）。
+        var detectedURL: String?
+        var domains: [String]
+        var usesHTTPS: Bool
+        var logFile: URL?
+        var runStart: Date?
+    }
+
+    var apps: [App]
+    var hosts: HostsConfiguration
+    var hostsFileStatus: HostsReconciler.Status?
+    var appVersion: String
+    var accessEnabled: Bool
+    var logAccessEnabled: Bool
+    var termsAccepted: Bool
+}
+
+/// ソケットで受けた要求に答える。ログの読み取りと lsof はここで行うので、main actor の外で呼ぶ。
+nonisolated enum AgentRequestHandler {
+
+    static func handle(
+        _ request: AgentRequest,
+        snapshot: AgentSnapshot,
+        ports: () -> [PortInfo] = { PortManager.fetchListeningPorts() }
+    ) -> AgentResponse {
+        guard let method = AgentMethod(rawValue: request.method) else {
+            return .failure(id: request.id, AgentError(.unknownMethod, "Unknown method: \(request.method)"))
+        }
+        if let denied = AgentPermissionPolicy.check(
+            method: method,
+            accessEnabled: snapshot.accessEnabled,
+            logAccessEnabled: snapshot.logAccessEnabled,
+            termsAccepted: snapshot.termsAccepted
+        ) {
+            return .failure(id: request.id, denied)
+        }
+        do {
+            let result = try answer(method, params: request.params, snapshot: snapshot, ports: ports)
+            return .success(id: request.id, result)
+        } catch let error as AgentError {
+            return .failure(id: request.id, error)
+        } catch {
+            return .failure(id: request.id, AgentError(.internal, error.localizedDescription))
+        }
+    }
+
+    // MARK: - メソッドごとの答え
+
+    private static func answer(
+        _ method: AgentMethod,
+        params: [String: JSONValue],
+        snapshot: AgentSnapshot,
+        ports: () -> [PortInfo]
+    ) throws -> JSONValue {
+        switch method {
+        case .hello:
+            return try JSONValue.encoding(AgentHello(
+                protocolVersion: AgentConstants.protocolVersion,
+                appVersion: snapshot.appVersion,
+                methods: AgentMethod.allCases.map(\.rawValue),
+                accessEnabled: snapshot.accessEnabled,
+                logAccessEnabled: snapshot.logAccessEnabled
+            ))
+
+        case .listApps:
+            return try JSONValue.encoding(snapshot.apps.map { agentApp($0, includeCommand: false) })
+
+        case .getApp:
+            let entry = try app(named: try string("app", in: params), in: snapshot)
+            return try JSONValue.encoding(agentApp(entry, includeCommand: true))
+
+        case .findAppForPath:
+            let path = try string("path", in: params)
+            let result: AgentFindResult
+            switch AgentAppMatcher.app(containing: path, in: snapshot.apps.map(\.app)) {
+            case .found(let app):
+                result = AgentFindResult(path: path, app: snapshot.apps.first { $0.app.id == app.id }.map { agentApp($0, includeCommand: false) })
+            case .ambiguous(let apps):
+                result = AgentFindResult(path: path, app: nil,
+                                         note: "Several registered apps use this folder: \(apps.map(\.name).joined(separator: ", ")). Use get_app with one of these names.")
+            case .none:
+                result = AgentFindResult(path: path, app: nil,
+                                         note: "No registered app contains this path. Ask the user whether to register the project in AppPlanter (for example with `plant add`) instead of starting a dev server yourself.")
+            }
+            return try JSONValue.encoding(result)
+
+        case .readLogs:
+            let entry = try app(named: try string("app", in: params), in: snapshot)
+            guard let logFile = entry.logFile else {
+                throw AgentError(.internal, "The log folder is not available.")
+            }
+            let since = params["since"]?.stringValue.flatMap(LogTail.Cursor.init(text:))
+            let chunk = try LogTail.read(
+                fileURL: logFile,
+                runStart: entry.runStart,
+                since: since,
+                maxLines: params["tail"]?.intValue ?? LogTail.defaultMaxLines,
+                grep: params["grep"]?.stringValue
+            )
+            return try JSONValue.encoding(AgentLogChunk(
+                app: entry.app.name, text: chunk.text, cursor: chunk.cursor.text,
+                reset: chunk.reset, truncated: chunk.truncated, logFile: logFile.path
+            ))
+
+        case .listPorts:
+            let running = snapshot.apps.compactMap { entry -> PortOwnerMatcher.RunningApp? in
+                guard let pid = entry.pid else { return nil }
+                return PortOwnerMatcher.RunningApp(
+                    id: entry.app.id, name: entry.app.name, pid: pid,
+                    detectedPort: PortOwnerMatcher.port(fromURLString: entry.detectedURL)
+                )
+            }
+            let registeredOnly = params["registered_only"]?.boolValue ?? false
+            let list = ports().compactMap { port -> AgentPort? in
+                let owner = PortOwnerMatcher.owner(of: port, in: running)
+                if registeredOnly && owner == nil { return nil }
+                return AgentPort(port: port.port, pid: port.pid, processName: port.processName,
+                                 command: port.commandLine, appID: owner?.id.uuidString, appName: owner?.name)
+            }
+            return try JSONValue.encoding(list)
+
+        case .getHostsState:
+            return try JSONValue.encoding(hostsState(snapshot))
+        }
+    }
+
+    // MARK: - 組み立て
+
+    static func agentApp(_ entry: AgentSnapshot.App, includeCommand: Bool) -> AgentApp {
+        AgentApp(
+            id: entry.app.id.uuidString,
+            name: entry.app.name,
+            workingDirectory: entry.app.workingDirectory,
+            group: entry.groupName,
+            status: ProcessRunOutcome.status(isRunning: entry.isRunning, last: entry.lastOutcome),
+            pid: entry.isRunning ? entry.pid : nil,
+            url: entry.url,
+            domains: entry.domains,
+            usesHTTPS: entry.usesHTTPS,
+            logFile: entry.logFile?.path ?? "",
+            command: includeCommand ? entry.app.shellCommand : nil,
+            startedAt: entry.isRunning ? entry.runStart.map { ISO8601DateFormatter().string(from: $0) } : nil
+        )
+    }
+
+    static func hostsState(_ snapshot: AgentSnapshot) -> AgentHostsState {
+        let names = Dictionary(snapshot.apps.map { ($0.app.id, $0.app.name) }, uniquingKeysWith: { first, _ in first })
+        let groups = Dictionary(snapshot.hosts.groups.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let status: String
+        switch snapshot.hostsFileStatus {
+        case .inSync?: status = "inSync"
+        case .outOfSync?: status = "outOfSync"
+        case .brokenMarkers?: status = "brokenMarkers"
+        case nil: status = "unreadable"
+        }
+        return AgentHostsState(
+            fileStatus: status,
+            appDomains: snapshot.hosts.appDomains.map {
+                AgentHostsState.AppDomain(appID: $0.appID.uuidString, appName: names[$0.appID],
+                                          hostnames: $0.hostnames, enabled: $0.isEnabled, usesHTTPS: $0.usesHTTPS)
+            },
+            profiles: snapshot.hosts.profiles.map {
+                AgentHostsState.Profile(id: $0.id.uuidString, name: $0.name, group: groups[$0.groupID],
+                                        enabled: $0.isEnabled, entries: $0.entries.map { "\($0.address)  \($0.hostname)" })
+            }
+        )
+    }
+
+    private static func string(_ key: String, in params: [String: JSONValue]) throws -> String {
+        guard let value = params[key]?.stringValue, !value.isEmpty else {
+            throw AgentError(.badRequest, "Missing argument: \(key)")
+        }
+        return value
+    }
+
+    private static func app(named reference: String, in snapshot: AgentSnapshot) throws -> AgentSnapshot.App {
+        switch AgentAppMatcher.app(named: reference, in: snapshot.apps.map(\.app)) {
+        case .found(let app):
+            guard let entry = snapshot.apps.first(where: { $0.app.id == app.id }) else { break }
+            return entry
+        case .ambiguous(let apps):
+            throw AgentError(.ambiguousApp, "Several apps are named \(reference). Use one of these ids: \(apps.map(\.id.uuidString).joined(separator: ", ")).")
+        case .none:
+            break
+        }
+        throw AgentError(.unknownApp, "No registered app is named \(reference). Call list_apps to see the names.")
+    }
+}

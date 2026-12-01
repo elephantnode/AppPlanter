@@ -157,6 +157,12 @@ final class ProcessManager: NSObject, ObservableObject {
     @Published var launchAlert: AppLaunchAlertInfo?
 
     private var runs: [UUID: RunningProcess] = [:]
+    /// アプリごとの直前の実行の終わり方。エージェントに状態を返すときに使う（`ProcessRunOutcome`）。
+    /// 画面は `statusTextByAppID` を見るので、ここは `@Published` にしない（描き直しを増やさない）。
+    private(set) var lastOutcomeByAppID: [UUID: ProcessRunOutcome] = [:]
+    /// アプリごとの最後の実行を始めた時刻。ログは起動のたびに空になるので、エージェントのログの
+    /// カーソル（`LogTail.Cursor`）が同じ実行のものかを、これで確かめる。
+    private var runStartDates: [UUID: Date] = [:]
     private var appNamesByID: [UUID: String] = [:]
     /// あると分かったログファイル。描画のたびにディスクを見に行かないため。
     private var knownLogFiles: [UUID: URL] = [:]
@@ -273,6 +279,7 @@ final class ProcessManager: NSObject, ObservableObject {
             appendSystemLogLine("Command: \(app.shellCommand)", for: app.id)
             appendSystemLogLine("Error: \(errorMessage)", for: app.id)
             launchAlert = AppLaunchAlertInfo(title: String(localized: "Cannot Launch"), message: "\(app.name)\n\n\(errorMessage)")
+            lastOutcomeByAppID[app.id] = .failedToStart(message: errorMessage)
             return
         }
 
@@ -317,7 +324,9 @@ final class ProcessManager: NSObject, ObservableObject {
                 defer { run?.closeOutput() }
                 // すでに起動し直していれば、アプリの状態は新しいプロセスのもの。触らない。
                 guard let run, self.runs[app.id] === run else { return }
-                switch ProcessExitClassifier.classify(exitCode: code, stopRequested: stopRequested) {
+                let outcome = ProcessExitClassifier.classify(exitCode: code, stopRequested: stopRequested)
+                self.lastOutcomeByAppID[app.id] = ProcessRunOutcome(outcome)
+                switch outcome {
                 case .stopped:
                     self.statusTextByAppID[app.id] = "Stopped"
                     if code != 0 {
@@ -343,6 +352,8 @@ final class ProcessManager: NSObject, ObservableObject {
         do {
             clearLog(for: app)
             detectedURLByAppID[app.id] = nil
+            lastOutcomeByAppID[app.id] = nil
+            runStartDates[app.id] = Date()
             // 状態とログを先に用意しておく。起動の直後に届く出力が、照合（runs[app.id] === run）で弾かれないように。
             runs[app.id] = run
 
@@ -377,6 +388,7 @@ final class ProcessManager: NSObject, ObservableObject {
             appendSystemLogLine("Error: \(error.localizedDescription)", for: app.id)
             runs[app.id] = nil
             run.closeOutput()
+            lastOutcomeByAppID[app.id] = .failedToStart(message: error.localizedDescription)
             launchAlert = AppLaunchAlertInfo(title: String(localized: "Launch Failed"), message: "\(app.name)\n\n\(error.localizedDescription)")
         }
     }
@@ -394,7 +406,13 @@ final class ProcessManager: NSObject, ObservableObject {
             runs[app.id] = nil
             run.closeOutput()
             statusTextByAppID[app.id] = "Stopped"
+            lastOutcomeByAppID[app.id] = .stopped
         }
+    }
+
+    /// 最後の実行を始めた時刻。この起動の間に一度も起動していなければ nil。
+    func runStartDate(for app: DevApp) -> Date? {
+        runStartDates[app.id]
     }
 
     func isRunning(app: DevApp) -> Bool {
@@ -494,6 +512,11 @@ final class ProcessManager: NSObject, ObservableObject {
     }
 
     /// ログファイルがあればその場所。一度あると分かったものは覚えておき、描画のたびにディスクを見ない。
+    /// ログファイルがあるはずの場所。まだ無くても返す（エージェントに場所を伝えるため）。
+    func expectedLogFileURL(for app: DevApp) -> URL? {
+        logDirectory?.appendingPathComponent(logFileName(for: app.name))
+    }
+
     func logFileURL(for app: DevApp) -> URL? {
         guard let logDirectory else { return nil }
         let fileURL = logDirectory.appendingPathComponent(logFileName(for: app.name))
