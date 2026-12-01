@@ -11,6 +11,7 @@
 		D3A1000A2FA0000000AAA001 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D3A100092FA0000000AAA001 /* XCTest.framework */; };
 		D3B200032FB0000000BBB001 /* AppPlanterHostsHelper in Embed Hosts Helper */ = {isa = PBXBuildFile; fileRef = D3B200012FB0000000BBB001 /* AppPlanterHostsHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D3B200042FB0000000BBB001 /* com.elephantnode.AppPlanter.HostsHelper.plist in Embed Launch Daemon */ = {isa = PBXBuildFile; fileRef = D3B200022FB0000000BBB001 /* com.elephantnode.AppPlanter.HostsHelper.plist */; };
+		D3C200032FB0000000CCC001 /* appplanter-agent in Embed Agent Tool */ = {isa = PBXBuildFile; fileRef = D3C200012FB0000000CCC001 /* appplanter-agent */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -27,6 +28,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = D3B200082FB0000000BBB001;
 			remoteInfo = AppPlanterHostsHelper;
+		};
+		D3C2000F2FB0000000CCC001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D31E04BB2F961EED00F74630 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D3C200082FB0000000CCC001;
+			remoteInfo = AppPlanterAgent;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -53,6 +61,17 @@
 			name = "Embed Launch Daemon";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D3C200052FB0000000CCC001 /* Embed Agent Tool */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				D3C200032FB0000000CCC001 /* appplanter-agent in Embed Agent Tool */,
+			);
+			name = "Embed Agent Tool";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -61,6 +80,7 @@
 		D3A100092FA0000000AAA001 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
 		D3A1000B2FA0000000AAA001 /* AppPlanterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppPlanterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3B200012FB0000000BBB001 /* AppPlanterHostsHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = AppPlanterHostsHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+		D3C200012FB0000000CCC001 /* appplanter-agent */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "appplanter-agent"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3B200022FB0000000BBB001 /* com.elephantnode.AppPlanter.HostsHelper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = com.elephantnode.AppPlanter.HostsHelper.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -98,6 +118,16 @@
 			path = AppPlanterHostsHelper;
 			sourceTree = "<group>";
 		};
+		D3C200062FB0000000CCC001 /* AgentShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AgentShared;
+			sourceTree = "<group>";
+		};
+		D3C200072FB0000000CCC001 /* AppPlanterAgent */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppPlanterAgent;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +148,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D3B2000A2FB0000000BBB001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3C2000A2FB0000000CCC001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -151,6 +188,8 @@
 				D3B200062FB0000000BBB001 /* Shared */,
 				D3B200072FB0000000BBB001 /* AppPlanterHostsHelper */,
 				D3B200112FB0000000BBB001 /* LaunchDaemons */,
+				D3C200062FB0000000CCC001 /* AgentShared */,
+				D3C200072FB0000000CCC001 /* AppPlanterAgent */,
 				D301C5EF2F97C75200795908 /* Frameworks */,
 				D31E04C42F961EEE00F74630 /* Products */,
 				D311ADCD2F97D8BE00C6DC7B /* Recovered References */,
@@ -163,6 +202,7 @@
 				D31E04C32F961EEE00F74630 /* AppPlanter.app */,
 				D3A1000B2FA0000000AAA001 /* AppPlanterTests.xctest */,
 				D3B200012FB0000000BBB001 /* AppPlanterHostsHelper */,
+				D3C200012FB0000000CCC001 /* appplanter-agent */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -187,15 +227,18 @@
 				D31E04C12F961EEE00F74630 /* Resources */,
 				D3B200052FB0000000BBB001 /* Embed Hosts Helper */,
 				D3B200102FB0000000BBB001 /* Embed Launch Daemon */,
+				D3C200052FB0000000CCC001 /* Embed Agent Tool */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				D3B2000E2FB0000000BBB001 /* PBXTargetDependency */,
+				D3C2000E2FB0000000CCC001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D31E04C52F961EEE00F74630 /* AppPlanter */,
 				D3B200062FB0000000BBB001 /* Shared */,
+				D3C200062FB0000000CCC001 /* AgentShared */,
 			);
 			name = AppPlanter;
 			packageProductDependencies = (
@@ -249,6 +292,28 @@
 			productReference = D3B200012FB0000000BBB001 /* AppPlanterHostsHelper */;
 			productType = "com.apple.product-type.tool";
 		};
+		D3C200082FB0000000CCC001 /* AppPlanterAgent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D3C2000B2FB0000000CCC001 /* Build configuration list for PBXNativeTarget "AppPlanterAgent" */;
+			buildPhases = (
+				D3C200092FB0000000CCC001 /* Sources */,
+				D3C2000A2FB0000000CCC001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D3C200062FB0000000CCC001 /* AgentShared */,
+				D3C200072FB0000000CCC001 /* AppPlanterAgent */,
+			);
+			name = AppPlanterAgent;
+			packageProductDependencies = (
+			);
+			productName = AppPlanterAgent;
+			productReference = D3C200012FB0000000CCC001 /* appplanter-agent */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -267,6 +332,9 @@
 						TestTargetID = D31E04C22F961EEE00F74630;
 					};
 					D3B200082FB0000000BBB001 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					D3C200082FB0000000CCC001 = {
 						CreatedOnToolsVersion = 26.3;
 					};
 				};
@@ -289,6 +357,7 @@
 				D31E04C22F961EEE00F74630 /* AppPlanter */,
 				D3A1000C2FA0000000AAA001 /* AppPlanterTests */,
 				D3B200082FB0000000BBB001 /* AppPlanterHostsHelper */,
+				D3C200082FB0000000CCC001 /* AppPlanterAgent */,
 			);
 		};
 /* End PBXProject section */
@@ -332,6 +401,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D3C200092FB0000000CCC001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -344,6 +420,11 @@
 			isa = PBXTargetDependency;
 			target = D3B200082FB0000000BBB001 /* AppPlanterHostsHelper */;
 			targetProxy = D3B2000F2FB0000000BBB001 /* PBXContainerItemProxy */;
+		};
+		D3C2000E2FB0000000CCC001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D3C200082FB0000000CCC001 /* AppPlanterAgent */;
+			targetProxy = D3C2000F2FB0000000CCC001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -618,6 +699,46 @@
 			};
 			name = Release;
 		};
+		D3C2000C2FB0000000CCC001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = P4Q6T79UFJ;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elephantnode.AppPlanter.Agent;
+				PRODUCT_NAME = "appplanter-agent";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D3C2000D2FB0000000CCC001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = P4Q6T79UFJ;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elephantnode.AppPlanter.Agent;
+				PRODUCT_NAME = "appplanter-agent";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -653,6 +774,15 @@
 			buildConfigurations = (
 				D3B2000C2FB0000000BBB001 /* Debug */,
 				D3B2000D2FB0000000BBB001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D3C2000B2FB0000000CCC001 /* Build configuration list for PBXNativeTarget "AppPlanterAgent" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D3C2000C2FB0000000CCC001 /* Debug */,
+				D3C2000D2FB0000000CCC001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
