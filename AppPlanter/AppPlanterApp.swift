@@ -298,6 +298,7 @@ struct AppPlanterApp: App {
                 .environmentObject(portManager)
                 .environmentObject(groupStore)
                 .environmentObject(urlRouter)
+                .environmentObject(agentService)
                 .environmentObject(hostsStore)
                 .environmentObject(httpsStore)
                 .environmentObject(hostsHelperManager)

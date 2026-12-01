@@ -35,6 +35,7 @@ enum HelpSection: CaseIterable {
     case hosts
     case menuBar
     case commandLine
+    case aiAgents
     case backup
     case uninstall
     case contact
@@ -51,6 +52,7 @@ enum HelpSection: CaseIterable {
         case .hosts:          "Hosts"
         case .menuBar:        "Menu Bar"
         case .commandLine:    "Command Line"
+        case .aiAgents:       "AI Agents"
         case .backup:         "Backup & Restore"
         case .uninstall:      "Uninstalling"
         case .contact:        "Support & Contact"
@@ -69,6 +71,7 @@ enum HelpSection: CaseIterable {
         case .hosts:          "list.bullet.rectangle"
         case .menuBar:        "menubar.rectangle"
         case .commandLine:    "chevron.left.forwardslash.chevron.right"
+        case .aiAgents:       "sparkles"
         case .backup:         "externaldrive"
         case .uninstall:      "trash"
         case .contact:        "envelope"
@@ -88,6 +91,7 @@ enum HelpSection: CaseIterable {
         case .hosts:          HostsHelp()
         case .menuBar:        MenuBarHelp()
         case .commandLine:    CommandLineHelp()
+        case .aiAgents:       AIAgentsHelp()
         case .backup:         BackupHelp()
         case .uninstall:      UninstallHelp()
         case .contact:        ContactHelp()
@@ -295,6 +299,25 @@ private struct CommandLineHelp: View {
             HelpField(name: "--no-menu", description: "Register the app without showing it in the menu bar.")
 
             HelpNote("The command asks AppPlanter to open the form; it never writes to your settings directly. That confirmation step matters because any app or web page on your Mac can open an `appplanter://` link.")
+        }
+    }
+}
+
+private struct AIAgentsHelp: View {
+    var body: some View {
+        HelpArticle(title: "AI Agents") {
+            HelpParagraph("Coding agents such as Claude Code or Codex often start their own copy of a dev server and leave it running. AppPlanter can tell them which server belongs to a project, its URL, and its recent output, so they use the one you already run.")
+
+            HelpHeading("Turning it on")
+            HelpParagraph("Open **Settings > AI Agents** and turn on **Allow AI agents to connect**. Turn on **Allow reading logs** too if agents should see your apps' output. Both are off until you turn them on.")
+
+            HelpHeading("Connecting an agent")
+            HelpParagraph("Register the `appplanter-agent` tool inside AppPlanter.app as an MCP server. The tab shows the command for Claude Code and a JSON snippet for other agents; copy it and run it yourself. `npx skills add elephantnode/AppPlanter` installs a skill that tells agents when to ask AppPlanter.")
+
+            HelpHeading("What agents can do")
+            HelpParagraph("In this version agents can only read: your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. They cannot start, stop, register, or change anything.")
+
+            HelpNote("Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it. Only `appplanter-agent` inside this app can connect, through a socket that only your account can open; nothing listens on the network.")
         }
     }
 }

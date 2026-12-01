@@ -4,13 +4,14 @@ import UserNotifications
 
 /// 設定の区分。メイン画面の設定タブの左カラムに並べる。
 enum SettingsPane: Hashable, CaseIterable {
-    case general, notifications, commandLine, backup
+    case general, notifications, commandLine, agents, backup
 
     var title: String {
         switch self {
         case .general: String(localized: "General")
         case .notifications: String(localized: "Notifications")
         case .commandLine: String(localized: "Command Line")
+        case .agents: String(localized: "AI Agents")
         case .backup: String(localized: "Backup")
         }
     }
@@ -20,6 +21,7 @@ enum SettingsPane: Hashable, CaseIterable {
         case .general: "gearshape"
         case .notifications: "bell"
         case .commandLine: "chevron.left.forwardslash.chevron.right"
+        case .agents: "sparkles"
         case .backup: "externaldrive"
         }
     }
@@ -34,6 +36,7 @@ struct SettingsTabView: View {
             case .general: GeneralSettingsTab()
             case .notifications: NotificationsSettingsTab()
             case .commandLine: CLISettingsTab()
+            case .agents: AgentSettingsTab()
             case .backup: BackupSettingsTab()
             }
         }

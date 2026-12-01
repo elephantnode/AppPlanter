@@ -73,6 +73,316 @@
         }
       }
     },
+    "Accept the terms of use to allow agents" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを許可するには、利用規約に同意してください"
+          }
+        }
+      }
+    },
+    "Agents can read your apps' output. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがアプリの出力を読めるようになります。ログにはトークンなどの秘密情報が含まれることがあり、エージェントが読んだものは、そのエージェントを提供する会社に送られます。"
+          }
+        }
+      }
+    },
+    "AI Agents" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI エージェント"
+          }
+        }
+      }
+    },
+    "Allow AI agents to connect" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI エージェントの接続を許可"
+          }
+        }
+      }
+    },
+    "Allow reading logs" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログの読み取りを許可"
+          }
+        }
+      }
+    },
+    "Answered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答済み"
+          }
+        }
+      }
+    },
+    "Claude Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code"
+          }
+        }
+      }
+    },
+    "Coding agents such as Claude Code or Codex can read your registered apps, their status and URLs, the listening ports, and your local domains through the appplanter-agent tool. In this version they cannot start, stop, or change anything." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code や Codex などのコーディングエージェントが、appplanter-agent ツールを通じて、登録したアプリとその状態・URL、待ち受け中のポート、ローカルドメインを読めるようになります。このバージョンでは、起動・停止や変更はできません。"
+          }
+        }
+      }
+    },
+    "Coding agents such as Claude Code or Codex often start their own copy of a dev server and leave it running. AppPlanter can tell them which server belongs to a project, its URL, and its recent output, so they use the one you already run." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code や Codex などのコーディングエージェントは、dev サーバーを自分で起動し、そのまま残しがちです。AppPlanter は、どのサーバーがそのプロジェクトのものか、その URL と最近の出力を伝えられるので、エージェントはすでに動いているサーバーを使えます。"
+          }
+        }
+      }
+    },
+    "Connect an Agent" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントをつなぐ"
+          }
+        }
+      }
+    },
+    "Connecting an agent" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントをつなぐ"
+          }
+        }
+      }
+    },
+    "Copy Command" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドをコピー"
+          }
+        }
+      }
+    },
+    "Copy JSON" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON をコピー"
+          }
+        }
+      }
+    },
+    "Copy Note for CLAUDE.md / AGENTS.md" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLAUDE.md / AGENTS.md 用の案内文をコピー"
+          }
+        }
+      }
+    },
+    "Could not open the agent connection: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェント用の接続を開けませんでした: %@"
+          }
+        }
+      }
+    },
+    "In this version agents can only read: your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. They cannot start, stop, register, or change anything." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンでエージェントにできるのは、読み取りだけです。登録したアプリとその状態、URL、ローカルドメイン、待ち受け中のポート、そして許可した場合はログです。起動・停止・登録・変更はできません。"
+          }
+        }
+      }
+    },
+    "Kept only while AppPlanter is running." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が動いている間だけ保持します。"
+          }
+        }
+      }
+    },
+    "Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it. Only `appplanter-agent` inside this app can connect, through a socket that only your account can open; nothing listens on the network." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログにはトークンなどの秘密情報が含まれることがあり、エージェントが読んだものは、そのエージェントを提供する会社に送られます。つなげるのはこのアプリに入っている `appplanter-agent` だけで、あなたのアカウントだけが開けるソケットを使います。ネットワークでは待ち受けません。"
+          }
+        }
+      }
+    },
+    "No requests yet." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ要求はありません。"
+          }
+        }
+      }
+    },
+    "Only appplanter-agent inside this app can connect, through a socket in ~/.appplanter that only your account can open. Nothing listens on the network." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "つなげるのは、このアプリに入っている appplanter-agent だけです。接続には、~/.appplanter にある、あなたのアカウントだけが開けるソケットを使います。ネットワークでは待ち受けません。"
+          }
+        }
+      }
+    },
+    "Open **Settings > AI Agents** and turn on **Allow AI agents to connect**. Turn on **Allow reading logs** too if agents should see your apps' output. Both are off until you turn them on." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**設定 > AI エージェント** を開き、**AI エージェントの接続を許可** を ON にします。アプリの出力もエージェントに見せる場合は、**ログの読み取りを許可** も ON にします。どちらも、ON にするまでは OFF です。"
+          }
+        }
+      }
+    },
+    "Other agents (MCP settings JSON)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのエージェント（MCP 設定の JSON）"
+          }
+        }
+      }
+    },
+    "Recent Requests" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の要求"
+          }
+        }
+      }
+    },
+    "Register the `appplanter-agent` tool inside AppPlanter.app as an MCP server. The tab shows the command for Claude Code and a JSON snippet for other agents; copy it and run it yourself. `npx skills add elephantnode/AppPlanter` installs a skill that tells agents when to ask AppPlanter." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter.app に入っている `appplanter-agent` を、MCP サーバーとして登録します。設定のタブに、Claude Code 用のコマンドと、ほかのエージェント用の JSON があります。コピーして、ご自身で実行してください。`npx skills add elephantnode/AppPlanter` で、いつ AppPlanter に聞けばよいかをエージェントに伝える skill を入れられます。"
+          }
+        }
+      }
+    },
+    "Register the tool as an MCP server in your agent. AppPlanter does not change other apps' settings: copy the command and run it yourself." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントに、このツールを MCP サーバーとして登録してください。AppPlanter はほかのアプリの設定を書き換えません。コマンドをコピーして、ご自身で実行してください。"
+          }
+        }
+      }
+    },
+    "Teach Agents to Use AppPlanter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter の使い方をエージェントに伝える"
+          }
+        }
+      }
+    },
+    "The AppPlanter skill tells agents to look up a project in AppPlanter instead of starting another dev server. Install it from Terminal:" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter の skill を入れると、エージェントは dev サーバーをもう 1 つ起動する代わりに、AppPlanter でプロジェクトを調べるようになります。ターミナルで次を実行して入れます:"
+          }
+        }
+      }
+    },
+    "The note is for agents that read neither skills nor MCP instructions. Paste it into the project's instructions file." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この案内文は、skill も MCP の説明も読まないエージェント向けです。プロジェクトの指示ファイルに貼り付けてください。"
+          }
+        }
+      }
+    },
+    "Turning it on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ON にする"
+          }
+        }
+      }
+    },
+    "Waiting for agents" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの接続を待っています"
+          }
+        }
+      }
+    },
+    "What agents can do" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントにできること"
+          }
+        }
+      }
+    },
     "— Select App —" : {
       "localizations" : {
         "ja" : {

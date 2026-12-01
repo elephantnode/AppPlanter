@@ -48,6 +48,10 @@ struct DesignSettingsPreview: View {
                 CLISettingsForm(state: cliState, isChecking: checkingCLI, destinationDirectory: directory,
                                 searchPaths: cliOnPath ? [(cliState.installedURL?.deletingLastPathComponent() ?? directory).path] : [],
                                 onInstall: { _ in }, onChooseFolder: {}, onRemove: { _ in }, onReveal: { _ in }, onCopy: { _ in })
+            case .agents:
+                AgentSettingsForm(accessEnabled: .constant(true), logAccessEnabled: .constant(false), isListening: true,
+                                  listenFailure: nil, toolPath: "/Applications/AppPlanter.app/Contents/MacOS/appplanter-agent",
+                                  activity: [], onCopy: { _ in })
             case .backup:
                 BackupSettingsForm(importMode: $importMode, onExport: {}, onImport: {})
             }
