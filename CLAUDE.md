@@ -10,7 +10,7 @@ Pure Xcode project, SwiftUI + AppKit, **zero third-party dependencies**.
 
 - Bundle ID: `com.elephantnode.AppPlanter` (tests: `com.elephantnode.AppPlanterTests`)
 - macOS deployment target: 26.1 · `SWIFT_VERSION = 5.0` (the target also builds clean under `6.0`, and `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` is set, so new types are main-actor isolated unless marked `nonisolated`)
-- Version is `MARKETING_VERSION` in `project.pbxproj` (currently 1.0.0)
+- Version is `MARKETING_VERSION` in `project.pbxproj` (currently 1.0.1)
 
 ## Build & Test
 
