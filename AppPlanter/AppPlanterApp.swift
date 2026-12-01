@@ -72,7 +72,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quickSwitcherSetup = { controller.connect(apps: apps, groups: groups, editors: editors, settings: settings, runtime: runtime) }
         startQuickSwitcherIfReady()
     }
+    /// 先に起動していた別の AppPlanter。あれば、この起動は何もせずに終了する（`SingleInstancePolicy`）。
+    ///
+    /// ストアの読み込みや移行より前の `AppPlanterApp.init` から最初に読まれる。テストでは調べない —
+    /// テストはアプリを宿にして動くので、開発者の AppPlanter が動いているだけで宿が終了してしまう。
+    static let earlierInstance: NSRunningApplication? = {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+              let bundleIdentifier = Bundle.main.bundleIdentifier else { return nil }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+            .filter { !$0.isTerminated && $0.processIdentifier != ownPID }
+        let chosen = SingleInstancePolicy.instanceToDeferTo(
+            own: .init(pid: ownPID, startDate: SingleInstancePolicy.startDate(of: ownPID)),
+            others: others.map { .init(pid: $0.processIdentifier, startDate: SingleInstancePolicy.startDate(of: $0.processIdentifier)) }
+        )
+        return others.first { $0.processIdentifier == chosen?.pid }
+    }()
+
+    static var isDuplicateLaunch: Bool { earlierInstance != nil }
+
+    /// 先に動いている AppPlanter があることを知らせ、そちらを前面に出してから終了する。
+    private func quitInFavorOf(_ other: NSRunningApplication) {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "AppPlanter is already running")
+        alert.informativeText = String(
+            format: String(localized: "Another copy of AppPlanter is already running:\n\n%1$@ (version %2$@)\n\nThis copy will quit, so that the two do not overwrite each other's settings and /etc/hosts. To use this copy instead, quit the other one first, then open this one again."),
+            other.bundleURL?.path ?? other.localizedName ?? "AppPlanter",
+            Self.versionDescription(of: other.bundleURL)
+        )
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: String(localized: "OK"))
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+        other.activate()
+        NSApp.terminate(nil)
+    }
+
+    private static func versionDescription(of bundleURL: URL?) -> String {
+        let info = bundleURL.flatMap { Bundle(url: $0)?.infoDictionary } ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        guard let build = info["CFBundleVersion"] as? String else { return version }
+        return "\(version) (\(build))"
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 2 つ目の AppPlanter は、起動時の作業も Quick Switcher も始めずに終了する。
+        if let other = Self.earlierInstance {
+            quitInFavorOf(other)
+            return
+        }
         didLaunch = true
         // 前のバージョンが他のユーザーも辿れる権限で作った ~/.appplanter を閉じる。テストでは本物に触れない。
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
@@ -88,6 +136,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        // 2 つ目の AppPlanter に届いた URL は、先に動いている方へ渡す。確認シートと利用規約の
+        // 判定は、受け取った側（`URLCommandRouter`）がいつもどおり行う。
+        if let other = Self.earlierInstance {
+            if let bundleURL = other.bundleURL {
+                NSWorkspace.shared.open(urls, withApplicationAt: bundleURL, configuration: NSWorkspace.OpenConfiguration())
+            }
+            return
+        }
         MainActor.assumeIsolated {
             URLCommandRouter.shared.handle(urls)
         }
@@ -123,6 +179,9 @@ struct AppPlanterApp: App {
         // 上の AppRegistryStore() などはこの時点では評価されない（SwiftUI が
         // state を設置するときに初めて走る）。したがってここは、どのストアの
         // load() よりも確実に先で、2 つのストアの初期化順も関係なくなる。
+        //
+        // 先に動いている AppPlanter があれば、この起動はすぐ終了するので、設定には触れない。
+        guard !AppDelegate.isDuplicateLaunch else { return }
         AppListMigration.migrateStoredDataIfNeeded(defaults: .standard)
     }
 

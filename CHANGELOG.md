@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- Only one copy of AppPlanter runs at a time. Two copies running together — another
+  build, or an older version left running — wrote back each other's stale settings:
+  apps added in one could disappear, and the Hosts tab refused every change until
+  **Turn All Off**. A second copy now shows which copy is already running and quits,
+  and an `appplanter://` request sent to it goes to the running one.
+
 ## [1.0.0] - 2026-12-01
 
 First public release. AppPlanter is free, open-source software under the MIT License.

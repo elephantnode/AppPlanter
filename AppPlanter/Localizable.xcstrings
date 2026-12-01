@@ -931,6 +931,17 @@
         }
       }
     },
+    "Another copy of AppPlanter is already running:\n\n%1$@ (version %2$@)\n\nThis copy will quit, so that the two do not overwrite each other's settings and /etc/hosts. To use this copy instead, quit the other one first, then open this one again." : {
+      "comment" : "Notice shown when AppPlanter is opened while another copy is already running. %1$@ is the path of the running copy, %2$@ its version.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の AppPlanter がすでに起動しています:\n\n%1$@（バージョン %2$@）\n\n2 つが互いの設定と /etc/hosts を上書きしないよう、こちらは終了します。こちらを使うときは、先に起動している方を終了してから、もう一度開いてください。"
+          }
+        }
+      }
+    },
     "Another program is using this port on the IPv6 loopback address. Quit it and retry, or choose another HTTPS port in Settings > General." : {
       "localizations" : {
         "ja" : {
@@ -1192,6 +1203,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開発環境を整える手間を減らし、ものづくりに集中できるように。そんな思いで、AppPlanter を無料のオープンソースアプリとして開発しています。"
+          }
+        }
+      }
+    },
+    "AppPlanter is already running" : {
+      "comment" : "Title of the notice shown when AppPlanter is opened while another copy is already running.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter はすでに起動しています"
           }
         }
       }
