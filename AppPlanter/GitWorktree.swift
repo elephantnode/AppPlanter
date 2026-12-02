@@ -71,7 +71,7 @@ nonisolated enum GitWorktree {
 
 extension AgentPortConflict {
     /// `base` の次から、待ち受けに使われていないポート。見つからなければ nil。
-    static func freePort(after base: Int?, ports: [PortInfo], limit: Int = 100) -> Int? {
+    nonisolated static func freePort(after base: Int?, ports: [PortInfo], limit: Int = 100) -> Int? {
         guard let base, base > 0 else { return nil }
         let used = Set(ports.map(\.port))
         return (base + 1...min(base + limit, 65_535)).first { !used.contains($0) }

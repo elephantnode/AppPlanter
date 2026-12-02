@@ -91,7 +91,9 @@ final class AgentService: ObservableObject {
             server = try AgentControlServer(
                 socketURL: AgentConstants.socketURL,
                 onDisconnect: { [weak self] connection in
-                    Task { @MainActor in self?.connectionClosed(connection) }
+                    // 弱い参照の変数をそのまま別のタスクへ渡さず、いったん定数にしてから渡す。
+                    guard let service = self else { return }
+                    Task { @MainActor in service.connectionClosed(connection) }
                 }
             ) { [weak self] request, connection in
                 await self?.respond(to: request, connection: connection)

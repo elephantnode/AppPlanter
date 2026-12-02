@@ -51,7 +51,7 @@ enum AgentRegistrationDraft {
 
     /// 引数から `appplanter://add?…` を組み立てて `URLCommandParser` に通す。コマンドが無ければ推測する。
     static func make(dir: String, name: String?, command: String?, url: String?, group: String?,
-                     requester: String, suggestCommand: (URL) -> String? = ProjectCommandDetector.suggestedCommand(at:)) throws(AgentError) -> DevAppDraft {
+                     requester: String, suggestCommand: @MainActor (URL) -> String? = ProjectCommandDetector.suggestedCommand(at:)) throws(AgentError) -> DevAppDraft {
         var components = URLComponents()
         components.scheme = URLCommandParser.scheme
         components.host = "add"

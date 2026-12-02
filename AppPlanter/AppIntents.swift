@@ -164,7 +164,9 @@ nonisolated struct DevAppQuery: EntityStringQuery {
     }
 }
 
-nonisolated struct StartAppIntent: AppIntent {
+/// インテントは main actor の型にする。`@Parameter` の値は書き換えられる値なので、`nonisolated` の型には置けず、
+/// 処理もどのみち main actor の `AppIntentBridge` を呼ぶため。
+struct StartAppIntent: AppIntent {
     static let title: LocalizedStringResource = "Start App"
     static let description = IntentDescription("Start a registered app in AppPlanter with its own command.")
 
@@ -177,7 +179,7 @@ nonisolated struct StartAppIntent: AppIntent {
     }
 }
 
-nonisolated struct StopAppIntent: AppIntent {
+struct StopAppIntent: AppIntent {
     static let title: LocalizedStringResource = "Stop App"
     static let description = IntentDescription("Stop a registered app that AppPlanter started.")
 
@@ -190,7 +192,7 @@ nonisolated struct StopAppIntent: AppIntent {
     }
 }
 
-nonisolated struct OpenAppInBrowserIntent: AppIntent {
+struct OpenAppInBrowserIntent: AppIntent {
     static let title: LocalizedStringResource = "Open App in Browser"
     static let description = IntentDescription("Open a registered app's URL in the browser, with its local domain and HTTPS when they are on.")
 
@@ -203,7 +205,7 @@ nonisolated struct OpenAppInBrowserIntent: AppIntent {
     }
 }
 
-nonisolated struct StartAndOpenAppIntent: AppIntent {
+struct StartAndOpenAppIntent: AppIntent {
     static let title: LocalizedStringResource = "Start and Open App"
     static let description = IntentDescription("Start a registered app and open it in the browser as soon as it answers.")
 

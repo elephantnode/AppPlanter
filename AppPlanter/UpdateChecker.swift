@@ -56,9 +56,10 @@ final class UpdateChecker: ObservableObject {
 
     /// 起動時と 1 時間ごとに、確認してよいかを見る。通信するのは前回の成功から 1 日過ぎたときだけ。
     /// `isAllowed` は毎回読む（利用規約の同意、設定の「自動で確認」）。
-    func startAutomaticChecks(isAllowed: @escaping () -> Bool) {
+    func startAutomaticChecks(isAllowed: @escaping @MainActor () -> Bool) {
         timer?.invalidate()
-        let tick: () -> Void = { [weak self] in
+        // タイマーは main の RunLoop で動くので、main actor のクロージャとして渡す（Swift 6 で競合と扱われないように）。
+        let tick: @MainActor @Sendable () -> Void = { [weak self] in
             guard let self, isAllowed() else { return }
             Task { await self.checkIfDue(now: Date()) }
         }

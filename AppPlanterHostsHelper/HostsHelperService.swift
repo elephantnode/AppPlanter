@@ -26,6 +26,8 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
     func apply(entriesJSON: Data, expectedDigest: String, reply: @escaping (Int) -> Void) {
         let isAdministrator = callerIsAdministrator
         let uid = callerUID
+        // XPC の返事のブロックは、どのスレッドから呼んでもよい。
+        nonisolated(unsafe) let reply = reply
         Self.queue.async {
             do throws(HostsUpdateError) {
                 try Self.applySerially(
@@ -97,7 +99,7 @@ final class HostsHelperService: NSObject, HostsHelperProtocol, @unchecked Sendab
         var template = Array("\(directory)/.hosts.appplanter.XXXXXX".utf8CString)
         let descriptor = template.withUnsafeMutableBufferPointer { mkstemp($0.baseAddress!) }
         guard descriptor >= 0 else { throw .writeFailed }
-        let temporaryPath = String(cString: template)
+        let temporaryPath = template.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
 
         var succeeded = false
         defer {
