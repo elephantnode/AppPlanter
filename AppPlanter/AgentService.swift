@@ -37,7 +37,11 @@ final class AgentService: ObservableObject {
         let settings: SettingsStore
         let editors: EditorRegistryStore
         let hostsHelper: HostsHelperManager
+        let ports: PortManager
     }
+
+    /// エージェントからの依頼。メモリにだけ持つ。
+    private var requestBook = AgentRequestBook()
 
     private var sources: Sources?
     /// 操作を断ったクライアント名。AppPlanter を終了するまで、確認を出し直さない。ディスクには書かない。
@@ -50,10 +54,10 @@ final class AgentService: ObservableObject {
     /// ストアをつなぎ、スイッチと利用規約の同意に合わせてソケットを開け閉めし始める。
     func connect(apps: AppRegistryStore, groups: GroupRegistryStore, processes: ProcessManager,
                  hosts: HostsStore, https: HTTPSStore, settings: SettingsStore,
-                 editors: EditorRegistryStore, hostsHelper: HostsHelperManager) {
+                 editors: EditorRegistryStore, hostsHelper: HostsHelperManager, ports: PortManager) {
         guard sources == nil else { return }
         sources = Sources(apps: apps, groups: groups, processes: processes, hosts: hosts, https: https,
-                          settings: settings, editors: editors, hostsHelper: hostsHelper)
+                          settings: settings, editors: editors, hostsHelper: hostsHelper, ports: ports)
         settings.$agentAccessEnabled
             .combineLatest(settings.$hasAcceptedTerms)
             .map { $0 && $1 }
@@ -99,6 +103,11 @@ final class AgentService: ObservableObject {
     private func respond(to request: AgentRequest) async -> AgentResponse {
         if let method = AgentMethod(rawValue: request.method), method.tier == .operate {
             let response = await operate(method, request: request)
+            record(request, failure: response.error?.code)
+            return response
+        }
+        if let method = AgentMethod(rawValue: request.method), method.needsRequestsSwitch {
+            let response = await handleRequest(method, request: request)
             record(request, failure: response.error?.code)
             return response
         }
@@ -173,6 +182,151 @@ final class AgentService: ObservableObject {
         } catch {
             return .failure(id: request.id, AgentError(.internal, error.localizedDescription))
         }
+    }
+
+    // MARK: - 依頼（段階 C）
+
+    /// 依頼を受け、すぐに pending を返す。利用者への確認は、答えを返した後に出す。
+    private func handleRequest(_ method: AgentMethod, request: AgentRequest) async -> AgentResponse {
+        guard let sources else { return .failure(id: request.id, AgentError(.internal, "AppPlanter is not ready.")) }
+        let settings = sources.settings
+        let clientName = Self.clientName(request.client)
+        let params = request.params
+        let target = params["app"]?.stringValue.map { AgentAppMatcher.app(named: $0, in: sources.apps.apps) }
+        var excluded = false
+        if case .found(let app)? = target { excluded = settings.agentExcludedAppIDs.contains(app.id.uuidString) }
+
+        if let denied = AgentPermissionPolicy.check(
+            method: method,
+            accessEnabled: settings.agentAccessEnabled,
+            logAccessEnabled: settings.agentLogAccessEnabled,
+            termsAccepted: settings.hasAcceptedTerms,
+            appExcluded: excluded,
+            requestsEnabled: settings.agentRequestsEnabled,
+            clientIgnored: requestBook.ignoredClients.contains(clientName)
+        ) {
+            return .failure(id: request.id, denied)
+        }
+
+        do {
+            let status: AgentRequestStatus
+            switch method {
+            case .getRequest:
+                guard let id = params["id"]?.stringValue, let found = requestBook.status(of: id) else {
+                    throw AgentError(.badRequest, "No request with this id. Requests are kept only while AppPlanter is running.")
+                }
+                status = found
+            case .requestRegisterApp:
+                status = try openRegistration(params, clientName: clientName)
+            case .requestDomain:
+                status = try openDomainRequest(try Self.resolve(target, reference: params["app"]?.stringValue),
+                                               hostname: params["hostname"]?.stringValue ?? "",
+                                               clientName: clientName, sources: sources)
+            case .requestStopProcess:
+                guard let port = params["port"]?.intValue else { throw AgentError(.badRequest, "Missing argument: port") }
+                status = try await openStopRequest(port: port, clientName: clientName, sources: sources)
+            default:
+                throw AgentError(.unknownMethod, "Unknown method: \(method.rawValue)")
+            }
+            return .success(id: request.id, try JSONValue.encoding(status))
+        } catch let error as AgentError {
+            return .failure(id: request.id, error)
+        } catch {
+            return .failure(id: request.id, AgentError(.internal, error.localizedDescription))
+        }
+    }
+
+    /// 登録の依頼。URL スキームと同じ「Review App Request」のシートに出し、追加を押すのは利用者。
+    private func openRegistration(_ params: [String: JSONValue], clientName: String) throws(AgentError) -> AgentRequestStatus {
+        guard let dir = params["dir"]?.stringValue else { throw AgentError(.badRequest, "Missing argument: dir") }
+        let draft = try AgentRegistrationDraft.make(
+            dir: dir, name: params["name"]?.stringValue, command: params["cmd"]?.stringValue,
+            url: params["url"]?.stringValue, group: params["group"]?.stringValue, requester: clientName
+        )
+        let router = URLCommandRouter.shared
+        guard router.pendingDraft == nil else {
+            throw AgentError(.busy, "The user is reviewing another app request in AppPlanter. Try again in a little while.")
+        }
+        let status = try requestBook.open(kind: .registerApp, note: "Asked the user to review registering \(draft.name) (\(draft.workingDirectory)) in AppPlanter.")
+        let accepted = router.submitAgentDraft(draft) { [weak self] appID in
+            self?.requestBook.finish(status.id, approved: appID != nil, appID: appID?.uuidString,
+                                     note: appID != nil ? "The user registered the app." : "The user did not add the app.")
+        }
+        if !accepted {
+            requestBook.finish(status.id, approved: false, note: "Another app request was being reviewed.")
+            throw AgentError(.busy, "The user is reviewing another app request in AppPlanter. Try again in a little while.")
+        }
+        return status
+    }
+
+    /// ドメインの依頼。開発用の名前だけを受け、書く行を見せて確かめる。
+    private func openDomainRequest(_ app: DevApp, hostname raw: String, clientName: String, sources: Sources) throws(AgentError) -> AgentRequestStatus {
+        guard sources.hostsHelper.status == .enabled else {
+            throw AgentError(.hostsUnavailable, "The hosts helper is not installed or approved, so AppPlanter cannot change /etc/hosts. Ask the user to check the Hosts tab.")
+        }
+        let hostname = try AgentDomainRequest.validate(hostname: raw, app: app, configuration: sources.hosts.configuration)
+        let status = try requestBook.open(kind: .domain, appID: app.id.uuidString,
+                                          note: "Asked the user to give \(app.name) the domain \(hostname).")
+        let hosts = sources.hosts
+        Task { @MainActor [weak self] in
+            await Task.yield()
+            let answer = confirmAgentRequest(
+                title: String(format: String(localized: "“%1$@” asks to give %2$@ the domain %3$@"), clientName, app.name, hostname),
+                message: String(localized: "These lines will be written to /etc/hosts and turned on:") + "\n\n127.0.0.1  \(hostname)\n::1  \(hostname)",
+                confirmTitle: String(localized: "Add Domain")
+            )
+            guard let self else { return }
+            if answer.ignoreClient { self.requestBook.ignore(clientName) }
+            guard answer.confirmed else {
+                self.requestBook.finish(status.id, approved: false, note: "The user declined.")
+                return
+            }
+            let existing = hosts.configuration.appDomain(for: app.id)?.hostnames ?? []
+            let failure = await hosts.attempt {
+                HostsConfigurationEditing.settingAppDomain(app.id, enabled: true,
+                    in: HostsConfigurationEditing.settingHostnames(existing + [hostname], forApp: app.id, in: $0))
+            }
+            if let failure {
+                self.requestBook.finish(status.id, approved: false, note: AgentOperator.error(for: failure).message)
+            } else {
+                self.requestBook.finish(status.id, approved: true, note: "\(hostname) now points to this Mac.")
+            }
+        }
+        return status
+    }
+
+    /// 停止の依頼。そのとき待ち受けているプロセスを見せ、Ports タブと同じ手順で止める。
+    private func openStopRequest(port: Int, clientName: String, sources: Sources) async throws(AgentError) -> AgentRequestStatus {
+        let processes = sources.processes
+        let owners = sources.apps.apps.compactMap { app -> PortOwnerMatcher.RunningApp? in
+            guard let pid = processes.launchedProcessID(for: app) else { return nil }
+            return PortOwnerMatcher.RunningApp(id: app.id, name: app.name, pid: pid,
+                                               detectedPort: PortOwnerMatcher.port(fromURLString: processes.resolvedURL(for: app)))
+        }
+        let ports = await Task.detached { PortManager.fetchListeningPorts() }.value
+        let target = try AgentStopRequest.target(port: port, ports: ports, registeredOwners: owners)
+        let status = try requestBook.open(kind: .stopProcess,
+                                          note: "Asked the user to stop \(target.processName) (pid \(target.pid)) on port \(port).")
+        let portManager = sources.ports
+        Task { @MainActor [weak self] in
+            await Task.yield()
+            var details = String(format: String(localized: "Port %1$lld · %2$@ (pid %3$lld)"), Int64(target.port), target.processName, Int64(target.pid))
+            if let command = target.commandLine, !command.isEmpty { details += "\n\(command)" }
+            let answer = confirmAgentRequest(
+                title: String(format: String(localized: "“%@” asks to stop a process AppPlanter did not start"), clientName),
+                message: details + "\n\n" + String(localized: "AppPlanter asks it to quit, and forces it only if the same process is still listening a few seconds later."),
+                confirmTitle: String(localized: "Stop Process")
+            )
+            guard let self else { return }
+            if answer.ignoreClient { self.requestBook.ignore(clientName) }
+            guard answer.confirmed else {
+                self.requestBook.finish(status.id, approved: false, note: "The user declined.")
+                return
+            }
+            portManager.terminateProcess(target)
+            self.requestBook.finish(status.id, approved: true, note: "Asked \(target.processName) (pid \(target.pid)) to stop.")
+        }
+        return status
     }
 
     private static func clientName(_ client: AgentClientInfo?) -> String {
@@ -320,4 +474,21 @@ private func confirmAgentClient(_ name: String) -> Bool {
     alert.addButton(withTitle: String(localized: "Allow"))
     NSApp.activate(ignoringOtherApps: true)
     return alert.runModal() == .alertSecondButtonReturn
+}
+
+/// 依頼の確認。既定のボタンは取りやめで、Return では実行しない。「無視する」を選ぶと、終了するまで
+/// そのエージェントの依頼を画面を出さずに断る。
+@MainActor
+private func confirmAgentRequest(title: String, message: String, confirmTitle: String) -> (confirmed: Bool, ignoreClient: Bool) {
+    let alert = NSAlert()
+    alert.messageText = title
+    alert.informativeText = message + "\n\n" + String(localized: "The agent's name is reported by the agent itself.")
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: String(localized: "Cancel"))
+    alert.addButton(withTitle: confirmTitle)
+    alert.showsSuppressionButton = true
+    alert.suppressionButton?.title = String(localized: "Ignore requests from this agent until AppPlanter quits")
+    NSApp.activate(ignoringOtherApps: true)
+    let confirmed = alert.runModal() == .alertSecondButtonReturn
+    return (confirmed, alert.suppressionButton?.state == .on)
 }

@@ -247,7 +247,15 @@ struct EditDevAppSheet: View {
     /// 外から届いた要求であることと、見落としやすい点。
     private var externalRequestNotice: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Label("Another app or a web page asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions.", systemImage: "exclamationmark.triangle.fill")
+            Group {
+                if let requester = draft?.requester {
+                    // 名前はエージェントの自己申告。誰からの依頼かの目安として出す。
+                    Label(String(format: String(localized: "The AI agent “%@” asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions."), requester),
+                          systemImage: "exclamationmark.triangle.fill")
+                } else {
+                    Label("Another app or a web page asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions.", systemImage: "exclamationmark.triangle.fill")
+                }
+            }
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.warning)
                 .fixedSize(horizontal: false, vertical: true)

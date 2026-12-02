@@ -111,9 +111,11 @@ struct ContentView: View {
         }
         // appplanter:// で届いた登録要求。URL スキームは Web ページからも叩けるので、
         // 内容を見せて人が承認するこのシートが唯一の防壁になる。
-        .sheet(item: $urlRouter.pendingDraft) { draft in
+        .sheet(item: $urlRouter.pendingDraft, onDismiss: { urlRouter.draftDismissed() }) { draft in
             EditDevAppSheet(originalApp: nil, draft: draft) { newApp in
                 appStore.add(newApp)
+                // AI エージェントからの依頼なら、追加したことを伝える（get_request で見える）。
+                urlRouter.draftAdded(draft, appID: newApp.id)
             }
         }
         .alert(item: $urlRouter.errorAlert) { alert in

@@ -15,6 +15,34 @@ final class URLCommandRouter: ObservableObject {
     @Published var pendingDraft: DevAppDraft?
     @Published var errorAlert: AppLaunchAlertInfo?
 
+    /// AI エージェントから届いた下書きの、結果の受け取り口。シートを閉じたときに呼ぶ。
+    private var agentDraftCompletion: (draftID: UUID, finish: (UUID?) -> Void)?
+
+    /// AI エージェントの登録の依頼を、URL と同じ確認シートに出す。
+    ///
+    /// シートが出ている間は受け付けない（false を返す）。利用者が見ている内容を差し替えないため。
+    /// `onFinish` には、追加したアプリの id か、取りやめたときは nil を渡す。
+    func submitAgentDraft(_ draft: DevAppDraft, onFinish: @escaping (UUID?) -> Void) -> Bool {
+        guard pendingDraft == nil else { return false }
+        agentDraftCompletion = (draft.id, onFinish)
+        pendingDraft = draft
+        return true
+    }
+
+    /// 確認シートで追加されたとき。
+    func draftAdded(_ draft: DevAppDraft, appID: UUID) {
+        guard let completion = agentDraftCompletion, completion.draftID == draft.id else { return }
+        agentDraftCompletion = nil
+        completion.finish(appID)
+    }
+
+    /// 確認シートが閉じたとき。追加されずに閉じたなら、取りやめとして伝える。
+    func draftDismissed() {
+        guard let completion = agentDraftCompletion else { return }
+        agentDraftCompletion = nil
+        completion.finish(nil)
+    }
+
     func handle(_ urls: [URL]) {
         for url in urls {
             handle(url)
@@ -47,5 +75,6 @@ final class URLCommandRouter: ObservableObject {
     /// 利用規約に未同意のときは登録要求を捨てる。規約ゲートを URL から迂回させない。
     func discardPendingDraft() {
         pendingDraft = nil
+        draftDismissed()
     }
 }

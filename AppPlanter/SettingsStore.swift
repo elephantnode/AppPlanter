@@ -88,6 +88,12 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(agentExcludedAppIDs, forKey: Keys.agentExcludedAppIDs) }
     }
 
+    /// エージェントからの依頼（登録、ドメインの追加、プロセスの停止）を受け付けるか。依頼は毎回利用者が
+    /// 確かめる。既定は OFF。バックアップには入れない。
+    @Published var agentRequestsEnabled: Bool {
+        didSet { UserDefaults.standard.set(agentRequestsEnabled, forKey: Keys.agentRequestsEnabled) }
+    }
+
     // MARK: - Init
 
     init() {
@@ -102,6 +108,7 @@ final class SettingsStore: ObservableObject {
         self.agentOperateEnabled = ud.bool(forKey: Keys.agentOperateEnabled)
         self.agentApprovedClients = ud.stringArray(forKey: Keys.agentApprovedClients) ?? []
         self.agentExcludedAppIDs = ud.stringArray(forKey: Keys.agentExcludedAppIDs) ?? []
+        self.agentRequestsEnabled = ud.bool(forKey: Keys.agentRequestsEnabled)
         self.launchAtLoginState = LoginItemState(SMAppService.mainApp.status)
     }
 
@@ -118,5 +125,6 @@ final class SettingsStore: ObservableObject {
         static let agentOperateEnabled = "agentOperateEnabled"
         static let agentApprovedClients = "agentApprovedClients"
         static let agentExcludedAppIDs = "agentExcludedAppIDs"
+        static let agentRequestsEnabled = "agentRequestsEnabled"
     }
 }
