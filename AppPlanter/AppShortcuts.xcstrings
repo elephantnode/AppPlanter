@@ -1,0 +1,56 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Open ${app} in the browser with ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}で${app}をブラウザで開く"
+          }
+        }
+      }
+    },
+    "Start ${app} in ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}で${app}を起動"
+          }
+        }
+      }
+    },
+    "Start an app in ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}でアプリを起動"
+          }
+        }
+      }
+    },
+    "Stop ${app} in ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}で${app}を停止"
+          }
+        }
+      }
+    },
+    "Stop an app in ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}でアプリを停止"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

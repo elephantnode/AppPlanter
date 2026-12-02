@@ -355,6 +355,18 @@ struct AppPlanterApp: App {
         hostsStore.confirmNewEntries = { confirmHostsEntries($0) }
         httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
         // AI エージェントのソケット。設定で ON にしていて、利用規約に同意しているときだけ開く。
+        // ショートカット・Spotlight・Siri からの起動・停止の窓口（メニューバーで押すのと同じ範囲）。
+        AppIntentBridge.shared.connect(AppIntentBridge.Actions(
+            apps: { [appStore] in appStore.apps },
+            termsAccepted: { [settingsStore] in settingsStore.hasAcceptedTerms },
+            isRunning: { [processManager] in processManager.isRunning(app: $0) },
+            start: { [processManager] in processManager.start(app: $0) },
+            stop: { [processManager] in processManager.stop(app: $0) },
+            openInBrowser: { [processManager, hostsStore, httpsStore] app, onError in
+                processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
+                                            httpsPort: httpsStore.activePort(for: app.id), onError: onError)
+            }
+        ))
         agentService.connect(apps: appStore, groups: groupStore, processes: processManager,
                              hosts: hostsStore, https: httpsStore, settings: settingsStore,
                              editors: editorStore, hostsHelper: hostsHelperManager, ports: portManager)

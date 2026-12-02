@@ -13,6 +13,56 @@
         }
       }
     },
+    "%@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
+    "%@ could not start. See its log in AppPlanter." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を起動できませんでした。AppPlanter でログを確かめてください。"
+          }
+        }
+      }
+    },
+    "%@ has no start command." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ には起動コマンドがありません。"
+          }
+        }
+      }
+    },
+    "%@ is already running." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はすでに動いています。"
+          }
+        }
+      }
+    },
+    "%@ is not running." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は動いていません。"
+          }
+        }
+      }
+    },
     "%lld dev servers are running in registered apps' folders but were not started by AppPlanter. They may be copies left by an AI agent or a terminal." : {
       "localizations" : {
         "ja" : {
@@ -269,6 +319,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AppPlanter はまず終了を頼み、数秒後にも同じプロセスが待ち受けているときだけ、強制的に終了します。"
+          }
+        }
+      }
+    },
+    "AppPlanter is still starting. Try again in a moment." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が起動しているところです。少ししてから、もう一度試してください。"
           }
         }
       }
@@ -573,6 +633,46 @@
         }
       }
     },
+    "Open a registered app's URL in the browser, with its local domain and HTTPS when they are on." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したアプリの URL をブラウザで開きます。ローカルドメインと HTTPS が ON なら、それを使います。"
+          }
+        }
+      }
+    },
+    "Open App in Browser" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリをブラウザで開く"
+          }
+        }
+      }
+    },
+    "Open AppPlanter and accept the terms of use first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に AppPlanter を開いて、利用規約に同意してください。"
+          }
+        }
+      }
+    },
+    "Opened %@ in the browser." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ をブラウザで開きました。"
+          }
+        }
+      }
+    },
     "Other agents (MCP settings JSON)" : {
       "localizations" : {
         "ja" : {
@@ -633,6 +733,26 @@
         }
       }
     },
+    "Start a registered app in AppPlanter with its own command." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したアプリを、AppPlanter で登録したコマンドで起動します。"
+          }
+        }
+      }
+    },
+    "Started %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を起動しました。"
+          }
+        }
+      }
+    },
     "Started by the AI agent “%@”." : {
       "localizations" : {
         "ja" : {
@@ -643,12 +763,32 @@
         }
       }
     },
+    "Stop a registered app that AppPlanter started." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が起動した、登録したアプリを止めます。"
+          }
+        }
+      }
+    },
     "Stop apps an agent started when it disconnects" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントの接続が切れたら、そのエージェントが起動したアプリを止める"
+          }
+        }
+      }
+    },
+    "Stopped %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を止めました。"
           }
         }
       }
@@ -729,6 +869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この AI エージェントが、AppPlanter に登録したアプリの起動・停止と、開く操作、既存のローカルドメインと hosts のプロファイルの ON/OFF を求めています。アプリの登録、コマンドの変更、ほかのコマンドの実行はできません。名前はエージェント自身が名乗るものです。あとで 設定 > AI エージェント から取り消せます。"
+          }
+        }
+      }
+    },
+    "This app is no longer registered in AppPlanter." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリは、もう AppPlanter に登録されていません。"
           }
         }
       }
