@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
 ### Added
 - **Git worktrees for agents.** `find_app_for_path` recognizes a git worktree of a
   registered app (by reading its `.git` file, without running git) and returns the
@@ -22,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   started, if they are still the same run. Apps you started or restarted keep running, and
   command-line calls are never affected.
 - The terms of use mention stopping an agent's apps when it disconnects.
+
+### Changed
+- **Support Development** (the heart) now sits below Help in the main window's sidebar.
 
 ## [1.4.0] - 2026-12-02
 
