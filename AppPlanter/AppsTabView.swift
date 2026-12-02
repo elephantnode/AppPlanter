@@ -8,6 +8,8 @@ struct AppsTabView: View {
     @EnvironmentObject var hostsStore: HostsStore
     @EnvironmentObject var httpsStore: HTTPSStore
     @EnvironmentObject var helperManager: HostsHelperManager
+    /// エージェントが起動したアプリの印だけに使う。要求が来るたびに描き直すが、要求はまれなので気にしない。
+    @EnvironmentObject var agentService: AgentService
 
     @Binding var editingApp: DevApp?
     @Binding var isShowingNewAppSheet: Bool
@@ -319,6 +321,14 @@ struct AppsTabView: View {
                 Spacer()
 
                 if isRunning {
+                    if let agent = agentService.startedBy(app) {
+                        Label(agent, systemImage: "sparkles")
+                            .font(.caption)
+                            .lineLimit(1)
+                            .foregroundStyle(Theme.mute)
+                            .help(String(format: String(localized: "Started by the AI agent “%@”."), agent))
+                            .accessibilityLabel(String(format: String(localized: "Started by the AI agent “%@”."), agent))
+                    }
                     StatusPill(title: String(localized: "Running"), color: Theme.success).fixedSize()
                 } else {
                     StatusPill(title: String(localized: "Stopped"), color: Theme.mute).fixedSize()

@@ -201,7 +201,7 @@ func runCLI(_ command: String, arguments: [String]) {
     let connection = AgentConnection()
     let response = connection.send(AgentRequest(
         id: 1, method: method, params: params,
-        client: AgentClientInfo(name: "\(toolName) CLI", version: toolVersion())
+        client: AgentClientInfo(name: "\(toolName) CLI", version: toolVersion(), mode: AgentClientInfo.cliMode)
     ))
     if let error = response.error {
         if error.code == .approvalRequired {

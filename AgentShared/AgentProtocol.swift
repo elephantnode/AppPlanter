@@ -69,6 +69,11 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
 nonisolated struct AgentClientInfo: Codable, Equatable, Sendable {
     var name: String
     var version: String?
+    /// `mcp`（接続が続く）か `cli`（1 回の命令ごとに切れる）。切断時の停止は mcp だけが対象。
+    var mode: String?
+
+    static let mcpMode = "mcp"
+    static let cliMode = "cli"
 }
 
 nonisolated struct AgentRequest: Codable, Equatable, Sendable {
@@ -188,6 +193,8 @@ nonisolated struct AgentApp: Codable, Equatable, Sendable {
     var command: String?
     /// 今の実行を始めた時刻（ISO 8601）。
     var startedAt: String?
+    /// エージェントが起動した実行なら、そのクライアント名。
+    var startedBy: String?
 }
 
 /// 操作の結果。

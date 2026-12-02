@@ -18,6 +18,8 @@ nonisolated struct AgentSnapshot: Sendable {
         var usesHTTPS: Bool
         var logFile: URL?
         var runStart: Date?
+        /// エージェントが起動した実行なら、そのクライアント名。
+        var startedBy: String? = nil
     }
 
     var apps: [App]
@@ -230,7 +232,8 @@ nonisolated enum AgentRequestHandler {
             usesHTTPS: entry.usesHTTPS,
             logFile: entry.logFile?.path ?? "",
             command: includeCommand ? entry.app.shellCommand : nil,
-            startedAt: entry.isRunning ? entry.runStart.map { ISO8601DateFormatter().string(from: $0) } : nil
+            startedAt: entry.isRunning ? entry.runStart.map { ISO8601DateFormatter().string(from: $0) } : nil,
+            startedBy: entry.isRunning ? entry.startedBy : nil
         )
     }
 

@@ -44,6 +44,7 @@ struct DesignApplicationPreview: View {
             .environmentObject(data.https)
             .environmentObject(data.helper)
             .environmentObject(data.quickSwitcher)
+            .environmentObject(data.agent)
             .allowsHitTesting(false)
     }
 }
@@ -53,6 +54,8 @@ private final class DesignApplicationPreviewData: ObservableObject {
     let objectWillChange = ObservableObjectPublisher()
     let apps: AppRegistryStore
     let groups: GroupRegistryStore
+    /// エージェントの窓口。プレビューではつながず、印も出さない。
+    let agent = AgentService()
     let editors: EditorRegistryStore
     let processes = ProcessManager(runtime: .preview)
     let ports = PortManager()

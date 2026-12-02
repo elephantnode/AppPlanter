@@ -78,7 +78,7 @@ final class MCPSessionTests: XCTestCase {
         XCTAssertEqual(reply?["id"], .number(1))
         XCTAssertEqual(reply?["result"]?["protocolVersion"], .string("2025-06-18"))
         XCTAssertEqual(reply?["result"]?["instructions"], .string(MCPToolCatalog.instructions))
-        XCTAssertEqual(session.client, AgentClientInfo(name: "claude-code", version: "2.0"))
+        XCTAssertEqual(session.client, AgentClientInfo(name: "claude-code", version: "2.0", mode: "mcp"))
     }
 
     func testInitializeFallsBackToLatestVersion() {

@@ -15,7 +15,8 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
         case system(Int32)
     }
 
-    typealias Handler = @Sendable (AgentRequest) async -> AgentResponse
+    /// 要求と、それが届いた接続の id。
+    typealias Handler = @Sendable (AgentRequest, UUID) async -> AgentResponse
 
     static let maxConnections = 8
     static let idleTimeout: DispatchTimeInterval = .seconds(300)
@@ -25,6 +26,7 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
     private let source: any DispatchSourceRead
     private let verifyPeer: @Sendable (Int32) -> Bool
     private let handler: Handler
+    private let onDisconnect: @Sendable (UUID) -> Void
     /// `queue` の上でだけ触る。
     private var connections: [ObjectIdentifier: Connection] = [:]
     private var isStopped = false
@@ -34,12 +36,14 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
         socketURL: URL,
         queue: DispatchQueue = DispatchQueue(label: "com.elephantnode.AppPlanter.AgentControlServer"),
         verifyPeer: @escaping @Sendable (Int32) -> Bool = { AgentPeerVerifier.verify($0) },
+        onDisconnect: @escaping @Sendable (UUID) -> Void = { _ in },
         handler: @escaping Handler
     ) throws(ServerError) {
         self.socketURL = socketURL
         self.queue = queue
         self.verifyPeer = verifyPeer
         self.handler = handler
+        self.onDisconnect = onDisconnect
 
         let descriptor = try Self.bind(to: socketURL)
         source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
@@ -119,6 +123,8 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
     /// `queue` の上でだけ触る（答えを書くときも `queue.async` で戻ってから）。
     private final class Connection: @unchecked Sendable {
         let channel: SocketChannel
+        /// 要求と一緒に渡す、この接続の id。切れたときの知らせにも使う。
+        let id = UUID()
         var buffer = AgentLineBuffer()
         var idleTimer: DispatchWorkItem?
 
@@ -168,10 +174,11 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
     private func respond(to line: Data, on connection: Connection) {
         let handler = handler
         let queue = queue
+        let connectionID = connection.id
         Task {
             let response: AgentResponse
             if let request = try? AgentLineCodec.decode(AgentRequest.self, from: line) {
-                response = await handler(request)
+                response = await handler(request, connectionID)
             } else {
                 response = .failure(id: 0, AgentError(.badRequest, "The request is not valid JSON."))
             }
@@ -191,5 +198,6 @@ nonisolated final class AgentControlServer: @unchecked Sendable {
         guard let connection = connections.removeValue(forKey: key) else { return }
         connection.idleTimer?.cancel()
         connection.channel.cancel()
+        onDisconnect(connection.id)
     }
 }

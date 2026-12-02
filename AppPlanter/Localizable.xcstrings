@@ -633,6 +633,26 @@
         }
       }
     },
+    "Started by the AI agent “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI エージェント「%@」が起動しました。"
+          }
+        }
+      }
+    },
+    "Stop apps an agent started when it disconnects" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの接続が切れたら、そのエージェントが起動したアプリを止める"
+          }
+        }
+      }
+    },
     "Stopping a process" : {
       "localizations" : {
         "ja" : {
@@ -739,6 +759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントにできること"
+          }
+        }
+      }
+    },
+    "When an agent's MCP connection ends (for example, you close the session), AppPlanter stops the apps that agent started, if they are still the same run. Apps you started or restarted yourself keep running." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの MCP の接続が終わったとき（セッションを閉じたときなど）、そのエージェントが起動したアプリを、同じ実行が続いていれば AppPlanter が止めます。あなたが起動したり起動し直したりしたアプリは、動いたままです。"
           }
         }
       }

@@ -26,6 +26,8 @@ final class AgentService: ObservableObject {
     @Published private(set) var listenFailure: String?
     /// 最近の要求。メモリにだけ持ち、ディスクには書かない。
     @Published private(set) var activity: [ActivityEntry] = []
+    /// エージェントが起動したアプリ。Apps タブの印と、切断時の停止に使う。
+    @Published private(set) var launches = AgentLaunchLedger()
 
     /// 写し取り元のストア。`connect` で受け取る。
     private struct Sources {
@@ -86,8 +88,13 @@ final class AgentService: ObservableObject {
         guard server == nil else { return }
         do {
             try PrivateFiles.prepareDirectory(AgentConstants.directory)
-            server = try AgentControlServer(socketURL: AgentConstants.socketURL) { [weak self] request in
-                await self?.respond(to: request)
+            server = try AgentControlServer(
+                socketURL: AgentConstants.socketURL,
+                onDisconnect: { [weak self] connection in
+                    Task { @MainActor in self?.connectionClosed(connection) }
+                }
+            ) { [weak self] request, connection in
+                await self?.respond(to: request, connection: connection)
                     ?? .failure(id: request.id, AgentError(.internal, "AppPlanter is quitting."))
             }
             isListening = true
@@ -100,9 +107,9 @@ final class AgentService: ObservableObject {
 
     // MARK: - 要求への答え
 
-    private func respond(to request: AgentRequest) async -> AgentResponse {
+    private func respond(to request: AgentRequest, connection: UUID) async -> AgentResponse {
         if let method = AgentMethod(rawValue: request.method), method.tier == .operate {
-            let response = await operate(method, request: request)
+            let response = await operate(method, request: request, connection: connection)
             record(request, failure: response.error?.code)
             return response
         }
@@ -125,7 +132,7 @@ final class AgentService: ObservableObject {
     // MARK: - 操作（段階 O）
 
     /// 操作の要求。許可を確かめてから、main actor の上で `AgentOperator` に渡す。
-    private func operate(_ method: AgentMethod, request: AgentRequest) async -> AgentResponse {
+    private func operate(_ method: AgentMethod, request: AgentRequest, connection: UUID) async -> AgentResponse {
         guard let sources else { return .failure(id: request.id, AgentError(.internal, "AppPlanter is not ready.")) }
         let settings = sources.settings
         let clientName = Self.clientName(request.client)
@@ -161,9 +168,14 @@ final class AgentService: ObservableObject {
                 let wait = params["wait"]?.boolValue ?? true
                 let timeout = AgentReadiness.timeout(params["timeout"]?.intValue)
                 switch method {
-                case .startApp: result = try await operator_.start(app, wait: wait, timeout: timeout)
+                case .startApp:
+                    let wasRunning = sources.processes.isRunning(app: app)
+                    result = try await operator_.start(app, wait: wait, timeout: timeout)
+                    if !wasRunning { recordLaunch(of: app, by: request.client, connection: connection, sources: sources) }
                 case .stopApp: result = await operator_.stop(app, wait: wait)
-                case .restartApp: result = try await operator_.restart(app, wait: wait, timeout: timeout)
+                case .restartApp:
+                    result = try await operator_.restart(app, wait: wait, timeout: timeout)
+                    recordLaunch(of: app, by: request.client, connection: connection, sources: sources)
                 case .openInEditor: result = try operator_.openInEditor(app, editorName: params["editor"]?.stringValue)
                 case .openInTerminal: result = try operator_.openInTerminal(app)
                 case .openInBrowser: result = try operator_.openInBrowser(app)
@@ -364,6 +376,39 @@ final class AgentService: ObservableObject {
         return status
     }
 
+    // MARK: - 誰が起動したか
+
+    /// エージェントが起動した実行を記録する。起動できなかったときは何もしない。
+    private func recordLaunch(of app: DevApp, by client: AgentClientInfo?, connection: UUID, sources: Sources) {
+        guard let pid = sources.processes.launchedProcessID(for: app) else { return }
+        launches.record(app: app.id, connection: connection, client: Self.clientName(client),
+                        isSession: client?.mode == AgentClientInfo.mcpMode, pid: pid)
+    }
+
+    /// いまも同じ実行が続いていれば、そのアプリを起動したエージェントの名前。
+    func startedBy(_ app: DevApp) -> String? {
+        launches.startedBy(app: app.id, currentPID: sources?.processes.launchedProcessID(for: app))
+    }
+
+    /// エージェントの接続が切れたとき。設定が ON なら、その接続が起動して、いまも同じ実行が続いている
+    /// アプリだけを止める（人が起動し直したもの、人が起動したものは止めない）。
+    private func connectionClosed(_ connection: UUID) {
+        defer { launches.forget(connection: connection) }
+        guard let sources, sources.settings.agentStopOnDisconnect, sources.settings.agentOperateEnabled,
+              sources.settings.agentAccessEnabled else { return }
+        let apps = sources.apps.apps
+        var pids: [UUID: Int] = [:]
+        for app in apps { if let pid = sources.processes.launchedProcessID(for: app) { pids[app.id] = pid } }
+        for id in launches.appsToStop(afterDisconnecting: connection, currentPIDs: pids) {
+            guard let app = apps.first(where: { $0.id == id }) else { continue }
+            let client = launches.launches[id]?.client ?? AgentConstants.toolExecutableName
+            sources.processes.stop(app: app)
+            let entry = ActivityEntry(date: Date(), client: client, method: "stop_on_disconnect: \(app.name)", failure: nil)
+            activity.insert(entry, at: 0)
+            if activity.count > Self.activityLimit { activity.removeLast(activity.count - Self.activityLimit) }
+        }
+    }
+
     private static func clientName(_ client: AgentClientInfo?) -> String {
         let name = client?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return name.isEmpty ? AgentConstants.toolExecutableName : String(name.prefix(80))
@@ -482,7 +527,8 @@ final class AgentService: ObservableObject {
                 domains: enabled ? (binding?.hostnames ?? []) : [],
                 usesHTTPS: enabled && binding?.usesHTTPS == true,
                 logFile: processes.expectedLogFileURL(for: app),
-                runStart: processes.runStartDate(for: app)
+                runStart: processes.runStartDate(for: app),
+                startedBy: launches.startedBy(app: app.id, currentPID: processes.launchedProcessID(for: app))
             )
         }
         return AgentSnapshot(

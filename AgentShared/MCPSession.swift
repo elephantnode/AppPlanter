@@ -219,7 +219,7 @@ nonisolated struct MCPSession {
         switch method {
         case "initialize":
             if case .object(let info)? = params["clientInfo"], let name = info["name"]?.stringValue {
-                client = AgentClientInfo(name: name, version: info["version"]?.stringValue)
+                client = AgentClientInfo(name: name, version: info["version"]?.stringValue, mode: AgentClientInfo.mcpMode)
             }
             let requested = params["protocolVersion"]?.stringValue
             let version = requested.flatMap { MCPToolCatalog.supportedProtocolVersions.contains($0) ? $0 : nil }
@@ -259,7 +259,8 @@ nonisolated struct MCPSession {
         } catch {
             return Self.toolResult(text: error.message, isError: true)
         }
-        let request = AgentRequest(id: nextRequestID, method: tool.method, params: requestParams, client: client)
+        let request = AgentRequest(id: nextRequestID, method: tool.method, params: requestParams,
+                                   client: client ?? AgentClientInfo(name: "MCP client", mode: AgentClientInfo.mcpMode))
         nextRequestID += 1
         let response = call(request)
         if let error = response.error {

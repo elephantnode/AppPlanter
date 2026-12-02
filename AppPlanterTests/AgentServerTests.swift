@@ -138,7 +138,7 @@ final class AgentControlServerTests: XCTestCase {
     }
 
     private func makeServer(accept: Bool) throws -> AgentControlServer {
-        try AgentControlServer(socketURL: socketURL, verifyPeer: { _ in accept }) { request in
+        try AgentControlServer(socketURL: socketURL, verifyPeer: { _ in accept }) { request, _ in
             .success(id: request.id, .string("echo \(request.method)"))
         }
     }
@@ -181,10 +181,36 @@ final class AgentControlServerTests: XCTestCase {
 
         let other = directory.appendingPathComponent("file.sock")
         try Data("not a socket".utf8).write(to: other)
-        XCTAssertThrowsError(try AgentControlServer(socketURL: other) { .success(id: $0.id, .null) }) { error in
+        XCTAssertThrowsError(try AgentControlServer(socketURL: other) { request, _ in .success(id: request.id, .null) }) { error in
             XCTAssertEqual(error as? AgentControlServer.ServerError, .pathOccupied)
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
+    }
+
+    func testDisconnectIsReportedWithTheSameConnectionID() throws {
+        let seen = Box()
+        let closed = expectation(description: "disconnected")
+        let server = try AgentControlServer(socketURL: socketURL, verifyPeer: { _ in true },
+                                            onDisconnect: { id in seen.set(closedID: id); closed.fulfill() }) { request, id in
+            seen.set(requestID: id)
+            return .success(id: request.id, .null)
+        }
+        defer { server.stop() }
+        do {
+            let client = try AgentSocketClient(socketURL: socketURL, timeout: 5)
+            _ = try client.send(AgentRequest(id: 1, method: .hello))
+        }
+        wait(for: [closed], timeout: 5)
+        XCTAssertNotNil(seen.requestID)
+        XCTAssertEqual(seen.requestID, seen.closedID)
+    }
+
+    private final class Box: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var requestID: UUID?
+        private(set) var closedID: UUID?
+        func set(requestID: UUID) { lock.withLock { self.requestID = requestID } }
+        func set(closedID: UUID) { lock.withLock { self.closedID = closedID } }
     }
 
     func testInvalidLineGetsBadRequest() throws {

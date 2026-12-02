@@ -94,6 +94,12 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(agentRequestsEnabled, forKey: Keys.agentRequestsEnabled) }
     }
 
+    /// エージェントの MCP の接続が切れたら、そのエージェントが起動したアプリを止めるか。既定は OFF。
+    /// バックアップには入れない。
+    @Published var agentStopOnDisconnect: Bool {
+        didSet { UserDefaults.standard.set(agentStopOnDisconnect, forKey: Keys.agentStopOnDisconnect) }
+    }
+
     // MARK: - Init
 
     init() {
@@ -109,6 +115,7 @@ final class SettingsStore: ObservableObject {
         self.agentApprovedClients = ud.stringArray(forKey: Keys.agentApprovedClients) ?? []
         self.agentExcludedAppIDs = ud.stringArray(forKey: Keys.agentExcludedAppIDs) ?? []
         self.agentRequestsEnabled = ud.bool(forKey: Keys.agentRequestsEnabled)
+        self.agentStopOnDisconnect = ud.bool(forKey: Keys.agentStopOnDisconnect)
         self.launchAtLoginState = LoginItemState(SMAppService.mainApp.status)
     }
 
@@ -126,5 +133,6 @@ final class SettingsStore: ObservableObject {
         static let agentApprovedClients = "agentApprovedClients"
         static let agentExcludedAppIDs = "agentExcludedAppIDs"
         static let agentRequestsEnabled = "agentRequestsEnabled"
+        static let agentStopOnDisconnect = "agentStopOnDisconnect"
     }
 }

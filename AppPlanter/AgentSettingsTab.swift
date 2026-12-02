@@ -16,6 +16,7 @@ struct AgentSettingsTab: View {
             logAccessEnabled: $settingsStore.agentLogAccessEnabled,
             operateEnabled: $settingsStore.agentOperateEnabled,
             requestsEnabled: $settingsStore.agentRequestsEnabled,
+            stopOnDisconnect: $settingsStore.agentStopOnDisconnect,
             approvedClients: settingsStore.agentApprovedClients,
             onRemoveClient: { name in settingsStore.agentApprovedClients.removeAll { $0 == name } },
             excludedApps: appStore.apps.filter { settingsStore.agentExcludedAppIDs.contains($0.id.uuidString) },
@@ -40,6 +41,7 @@ struct AgentSettingsForm: View {
     @Binding var logAccessEnabled: Bool
     @Binding var operateEnabled: Bool
     @Binding var requestsEnabled: Bool
+    @Binding var stopOnDisconnect: Bool
     let approvedClients: [String]
     let onRemoveClient: (String) -> Void
     /// エージェントに操作させないアプリ。
@@ -111,6 +113,15 @@ struct AgentSettingsForm: View {
                 }
                 .disabled(!accessEnabled)
                 .accessibilityLabel("Allow agents to start and stop apps")
+
+                Toggle(isOn: $stopOnDisconnect) {
+                    SettingsToggleLabel(
+                        title: "Stop apps an agent started when it disconnects",
+                        detail: "When an agent's MCP connection ends (for example, you close the session), AppPlanter stops the apps that agent started, if they are still the same run. Apps you started or restarted yourself keep running."
+                    )
+                }
+                .disabled(!accessEnabled || !operateEnabled)
+                .accessibilityLabel("Stop apps an agent started when it disconnects")
 
                 Toggle(isOn: $requestsEnabled) {
                     SettingsToggleLabel(
