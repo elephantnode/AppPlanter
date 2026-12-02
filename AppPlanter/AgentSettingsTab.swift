@@ -8,11 +8,19 @@ import AppKit
 struct AgentSettingsTab: View {
     @EnvironmentObject private var settingsStore: SettingsStore
     @EnvironmentObject private var agentService: AgentService
+    @EnvironmentObject private var appStore: AppRegistryStore
 
     var body: some View {
         AgentSettingsForm(
             accessEnabled: $settingsStore.agentAccessEnabled,
             logAccessEnabled: $settingsStore.agentLogAccessEnabled,
+            operateEnabled: $settingsStore.agentOperateEnabled,
+            approvedClients: settingsStore.agentApprovedClients,
+            onRemoveClient: { name in settingsStore.agentApprovedClients.removeAll { $0 == name } },
+            excludedApps: appStore.apps.filter { settingsStore.agentExcludedAppIDs.contains($0.id.uuidString) },
+            includedApps: appStore.apps.filter { !settingsStore.agentExcludedAppIDs.contains($0.id.uuidString) },
+            onExclude: { app in settingsStore.agentExcludedAppIDs.append(app.id.uuidString) },
+            onInclude: { app in settingsStore.agentExcludedAppIDs.removeAll { $0 == app.id.uuidString } },
             isListening: agentService.isListening,
             listenFailure: agentService.listenFailure,
             toolPath: AgentSettingsForm.toolPath(in: Bundle.main.bundleURL),
@@ -29,6 +37,15 @@ struct AgentSettingsTab: View {
 struct AgentSettingsForm: View {
     @Binding var accessEnabled: Bool
     @Binding var logAccessEnabled: Bool
+    @Binding var operateEnabled: Bool
+    let approvedClients: [String]
+    let onRemoveClient: (String) -> Void
+    /// エージェントに操作させないアプリ。
+    let excludedApps: [DevApp]
+    /// 除外に足せるアプリ。
+    let includedApps: [DevApp]
+    let onExclude: (DevApp) -> Void
+    let onInclude: (DevApp) -> Void
     let isListening: Bool
     let listenFailure: String?
     let toolPath: String
@@ -69,7 +86,7 @@ struct AgentSettingsForm: View {
                 Toggle(isOn: $accessEnabled) {
                     SettingsToggleLabel(
                         title: "Allow AI agents to connect",
-                        detail: "Coding agents such as Claude Code or Codex can read your registered apps, their status and URLs, the listening ports, and your local domains through the appplanter-agent tool. In this version they cannot start, stop, or change anything."
+                        detail: "Coding agents such as Claude Code or Codex can read your registered apps, their status and URLs, the listening ports, and your local domains through the appplanter-agent tool. Starting and stopping apps needs the switch below."
                     )
                 }
                 .accessibilityLabel("Allow AI agents to connect")
@@ -83,11 +100,68 @@ struct AgentSettingsForm: View {
                 }
                 .disabled(!accessEnabled)
                 .accessibilityLabel("Allow reading logs")
+
+                Toggle(isOn: $operateEnabled) {
+                    SettingsToggleLabel(
+                        title: "Allow agents to start and stop apps",
+                        detail: "Agents can start, stop, and restart your registered apps, open them in an editor, terminal, or browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you the first time each agent tries. Agents cannot register apps, change commands, or run any other command."
+                    )
+                }
+                .disabled(!accessEnabled)
+                .accessibilityLabel("Allow agents to start and stop apps")
             } footer: {
                 Text("Only appplanter-agent inside this app can connect, through a socket in ~/.appplanter that only your account can open. Nothing listens on the network.")
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.mute)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if accessEnabled && operateEnabled {
+                Section {
+                    if approvedClients.isEmpty {
+                        Text("No agents yet. AppPlanter asks you the first time an agent tries to start or stop an app.")
+                            .foregroundStyle(Theme.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ForEach(approvedClients, id: \.self) { name in
+                            HStack {
+                                Text(verbatim: name)
+                                Spacer()
+                                Button("Remove") { onRemoveClient(name) }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Allowed Agents")
+                } footer: {
+                    Text("Each name is reported by the agent itself, so this is a safeguard against surprises rather than a lock.")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.mute)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Section {
+                    ForEach(excludedApps) { app in
+                        HStack {
+                            Text(verbatim: app.name)
+                            Spacer()
+                            Button("Remove") { onInclude(app) }
+                        }
+                    }
+                    Menu("Add App…") {
+                        ForEach(includedApps) { app in
+                            Button { onExclude(app) } label: { Text(verbatim: app.name) }
+                        }
+                    }
+                    .fixedSize()
+                    .disabled(includedApps.isEmpty)
+                } header: {
+                    Text("Apps Agents Cannot Operate")
+                } footer: {
+                    Text("Agents can still read these apps, but cannot start, stop, or open them.")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.mute)
+                }
             }
 
             Section("Connect an Agent") {

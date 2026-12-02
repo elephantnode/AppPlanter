@@ -315,7 +315,7 @@ private struct AIAgentsHelp: View {
             HelpParagraph("Register the `appplanter-agent` tool inside AppPlanter.app as an MCP server. The tab shows the command for Claude Code and a JSON snippet for other agents; copy it and run it yourself. `npx skills add elephantnode/AppPlanter` installs a skill that tells agents when to ask AppPlanter.")
 
             HelpHeading("What agents can do")
-            HelpParagraph("In this version agents can only read: your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. They cannot start, stop, register, or change anything.")
+            HelpParagraph("Agents can read your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. If you also turn on **Allow agents to start and stop apps**, they can start, stop, and restart registered apps, open them in an editor, terminal, or browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you the first time each agent tries. Agents can never register apps, change commands, or run any other command.")
 
             HelpNote("Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it. Only `appplanter-agent` inside this app can connect, through a socket that only your account can open; nothing listens on the network.")
         }
