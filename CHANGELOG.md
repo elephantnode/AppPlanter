@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.2.0] - 2026-12-02
 
 ### Added
 - **AI agents can operate your apps.** With the new **Allow agents to start and stop apps**
