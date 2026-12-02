@@ -355,42 +355,6 @@ struct AppPlanterApp: App {
         hostsStore.confirmNewEntries = { confirmHostsEntries($0) }
         httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
         // AI エージェントのソケット。設定で ON にしていて、利用規約に同意しているときだけ開く。
-        // ショートカット・Spotlight・Siri からの起動・停止の窓口（メニューバーで押すのと同じ範囲）。
-        AppIntentBridge.shared.connect(AppIntentBridge.Actions(
-            apps: { [appStore] in appStore.apps },
-            termsAccepted: { [settingsStore] in settingsStore.hasAcceptedTerms },
-            isRunning: { [processManager] in processManager.isRunning(app: $0) },
-            start: { [processManager] in processManager.start(app: $0) },
-            stop: { [processManager] in processManager.stop(app: $0) },
-            openWhenReady: { [processManager, hostsStore, httpsStore, browserLauncher] app, onError in
-                let open: @MainActor @Sendable () -> Void = {
-                    processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
-                                                httpsPort: httpsStore.activePort(for: app.id)) { message in
-                        NSApp.activate(ignoringOtherApps: true)
-                        showNSAlert(title: String(localized: "Could not open URL"), message: message)
-                    }
-                }
-                guard processManager.resolvedURL(for: app) != nil || processManager.isRunning(app: app) else {
-                    return onError(String(localized: "No URL configured."))
-                }
-                browserLauncher.openWhenReady(
-                    appID: app.id,
-                    snapshot: {
-                        .init(processID: processManager.launchedProcessID(for: app),
-                              detectedURL: processManager.detectedURLByAppID[app.id], configuredURL: app.localURL)
-                    },
-                    open: open,
-                    onTimeout: {
-                        Task {
-                            await AppNotificationService.sendIfAuthorized(
-                                title: String(format: String(localized: "%@ was not opened in the browser"), app.name),
-                                body: String(localized: "The app is running, but its URL did not respond. Check its logs, or set its Local URL.")
-                            )
-                        }
-                    }
-                )
-            }
-        ))
         agentService.connect(apps: appStore, groups: groupStore, processes: processManager,
                              hosts: hostsStore, https: httpsStore, settings: settingsStore,
                              editors: editorStore, hostsHelper: hostsHelperManager, ports: portManager)

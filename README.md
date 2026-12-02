@@ -37,7 +37,6 @@ Open any project folder in the IDE or editor you like with one click. Register a
 - **Quick Switcher** — press **Option-Tab**, pick a project, and open it in your editor, start it, or open it in the browser.
 - **Local domains and HTTPS** — give an app `myapp.test` and open `https://myapp.test` with no browser warning.
 - **Ports** — see what is listening on which port, and stop it.
-- **Shortcuts** — start, stop, or open a registered app from the Shortcuts app, Spotlight, or Siri.
 - **`plant` command** — `plant add --cmd "npm run dev"` registers the folder you are in.
 - **AI agents** — Claude Code, Codex, and other agents can ask AppPlanter for a project's server, URL, ports, and logs instead of starting another copy, and — if you allow it — start and stop your registered apps or ask you to register new ones (off until you turn it on). See [AI Agents](docs/AI_AGENTS.md).
 - **Nothing leaves your Mac** — no account and no analytics. The only network request is the update check against GitHub Releases.

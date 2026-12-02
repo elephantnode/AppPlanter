@@ -13,66 +13,6 @@
         }
       }
     },
-    "%@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@"
-          }
-        }
-      }
-    },
-    "%@ could not start. See its log in AppPlanter." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を起動できませんでした。AppPlanter でログを確かめてください。"
-          }
-        }
-      }
-    },
-    "%@ has no start command." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ には起動コマンドがありません。"
-          }
-        }
-      }
-    },
-    "%@ is already running." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ はすでに動いています。"
-          }
-        }
-      }
-    },
-    "%@ is not running." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ は動いていません。"
-          }
-        }
-      }
-    },
-    "%@ is not running. Start it first, or use Start and Open App." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ は動いていません。先に起動するか、「起動して開く」を使ってください。"
-          }
-        }
-      }
-    },
     "%lld dev servers are running in registered apps' folders but were not started by AppPlanter. They may be copies left by an AI agent or a terminal." : {
       "localizations" : {
         "ja" : {
@@ -323,32 +263,12 @@
         }
       }
     },
-    "AppPlanter adds four actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Start and Open App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front. Opening waits until the app answers, so a page is never opened before the server is ready." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AppPlanter は、ショートカット.app・Spotlight・Siri に 4 つのアクションを足します。**起動**、**起動して開く**、**停止**、**アプリをブラウザで開く** です。どれも、どの登録アプリを使うかを尋ね、メニューバーの同じ項目と同じことを、AppPlanter を前面に出さずに行います。開くときはアプリが応答するまで待つので、サーバーの準備ができる前にページを開くことはありません。"
-          }
-        }
-      }
-    },
     "AppPlanter asks it to quit, and forces it only if the same process is still listening a few seconds later." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AppPlanter はまず終了を頼み、数秒後にも同じプロセスが待ち受けているときだけ、強制的に終了します。"
-          }
-        }
-      }
-    },
-    "AppPlanter is still starting. Try again in a moment." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AppPlanter が起動しているところです。少ししてから、もう一度試してください。"
           }
         }
       }
@@ -603,16 +523,6 @@
         }
       }
     },
-    "macOS opened another copy of AppPlanter, but AppPlanter is already running from %@. Remove or eject the other copies of AppPlanter, such as builds left by Xcode or a mounted disk image, then try again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS が別の AppPlanter を開きましたが、AppPlanter はすでに %@ で動いています。Xcode が残したビルドや、マウントしたままのディスクイメージなど、ほかの AppPlanter を消すか取り出してから、もう一度試してください。"
-          }
-        }
-      }
-    },
     "No agents yet. AppPlanter asks you the first time an agent tries to start or stop an app." : {
       "localizations" : {
         "ja" : {
@@ -659,46 +569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "**設定 > AI エージェント** を開き、**AI エージェントの接続を許可** を ON にします。アプリの出力もエージェントに見せる場合は、**ログの読み取りを許可** も ON にします。どちらも、ON にするまでは OFF です。"
-          }
-        }
-      }
-    },
-    "Open a registered app's URL in the browser, with its local domain and HTTPS when they are on." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登録したアプリの URL をブラウザで開きます。ローカルドメインと HTTPS が ON なら、それを使います。"
-          }
-        }
-      }
-    },
-    "Open App in Browser" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリをブラウザで開く"
-          }
-        }
-      }
-    },
-    "Open AppPlanter and accept the terms of use first." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に AppPlanter を開いて、利用規約に同意してください。"
-          }
-        }
-      }
-    },
-    "Opening %@ in the browser as soon as it answers." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ が応答したら、ブラウザで開きます。"
           }
         }
       }
@@ -763,56 +633,6 @@
         }
       }
     },
-    "Shortcuts" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカット"
-          }
-        }
-      }
-    },
-    "Start a registered app and open it in the browser as soon as it answers." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登録したアプリを起動し、応答したらブラウザで開きます。"
-          }
-        }
-      }
-    },
-    "Start a registered app in AppPlanter with its own command." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登録したアプリを、AppPlanter で登録したコマンドで起動します。"
-          }
-        }
-      }
-    },
-    "Start and Open App" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起動して開く"
-          }
-        }
-      }
-    },
-    "Started %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を起動しました。"
-          }
-        }
-      }
-    },
     "Started by the AI agent “%@”." : {
       "localizations" : {
         "ja" : {
@@ -823,42 +643,12 @@
         }
       }
     },
-    "Starting %@. It opens in the browser as soon as it answers." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を起動しています。応答したら、ブラウザで開きます。"
-          }
-        }
-      }
-    },
-    "Stop a registered app that AppPlanter started." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AppPlanter が起動した、登録したアプリを止めます。"
-          }
-        }
-      }
-    },
     "Stop apps an agent started when it disconnects" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントの接続が切れたら、そのエージェントが起動したアプリを止める"
-          }
-        }
-      }
-    },
-    "Stopped %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を止めました。"
           }
         }
       }
@@ -939,26 +729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この AI エージェントが、AppPlanter に登録したアプリの起動・停止と、開く操作、既存のローカルドメインと hosts のプロファイルの ON/OFF を求めています。アプリの登録、コマンドの変更、ほかのコマンドの実行はできません。名前はエージェント自身が名乗るものです。あとで 設定 > AI エージェント から取り消せます。"
-          }
-        }
-      }
-    },
-    "This app is no longer registered in AppPlanter." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このアプリは、もう AppPlanter に登録されていません。"
-          }
-        }
-      }
-    },
-    "Try saying “Start web in AppPlanter”, or add the actions to your own shortcuts. They work only after you accept the terms of use, and they are separate from the AI agent settings." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「AppPlanter で web を起動」のように話しかけるか、自分のショートカットにアクションを足して使えます。利用規約に同意した後だけ動き、AI エージェントの設定とは別のものです。"
           }
         }
       }

@@ -93,10 +93,6 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - In a git worktree of a registered app, agents can ask you to register the worktree as an app of its own. The Apps tab shows which agent started a running app, and **Stop apps an agent started when it disconnects** stops them when the agent's session ends
 - Agents can never change commands or run any other command themselves. The security design and every tool are described in [AI Agents](AI_AGENTS.md)
 
-### Shortcuts
-- AppPlanter adds **Start App**, **Start and Open App**, **Stop App**, and **Open App in Browser** to the Shortcuts app, Spotlight, and Siri. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front. Opening waits until the app answers
-- Say “Start web in AppPlanter”, or use the actions in your own shortcuts. They work only after you accept the terms of use, and are separate from the AI agent settings
-
 ### Notifications
 - Get notified when a process starts or crashes; each is a separate toggle in Settings
 
@@ -231,8 +227,6 @@ Apps, groups, editors, and preferences are stored in `UserDefaults`, keyed by th
   - Set fixed Local URL in app settings for that entry.
 - Notifications not shown:
   - Enable notifications for AppPlanter in macOS Settings.
-- A shortcut or Siri does nothing, or says another copy of AppPlanter is running:
-  - macOS chose a different copy of AppPlanter with the same version — a build in Xcode's DerivedData, or the app on a disk image that is still mounted. Eject the disk image and delete or move the other copies, so that only the one in Applications is left. Developers can unregister a build with `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <path to the copy>`.
 - Launch at Login says "macOS needs your approval":
   - The login item is registered, but macOS will not run it until you allow it. Click **Open System Settings** (or go to System Settings > General > Login Items & Extensions) and turn on AppPlanter under **Allow in the Background**. The warning goes away when you come back to AppPlanter.
 - Backup file reported as damaged:
