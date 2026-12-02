@@ -14,6 +14,8 @@ struct DevAppDraft: Identifiable, Equatable {
     /// 実在するグループへの解決は、`GroupRegistryStore` を持つ View 側で行う。
     var groupName: String?
     var showsInMenuBar: Bool
+    /// 登録を依頼した AI エージェントの名前（自己申告）。URL スキームから来たものは nil。
+    var requester: String? = nil
 }
 
 enum URLCommand: Equatable {

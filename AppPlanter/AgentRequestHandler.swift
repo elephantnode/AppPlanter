@@ -139,7 +139,8 @@ nonisolated enum AgentRequestHandler {
             return try JSONValue.encoding(hostsState(snapshot))
 
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
-             .setDomainEnabled, .setHostsProfileEnabled:
+             .setDomainEnabled, .setHostsProfileEnabled,
+             .requestRegisterApp, .requestDomain, .requestStopProcess, .getRequest:
             // 操作はストアを変えるので、main actor の上で AgentService（AgentOperator）が受け持つ。
             throw AgentError(.internal, "\(method.rawValue) is handled on the main actor.")
         }

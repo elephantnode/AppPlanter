@@ -21,21 +21,32 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case setDomainEnabled = "set_domain_enabled"
     case setHostsProfileEnabled = "set_hosts_profile_enabled"
 
+    case requestRegisterApp = "request_register_app"
+    case requestDomain = "request_domain"
+    case requestStopProcess = "request_stop_process"
+    case getRequest = "get_request"
+
     /// 何を許せば呼べるか（docs/AI_AGENTS.md の段階）。
     enum Tier: Sendable {
         /// 読むだけ。
         case read
         /// 登録済みのアプリを、人がボタンを押すのと同じ範囲で操作する。
         case operate
+        /// 変更を依頼する。利用者が AppPlanter の画面で毎回確かめる。
+        case request
     }
 
     var tier: Tier {
         switch self {
-        case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState: .read
+        case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState, .getRequest: .read
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
              .setDomainEnabled, .setHostsProfileEnabled: .operate
+        case .requestRegisterApp, .requestDomain, .requestStopProcess: .request
         }
     }
+
+    /// 依頼のスイッチが要るか。依頼そのものと、依頼の結果を見る `get_request`。
+    var needsRequestsSwitch: Bool { tier == .request || self == .getRequest }
 
     /// ログの中身を返すか。ログは別のスイッチで許可する。
     var readsLogs: Bool { self == .readLogs }
@@ -44,7 +55,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     var targetsApp: Bool {
         switch self {
         case .getApp, .readLogs, .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal,
-             .openInBrowser, .setDomainEnabled: true
+             .openInBrowser, .setDomainEnabled, .requestDomain: true
         default: false
         }
     }
@@ -98,6 +109,10 @@ nonisolated struct AgentError: Codable, Equatable, Error, Sendable {
         case hostsUnavailable
         /// 操作が失敗した（起動できない、開けないなど）。
         case failed
+        /// 設定 > AI エージェントで、依頼の受け付けが OFF。
+        case requestsDisabled
+        /// 利用者がほかの依頼を確かめている。少し待ってから送り直す。
+        case busy
         case `internal`
     }
 
@@ -182,6 +197,30 @@ nonisolated struct AgentOperationResult: Codable, Equatable, Sendable {
     var note: String?
     /// すぐ落ちたときの、ログの末尾。
     var logTail: String?
+}
+
+/// 依頼の状態。依頼を受けたときと、`get_request` で返す。
+nonisolated struct AgentRequestStatus: Codable, Equatable, Sendable {
+    enum Kind: String, Codable, Sendable {
+        case registerApp
+        case domain
+        case stopProcess
+    }
+
+    enum State: String, Codable, Sendable {
+        /// 利用者が確かめている。
+        case pending
+        case approved
+        /// 利用者が取りやめた。
+        case declined
+    }
+
+    var id: String
+    var kind: Kind
+    var status: State
+    /// 登録やドメインの依頼で、対象になったアプリ。
+    var appID: String?
+    var note: String?
 }
 
 nonisolated struct AgentFindResult: Codable, Equatable, Sendable {

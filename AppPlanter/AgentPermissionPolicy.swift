@@ -15,7 +15,9 @@ nonisolated enum AgentPermissionPolicy {
 
     /// 断る理由。nil なら受けてよい。
     ///
-    /// 判定の順番：規約 → アクセス → ログ → 起動・停止のスイッチ → アプリの除外 → クライアントの許可。
+    /// 判定の順番：規約 → アクセス → ログ → 依頼のスイッチ → 起動・停止のスイッチ → アプリの除外 →
+    /// クライアントの許可（依頼では、無視しているクライアント）。依頼は毎回利用者が確かめるので、
+    /// クライアントごとの初回の許可は要らない。
     /// クライアントの許可を最後にするのは、ほかの理由で断る要求のために、利用者へ確認を出さないため。
     static func check(
         method: AgentMethod,
@@ -24,7 +26,9 @@ nonisolated enum AgentPermissionPolicy {
         termsAccepted: Bool,
         operateEnabled: Bool = false,
         appExcluded: Bool = false,
-        clientApproval: ClientApproval = .unknown
+        clientApproval: ClientApproval = .unknown,
+        requestsEnabled: Bool = false,
+        clientIgnored: Bool = false
     ) -> AgentError? {
         guard termsAccepted else {
             return AgentError(.termsNotAccepted, "Accept the AppPlanter terms of use first.")
@@ -34,6 +38,18 @@ nonisolated enum AgentPermissionPolicy {
         }
         if method.readsLogs && !logAccessEnabled {
             return AgentError(.logAccessDisabled, "Reading logs is off. Turn it on in AppPlanter: Settings > AI Agents.")
+        }
+        if method.needsRequestsSwitch && !requestsEnabled {
+            return AgentError(.requestsDisabled, "Requests from agents are off. Ask the user to turn on Accept requests from agents in AppPlanter: Settings > AI Agents, or to make the change themselves.")
+        }
+        if method.tier == .request {
+            if appExcluded {
+                return AgentError(.appExcluded, "The user does not let agents operate this app. Ask the user to do it in AppPlanter.")
+            }
+            if clientIgnored {
+                return AgentError(.clientDenied, "The user chose to ignore requests from this agent until AppPlanter quits. Ask the user instead.")
+            }
+            return nil
         }
         guard method.tier == .operate else { return nil }
 
