@@ -21,7 +21,7 @@ Reading needs **Allow AI agents to connect**. The tools that operate apps also n
 
 | Tool | What it returns |
 | --- | --- |
-| `find_app_for_path` | The registered app whose folder contains a path — usually the agent's own project folder. Agents should call this first. |
+| `find_app_for_path` | The registered app whose folder contains a path — usually the agent's own project folder. Agents should call this first. In a git worktree of a registered app, it returns `worktreeOf` with the original app, the branch, and a free port to suggest. |
 | `list_apps` | Every registered app with its status (`running`, `stopped`, `crashed`, `failedToStart`), pid, URL, local domains, and folder. |
 | `get_app` | One app in detail, including its shell command. |
 | `read_logs` | The end of an app's log. Each answer has a cursor; passing it as `since` next time returns only the new output. Needs **Allow reading logs**. |
@@ -45,6 +45,7 @@ Reading needs **Allow AI agents to connect**. The tools that operate apps also n
 | Tool | What it asks for |
 | --- | --- |
 | `request_register_app` | Registering a project. AppPlanter shows the same **Review App Request** form as `plant add`, marked with the agent's name, with its warnings about line breaks, invisible characters, long or risky commands, and a folder that is already registered. Nothing is registered until you click **Add**. |
+| `request_register_worktree` | Registering a git worktree of a registered app as an app of its own: the same form, filled in from the original app — `<app> (<branch>)`, the worktree folder, the same command and group, no fixed URL. With `port`, `PORT=<port>` is put in front of the command, visibly. |
 | `request_domain` | Giving a registered app a development domain (`localhost`, or a name ending in `.test`, `.localhost`, `.internal`, `.example`, `.invalid`, or `.home.arpa`) and turning it on. The dialog shows the lines to be written. Real names such as `example.com` are refused without asking you; add those yourself. HTTPS is not changed. |
 | `request_stop_process` | Stopping the process listening on a port when AppPlanter did not start it. The dialog shows the port, pid, name, and command; it is stopped the same way as from the Ports tab. |
 | `get_request` | The result of a request: `pending`, `approved` (with the new app's id for a registration), or `declined`. |
@@ -59,6 +60,7 @@ Open **Settings > AI Agents**:
 - **Allow reading logs** — off by default, and only available while access is on. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it.
 - **Allow agents to start and stop apps** — off by default, and only available while access is on. The first time an agent tries to operate an app, AppPlanter asks whether to allow that agent (**Don't Allow** is the default) and tells the agent to try again after you answer. Allowed agents are listed under **Allowed Agents**, where you can remove them; an agent you turn down is refused without asking again until AppPlanter quits.
 - **Accept requests from agents** — off by default, and only available while access is on. Agents can ask for the changes in the **Request** table above; you review each in AppPlanter, and **Cancel** is the default.
+- **Stop apps an agent started when it disconnects** — off by default, and only available while starting and stopping is on. When an agent's MCP session ends, AppPlanter stops the apps that session started, if they are still the same run; apps you started or restarted yourself keep running. Command-line calls of `appplanter-agent` are never affected, since each one connects only briefly. The Apps tab shows which agent started a running app, and `get_app` returns it as `startedBy`.
 - **Apps Agents Cannot Operate** — apps listed here can still be read, but not started, stopped, opened, or given a domain.
 
 None of these settings is part of a settings backup, so importing a file never turns agent access on. The **Recent Requests** list shows which agent asked for what; it is kept in memory only.

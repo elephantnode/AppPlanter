@@ -29,6 +29,9 @@ instead of starting servers yourself, so that you and the user look at the same 
      is `approved`, it includes the new app's id. If requests are off or the user declines, start a
      server yourself only if they agree, and stop it when you are done.
    - Several apps share the folder: pick one by name with `get_app`.
+   - The answer has `worktreeOf` (you are in a git worktree of a registered app): ask to register the
+     worktree with `request_register_worktree`. If the original app may be running on the same port, pass
+     the `suggestedPort` as `port` so the copy gets its own.
    - Also call `list_stray_servers` once. It lists dev servers running in registered apps' folders that
      AppPlanter did not start — often copies an earlier session left behind. Tell the user, and ask with
      `request_stop_process` if one should go.

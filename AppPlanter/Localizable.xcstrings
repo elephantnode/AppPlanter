@@ -313,6 +313,16 @@
         }
       }
     },
+    "AppPlanter adds three actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter は、ショートカット.app・Spotlight・Siri に 3 つのアクションを足します。**起動**、**停止**、**アプリをブラウザで開く** です。どれも、どの登録アプリを使うかを尋ね、メニューバーの同じ項目と同じことを、AppPlanter を前面に出さずに行います。"
+          }
+        }
+      }
+    },
     "AppPlanter asks it to quit, and forces it only if the same process is still listening a few seconds later." : {
       "localizations" : {
         "ja" : {
@@ -523,12 +533,12 @@
         }
       }
     },
-    "If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. If you allow it as well, they can start, stop, and open your registered apps and turn existing hosts items on or off, and ask you to register projects, add development domains, or stop processes — each request is shown to you in AppPlanter first. What they read is sent to the company that runs each agent, under its own terms. All of these settings are off until you turn them on." : {
+    "If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. If you allow it as well, they can start, stop, and open your registered apps and turn existing hosts items on or off, and ask you to register projects, add development domains, or stop processes — each request is shown to you in AppPlanter first. You can also have AppPlanter stop the apps an agent started when its connection ends. What they read is sent to the company that runs each agent, under its own terms. All of these settings are off until you turn them on." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI エージェントへのアクセスを ON にすると、つないだコーディングエージェントが、登録したアプリとその状態、URL、ポート、ローカルドメインを読めるようになり、あわせて許可すればアプリのログも読めるようになります。さらに許可すれば、登録したアプリの起動・停止と開く操作、既存の hosts 項目の ON/OFF ができ、プロジェクトの登録、開発用ドメインの追加、プロセスの停止を依頼できるようになります（依頼は、先に AppPlanter であなたに確かめます）。読んだ内容は、それぞれのエージェントを提供する会社に、その会社の規約のもとで送られます。これらの設定は、どれも ON にするまで OFF です。"
+            "value" : "AI エージェントへのアクセスを ON にすると、つないだコーディングエージェントが、登録したアプリとその状態、URL、ポート、ローカルドメインを読めるようになり、あわせて許可すればアプリのログも読めるようになります。さらに許可すれば、登録したアプリの起動・停止と開く操作、既存の hosts 項目の ON/OFF ができ、プロジェクトの登録、開発用ドメインの追加、プロセスの停止を依頼できるようになります（依頼は、先に AppPlanter であなたに確かめます）。また、エージェントの接続が切れたときに、そのエージェントが起動したアプリを AppPlanter に止めさせることもできます。読んだ内容は、それぞれのエージェントを提供する会社に、その会社の規約のもとで送られます。これらの設定は、どれも ON にするまで OFF です。"
           }
         }
       }
@@ -733,6 +743,16 @@
         }
       }
     },
+    "Shortcuts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカット"
+          }
+        }
+      }
+    },
     "Start a registered app in AppPlanter with its own command." : {
       "localizations" : {
         "ja" : {
@@ -883,6 +903,16 @@
         }
       }
     },
+    "Try saying “Start web in AppPlanter”, or add the actions to your own shortcuts. They work only after you accept the terms of use, and they are separate from the AI agent settings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「AppPlanter で web を起動」のように話しかけるか、自分のショートカットにアクションを足して使えます。利用規約に同意した後だけ動き、AI エージェントの設定とは別のものです。"
+          }
+        }
+      }
+    },
     "Turning it on" : {
       "localizations" : {
         "ja" : {
@@ -909,6 +939,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントにできること"
+          }
+        }
+      }
+    },
+    "When an agent works in a git worktree of a registered app, it can ask you to register that worktree as an app of its own, named after its branch. If you turn on **Stop apps an agent started when it disconnects**, AppPlanter stops the apps an agent started when that agent's session ends, unless you started or restarted them yourself. The Apps tab shows which agent started a running app." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントが登録アプリの git worktree で作業しているときは、その worktree を、ブランチの名前を付けた別のアプリとして登録するよう依頼できます。**エージェントの接続が切れたら、そのエージェントが起動したアプリを止める** を ON にすると、エージェントのセッションが終わったときに、そのエージェントが起動したアプリを止めます（あなたが起動したり起動し直したりしたものは止めません）。動いているアプリをどのエージェントが起動したかは、Apps タブに出ます。"
           }
         }
       }

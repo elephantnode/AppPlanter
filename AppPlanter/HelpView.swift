@@ -36,6 +36,7 @@ enum HelpSection: CaseIterable {
     case menuBar
     case commandLine
     case aiAgents
+    case shortcuts
     case backup
     case uninstall
     case contact
@@ -53,6 +54,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        "Menu Bar"
         case .commandLine:    "Command Line"
         case .aiAgents:       "AI Agents"
+        case .shortcuts:      "Shortcuts"
         case .backup:         "Backup & Restore"
         case .uninstall:      "Uninstalling"
         case .contact:        "Support & Contact"
@@ -72,6 +74,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        "menubar.rectangle"
         case .commandLine:    "chevron.left.forwardslash.chevron.right"
         case .aiAgents:       "sparkles"
+        case .shortcuts:      "square.on.square"
         case .backup:         "externaldrive"
         case .uninstall:      "trash"
         case .contact:        "envelope"
@@ -92,6 +95,7 @@ enum HelpSection: CaseIterable {
         case .menuBar:        MenuBarHelp()
         case .commandLine:    CommandLineHelp()
         case .aiAgents:       AIAgentsHelp()
+        case .shortcuts:      ShortcutsHelp()
         case .backup:         BackupHelp()
         case .uninstall:      UninstallHelp()
         case .contact:        ContactHelp()
@@ -322,7 +326,18 @@ private struct AIAgentsHelp: View {
             HelpHeading("What agents can do")
             HelpParagraph("Agents can read your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. If you also turn on **Allow agents to start and stop apps**, they can start, stop, and restart registered apps, open them in an editor, terminal, or browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you the first time each agent tries. With **Accept requests from agents** on, agents can also ask you to register a project, give an app a development domain, or stop a process AppPlanter did not start; you review each request in AppPlanter. Agents can never change commands or run any other command themselves.")
 
+            HelpParagraph("When an agent works in a git worktree of a registered app, it can ask you to register that worktree as an app of its own, named after its branch. If you turn on **Stop apps an agent started when it disconnects**, AppPlanter stops the apps an agent started when that agent's session ends, unless you started or restarted them yourself. The Apps tab shows which agent started a running app.")
+
             HelpNote("Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it. Only `appplanter-agent` inside this app can connect, through a socket that only your account can open; nothing listens on the network.")
+        }
+    }
+}
+
+private struct ShortcutsHelp: View {
+    var body: some View {
+        HelpArticle(title: "Shortcuts") {
+            HelpParagraph("AppPlanter adds three actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front.")
+            HelpParagraph("Try saying “Start web in AppPlanter”, or add the actions to your own shortcuts. They work only after you accept the terms of use, and they are separate from the AI agent settings.")
         }
     }
 }

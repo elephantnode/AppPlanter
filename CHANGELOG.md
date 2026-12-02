@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Shortcuts, Spotlight, and Siri.** AppPlanter adds Start App, Stop App, and Open App in
+  Browser actions. Each asks which registered app to use and does the same as the matching
+  menu bar item, without bringing AppPlanter to the front. They work only after the terms
+  of use are accepted, and are separate from the AI agent settings.
+- **Git worktrees for agents.** `find_app_for_path` recognizes a git worktree of a
+  registered app (by reading its `.git` file, without running git) and returns the
+  original app, the branch, and a free port to suggest. `request_register_worktree` asks
+  you to register the worktree as `<app> (<branch>)` in the usual Review App Request form,
+  optionally with `PORT=<port>` in front of the command. `appplanter-agent request worktree`.
+- **Who started an app.** The Apps tab shows which AI agent started a running app, and
+  `get_app` returns it as `startedBy`.
+- **Stop apps an agent started when it disconnects** in Settings > AI Agents (off by
+  default): when an agent's MCP session ends, AppPlanter stops the apps that session
+  started, if they are still the same run. Apps you started or restarted keep running, and
+  command-line calls are never affected.
+- The terms of use mention stopping an agent's apps when it disconnects.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

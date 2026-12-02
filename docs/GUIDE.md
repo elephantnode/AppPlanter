@@ -90,7 +90,12 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - `npx skills add elephantnode/AppPlanter` installs a skill that tells agents when to ask AppPlanter
 - With **Allow agents to start and stop apps** on, agents can also start, stop, and restart registered apps (waiting until they answer), open them in an editor, terminal, or browser, and turn existing local domains on or off. AppPlanter asks you the first time each agent tries, and refuses to start an app whose port another process holds
 - With **Accept requests from agents** on, agents can ask you to register a project (in the same **Review App Request** form as `plant add`), give an app a development domain such as `myapp.test`, or stop a process AppPlanter did not start. You review each request in AppPlanter
+- In a git worktree of a registered app, agents can ask you to register the worktree as an app of its own. The Apps tab shows which agent started a running app, and **Stop apps an agent started when it disconnects** stops them when the agent's session ends
 - Agents can never change commands or run any other command themselves. The security design and every tool are described in [AI Agents](AI_AGENTS.md)
+
+### Shortcuts
+- AppPlanter adds **Start App**, **Stop App**, and **Open App in Browser** to the Shortcuts app, Spotlight, and Siri. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front
+- Say “Start web in AppPlanter”, or use the actions in your own shortcuts. They work only after you accept the terms of use, and are separate from the AI agent settings
 
 ### Notifications
 - Get notified when a process starts or crashes; each is a separate toggle in Settings
