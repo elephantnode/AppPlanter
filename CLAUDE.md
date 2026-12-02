@@ -10,7 +10,7 @@ Pure Xcode project, SwiftUI + AppKit, **zero third-party dependencies**.
 
 - Bundle ID: `com.elephantnode.AppPlanter` (tests: `com.elephantnode.AppPlanterTests`)
 - macOS deployment target: 26.1 · `SWIFT_VERSION = 5.0` (the target also builds clean under `6.0`, and `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` is set, so new types are main-actor isolated unless marked `nonisolated`)
-- Version is `MARKETING_VERSION` in `project.pbxproj` (currently 1.3.0)
+- Version is `MARKETING_VERSION` in `project.pbxproj` (currently 1.4.0)
 
 ## Build & Test
 
@@ -57,6 +57,7 @@ Release signing/notarization: `tools/release.sh` (archive → export with Develo
 | `LocalURLDetector` (find `localhost` URL in output) | `ProcessManager` |
 | `ProcessExitClassifier` (user stop vs. crash; a requested stop is never a crash, whatever the exit code) | `ProcessManager` |
 | `SingleInstancePolicy` (which copy keeps running when two are open: the one started first, by `sysctl` start time) | `AppDelegate` |
+| `LogExport` (log export header, tail read, owner-only `~/.appplanter/exports` keeping the 20 newest), `StrayServerFinder` / `ProcessWorkingDirectory` (listeners in a registered app's folder that AppPlanter did not start; cwd via `proc_pidinfo`; apps whose folder is `/` or home are ignored) | `AgentRequestHandler`, `LogsTabView`, `PortsTabView` |
 | `AgentRequestBook`, `AgentRegistrationDraft`, `AgentDomainRequest`, `AgentStopRequest` (request tier: one review at a time, URL-scheme validation for registrations, development names only, listeners not started by AppPlanter only), `AgentPermissionPolicy` (which agent requests the switches, the terms, client approval, and app exclusion allow, in that order), `AgentPortConflict` / `AgentReadiness` (port free before start; when a started app counts as ready), `AgentAppMatcher` (app by name/id, or by the deepest folder containing a path), `LogTail` (log end and cursor reads), `ProcessRunOutcome` (structured app status), `AgentRequestHandler` (answers from an `AgentSnapshot` only) | `AgentService` |
 | `MCPToolCatalog`, `MCPSession` (in `AgentShared/`: MCP tools, JSON-RPC, instructions), `AgentLineBuffer` / `AgentLineCodec` (newline-delimited JSON) | `appplanter-agent` |
 | `PortOwnerMatcher` (match a listening port to a registered app) | `PortsTabView` |

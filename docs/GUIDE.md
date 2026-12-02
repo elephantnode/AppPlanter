@@ -50,11 +50,13 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - An app is started, stopped, or opened in the browser only when you choose that action; the selection never lands on one by itself. Opening an editor uses its configured script, if any. Quick Switcher does not change Hosts/HTTPS or launch a terminal on its own. No new OS permissions are requested.
 
 ### Logs
+- **Copy for AI** copies the last 300 lines with the app's name, folder, command, status, and URL, ready to paste into an AI chat; **Export…** saves the same header with the whole log (up to 2 MB) to a file
 - View live stdout/stderr output per process in the Logs tab
 - Logs are also saved to `~/.appplanter/logs/<app-name>.log`, starting over at each launch. Past 50 MB, the earlier output moves to `<app-name>.log.1`; only that one earlier file is kept
 - Log viewer is capped at ~200 KB to keep memory usage low
 
 ### Ports
+- Dev servers that run in a registered app's folder but were not started by AppPlanter are marked with that app's name in orange, with a count above the list — usually copies an AI agent or a terminal left running
 - See all TCP ports currently in LISTEN state
 - Shows PID and process name
 - Terminate a process directly from the Ports tab, after a confirmation dialog. SIGTERM is sent first, and SIGKILL only if the same process is still holding the same port after a grace period

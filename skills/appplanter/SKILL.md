@@ -29,6 +29,9 @@ instead of starting servers yourself, so that you and the user look at the same 
      is `approved`, it includes the new app's id. If requests are off or the user declines, start a
      server yourself only if they agree, and stop it when you are done.
    - Several apps share the folder: pick one by name with `get_app`.
+   - Also call `list_stray_servers` once. It lists dev servers running in registered apps' folders that
+     AppPlanter did not start — often copies an earlier session left behind. Tell the user, and ask with
+     `request_stop_process` if one should go.
 2. **Make sure it is running.** If `status` is not `running`, call `start_app`. It waits until the server
    answers and returns `ready` and the `url`. If `ready` is false, read the `note` and the `logTail`
    (it crashed or is still starting) and fix the cause before trying again.
@@ -37,6 +40,8 @@ instead of starting servers yourself, so that you and the user look at the same 
    (compile errors, hot-reload messages, stack traces). If `reset` is true, the app was restarted and
    you are seeing the end of the new log. Use `grep` to narrow it down, for example `"error|warn"`.
    Call `restart_app` only when a change needs a restart (dependencies, environment, config files).
+   To hand a log to the user, or to read more than `read_logs` returns, call `export_logs`; it writes the
+   log with a header (app, folder, command, start time, status, URL) and returns the file's path.
 4. **Ports and domains.** `list_ports` shows which process holds each port and whether it belongs to a
    registered app. `get_hosts_state` shows the local domains; `set_domain_enabled` turns an app's existing
    domain on or off, and `request_domain` asks the user to add a development domain such as `myapp.test`.
@@ -77,6 +82,8 @@ $TOOL find --json            # the app for the current folder
 $TOOL start <app>            # start it and wait until it answers
 $TOOL logs <app> --tail 100  # the cursor for --since is printed to stderr
 $TOOL stop <app>
+$TOOL strays                 # dev servers AppPlanter did not start
+$TOOL export <app>           # write the log with a header and print the path
 $TOOL request register --cmd "npm run dev"   # ask to register the current folder
 $TOOL request status <id>
 ```

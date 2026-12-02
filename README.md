@@ -32,7 +32,7 @@ Open any project folder in the IDE or editor you like with one click. Register a
 
 - **Start and stop from the menu bar** — `npm run dev`, `rails s`, `uvicorn`, anything you run in Terminal. **Stop** ends everything the command started.
 - **Your editors and terminal** — register as many editors as you like — VS Code, Grok Build (formerly Cursor), Zed, Xcode…, or a command such as `cursor .` — and your favorite terminal, then open any project in the one you want with a click.
-- **Logs and URLs** — live output for every app, and the `localhost` URL picked up from the log, one click away.
+- **Logs and URLs** — live output for every app, the `localhost` URL picked up from the log, and **Copy for AI** to paste a log with its context into an AI chat.
 - **Groups** — keep a project's frontend, backend, and worker together, each with its own color.
 - **Quick Switcher** — press **Option-Tab**, pick a project, and open it in your editor, start it, or open it in the browser.
 - **Local domains and HTTPS** — give an app `myapp.test` and open `https://myapp.test` with no browser warning.

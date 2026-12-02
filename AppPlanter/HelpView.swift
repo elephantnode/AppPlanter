@@ -201,6 +201,8 @@ private struct LogsHelp: View {
             HelpField(name: "Per-app selection", description: "Click any app name in the sidebar to view its log.")
             HelpField(name: "In-memory limit", description: "The viewer shows the most recent ~200 KB of output. Older lines are trimmed automatically.")
             HelpField(name: "Log files", description: "Full logs are written to `~/.appplanter/logs/<app-name>.log`, starting over at each launch. Past 50 MB, the earlier output moves to `<app-name>.log.1`, and only that one earlier file is kept. Use **Reveal in Finder** to access them.")
+            HelpField(name: "Copy for AI", description: "Copies the last 300 lines with the app's name, folder, command, status, and URL, ready to paste into an AI chat.")
+            HelpField(name: "Export…", description: "Saves the same header with the whole log (up to 2 MB) to a file you choose. The file can be read only by your account.")
             HelpField(name: "Clear", description: "The Clear button wipes the current in-memory log without deleting the log file.")
         }
     }
@@ -216,8 +218,11 @@ private struct PortsHelp: View {
             HelpField(name: "Process", description: "The name of the process holding the port.")
             HelpField(name: "PID", description: "The process ID.")
 
-            HelpHeading("Killing a process")
-            HelpParagraph("Click **Kill** next to any port to send SIGKILL to that process. Useful for freeing a port that is stuck after a crash.")
+            HelpHeading("Stopping a process")
+            HelpParagraph("Click **Stop** next to a port and confirm to stop that process. AppPlanter asks it to quit first (SIGTERM) and forces it (SIGKILL) only if the same process still holds the port a few seconds later.")
+
+            HelpHeading("Dev servers AppPlanter did not start")
+            HelpParagraph("A process that runs in a registered app's folder but was not started by AppPlanter is marked with that app's name in orange. It is usually a copy of a dev server that an AI agent or a terminal left running; it holds the port, so a new server moves to another one. Stop it here, or let an agent ask you to stop it.")
 
             HelpNote("The Ports list is a snapshot. Click **Refresh** to update it.")
         }

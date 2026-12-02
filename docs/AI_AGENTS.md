@@ -25,7 +25,9 @@ Reading needs **Allow AI agents to connect**. The tools that operate apps also n
 | `list_apps` | Every registered app with its status (`running`, `stopped`, `crashed`, `failedToStart`), pid, URL, local domains, and folder. |
 | `get_app` | One app in detail, including its shell command. |
 | `read_logs` | The end of an app's log. Each answer has a cursor; passing it as `since` next time returns only the new output. Needs **Allow reading logs**. |
-| `list_ports` | Listening TCP ports, with the registered app that owns each one when AppPlanter started it. |
+| `export_logs` | Writes an app's log (up to 2 MB, or its last lines) with a header — app, folder, command, start time, status, URL — to `~/.appplanter/exports` and returns the path. The folder and files can be opened only by your account, and only the 20 newest exports are kept. Needs **Allow reading logs**. |
+| `list_ports` | Listening TCP ports, with the registered app that owns each one when AppPlanter started it, or the app whose folder it runs in when AppPlanter did not (`strayAppName`). |
+| `list_stray_servers` | Dev servers running in a registered app's folder that AppPlanter did not start — usually copies an agent or a terminal left running. An agent can ask you to stop one with `request_stop_process`. |
 | `get_hosts_state` | The app domains and hosts profiles, and whether `/etc/hosts` matches the settings. |
 
 **Operate** (registered apps only)
@@ -126,6 +128,8 @@ $TOOL find                    # the app for the current folder
 $TOOL apps --json             # every app, as JSON
 $TOOL logs web --tail 50      # the end of the "web" log; the cursor goes to stderr
 $TOOL logs web --since r1801234567890:5120
+$TOOL export web --lines 500   # write the log with a header; prints the path
+$TOOL strays
 $TOOL ports --registered
 $TOOL hosts
 $TOOL start web               # start "web" and wait until it answers

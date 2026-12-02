@@ -25,7 +25,9 @@ AppPlanter は、どの dev サーバーがどのプロジェクトのものか�
 | `list_apps` | 登録したすべてのアプリと、その状態（`running`・`stopped`・`crashed`・`failedToStart`）、pid、URL、ローカルドメイン、フォルダ。 |
 | `get_app` | 1 つのアプリの詳細。シェルコマンドも含みます。 |
 | `read_logs` | アプリのログの末尾。答えにはカーソルが付き、次に `since` に渡すと、その後の出力だけを返します。**ログの読み取りを許可** が必要です。 |
-| `list_ports` | 待ち受け中の TCP ポート。AppPlanter が起動したものには、持ち主の登録アプリが付きます。 |
+| `export_logs` | アプリのログ（最大 2 MB、または末尾の指定した行数）に、アプリ・フォルダ・コマンド・起動時刻・状態・URL の見出しを付けて `~/.appplanter/exports` に書き、そのパスを返します。フォルダもファイルもあなたのアカウントだけが開けて、新しい 20 件だけが残ります。**ログの読み取りを許可** が必要です。 |
+| `list_ports` | 待ち受け中の TCP ポート。AppPlanter が起動したものには持ち主の登録アプリが、起動していないものには、動いているフォルダの登録アプリ（`strayAppName`）が付きます。 |
+| `list_stray_servers` | 登録したアプリのフォルダで動いているのに、AppPlanter が起動していない dev サーバー。多くは、エージェントやターミナルが残したコピーです。エージェントは `request_stop_process` で停止を依頼できます。 |
 | `get_hosts_state` | アプリのドメインと hosts のプロファイル、`/etc/hosts` が設定と合っているか。 |
 
 **操作する**（登録したアプリだけ）
@@ -126,6 +128,8 @@ $TOOL find                    # いまのフォルダのアプリ
 $TOOL apps --json             # すべてのアプリを JSON で
 $TOOL logs web --tail 50      # 「web」のログの末尾。カーソルは stderr に出る
 $TOOL logs web --since r1801234567890:5120
+$TOOL export web --lines 500   # 見出し付きでログを書き出し、パスを出す
+$TOOL strays
 $TOOL ports --registered
 $TOOL hosts
 $TOOL start web               # 「web」を起動し、応答するまで待つ

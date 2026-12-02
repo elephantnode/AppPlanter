@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Copy for AI** and **Export…** in the Logs tab. Both add a header naming the app, its
+  folder, command, start time, status, and URL; Copy for AI takes the last 300 lines, and
+  Export… saves the whole log (up to 2 MB) to a file readable only by your account.
+- **Dev servers AppPlanter did not start** are marked in the Ports tab with the registered
+  app whose folder they run in, with a count above the list. They are usually copies an AI
+  agent or a terminal left running, holding the port so that new servers move elsewhere.
+- Agents gain `export_logs` (writes the log with that header to `~/.appplanter/exports`,
+  keeping the 20 newest, and needs **Allow reading logs**) and `list_stray_servers`;
+  `list_ports` marks those servers, and `start_app` says when the process holding the port
+  looks like an earlier copy of the same app. `appplanter-agent` gains `export` and `strays`.
+
+### Fixed
+- The Ports section of Help described a **Kill** button that sends SIGKILL; it is **Stop**,
+  which asks for confirmation, sends SIGTERM first, and forces only the same process.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

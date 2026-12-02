@@ -83,6 +83,16 @@
         }
       }
     },
+    "A process that runs in a registered app's folder but was not started by AppPlanter is marked with that app's name in orange. It is usually a copy of a dev server that an AI agent or a terminal left running; it holds the port, so a new server moves to another one. Stop it here, or let an agent ask you to stop it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したアプリのフォルダで動いているのに、AppPlanter が起動していないプロセスには、そのアプリの名前をオレンジ色で付けます。多くは、AI エージェントやターミナルが残した dev サーバーのコピーです。ポートを使ったままにするので、新しいサーバーは別のポートに逃げてしまいます。ここで止めるか、エージェントから停止を依頼させてください。"
+          }
+        }
+      }
+    },
     "Accept requests from agents" : {
       "localizations" : {
         "ja" : {
@@ -293,6 +303,16 @@
         }
       }
     },
+    "Click **Stop** next to a port and confirm to stop that process. AppPlanter asks it to quit first (SIGTERM) and forces it (SIGKILL) only if the same process still holds the port a few seconds later." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポートの横の **停止** を押して確かめると、そのプロセスを止めます。AppPlanter はまず終了を頼み（SIGTERM）、数秒後にも同じプロセスがポートを使っているときだけ、強制的に終了します（SIGKILL）。"
+          }
+        }
+      }
+    },
     "Coding agents such as Claude Code or Codex can read your registered apps, their status and URLs, the listening ports, and your local domains through the appplanter-agent tool. Starting and stopping apps needs the switch below." : {
       "localizations" : {
         "ja" : {
@@ -329,6 +349,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントをつなぐ"
+          }
+        }
+      }
+    },
+    "Copies the last 300 lines with the app's name, folder, command, status, and URL, ready to paste into an AI chat." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの名前、フォルダ、コマンド、状態、URL を付けて、末尾の 300 行をコピーします。AI のチャットにそのまま貼り付けられます。"
           }
         }
       }
@@ -399,6 +429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェント用の接続を開けませんでした: %@"
+          }
+        }
+      }
+    },
+    "Dev servers AppPlanter did not start" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が起動していない dev サーバー"
           }
         }
       }
@@ -579,6 +619,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エージェントに、このツールを MCP サーバーとして登録してください。AppPlanter はほかのアプリの設定を書き換えません。コマンドをコピーして、ご自身で実行してください。"
+          }
+        }
+      }
+    },
+    "Saves the same header with the whole log (up to 2 MB) to a file you choose. The file can be read only by your account." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ見出しを付けて、ログ全体（最大 2 MB）を、選んだ場所のファイルに保存します。ファイルは、あなたのアカウントだけが読めます。"
+          }
+        }
+      }
+    },
+    "Stopping a process" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロセスの停止"
           }
         }
       }
@@ -2535,16 +2595,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "**書き出す…** をクリックして保存先を選びます。ファイルにはアプリ・グループ・エディタ・優先ターミナルと一般設定が入りますが、利用規約への同意状態は含まれません。"
-          }
-        }
-      }
-    },
-    "Click **Kill** next to any port to send SIGKILL to that process. Useful for freeing a port that is stuck after a crash." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ポートの横にある **Kill** をクリックすると SIGKILL を送信します。クラッシュ後にポートが解放されない場合に便利です。"
           }
         }
       }
@@ -4821,16 +4871,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "メニューを短く保つ"
-          }
-        }
-      }
-    },
-    "Killing a process" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロセスの終了"
           }
         }
       }
