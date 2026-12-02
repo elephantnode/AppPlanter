@@ -16,11 +16,25 @@ usage: \(toolName) <command> [options]
                               Print the end of an app's log; the next cursor goes to stderr
   ports [--registered]        List listening TCP ports and their owners
   hosts                       Show the local domains and hosts profiles
+
+  start <app> [--no-wait] [--timeout N]
+                              Start a registered app and wait until it answers
+  stop <app>                  Stop a registered app that AppPlanter started
+  restart <app> [--no-wait] [--timeout N]
+                              Stop the app if it is running, then start it again
+  open <app> [--editor NAME]  Open the app's folder in a registered editor
+  terminal <app>              Open the app's folder in the preferred terminal
+  browser <app>               Open the app's URL in the browser
+  domain <app> on|off         Turn the app's existing local domain on or off
+  profile <name|id> on|off    Turn an existing hosts profile on or off
+
   version                     Print the tool and protocol version
 
   --json                      Print the raw JSON answer (all commands except mcp)
 
-AI agent access must be on in AppPlanter: Settings > AI Agents.
+AI agent access must be on in AppPlanter: Settings > AI Agents. Starting, stopping,
+opening, and turning hosts items on or off also need "Allow agents to start and stop apps",
+and AppPlanter asks you once before this tool may operate apps.
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -94,6 +108,33 @@ func runCLI(_ command: String, arguments: [String]) {
         if args.contains("--registered") { params["registered_only"] = .bool(true) }
     case "hosts":
         method = .getHostsState
+    case "start", "restart":
+        let timeout = option("--timeout", in: &args)
+        guard let name = args.first else { fail("\(command) needs an app name.\n\n\(usage)", code: 2) }
+        method = command == "start" ? .startApp : .restartApp
+        params["app"] = .string(name)
+        if args.contains("--no-wait") { params["wait"] = .bool(false) }
+        if let timeout {
+            guard let seconds = Int(timeout), seconds > 0 else { fail("--timeout needs a positive number.", code: 2) }
+            params["timeout"] = .number(Double(seconds))
+        }
+    case "stop", "terminal", "browser":
+        guard let name = args.first else { fail("\(command) needs an app name.\n\n\(usage)", code: 2) }
+        method = command == "stop" ? .stopApp : command == "terminal" ? .openInTerminal : .openInBrowser
+        params["app"] = .string(name)
+    case "open":
+        let editor = option("--editor", in: &args)
+        guard let name = args.first else { fail("open needs an app name.\n\n\(usage)", code: 2) }
+        method = .openInEditor
+        params["app"] = .string(name)
+        if let editor { params["editor"] = .string(editor) }
+    case "domain", "profile":
+        guard args.count >= 2, ["on", "off"].contains(args[1]) else {
+            fail("\(command) needs a name and on or off.\n\n\(usage)", code: 2)
+        }
+        method = command == "domain" ? .setDomainEnabled : .setHostsProfileEnabled
+        params[command == "domain" ? "app" : "profile"] = .string(args[0])
+        params["enabled"] = .bool(args[1] == "on")
     default:
         fail("Unknown command: \(command)\n\n\(usage)", code: 2)
     }
@@ -103,7 +144,12 @@ func runCLI(_ command: String, arguments: [String]) {
         id: 1, method: method, params: params,
         client: AgentClientInfo(name: "\(toolName) CLI", version: toolVersion())
     ))
-    if let error = response.error { fail(error.message) }
+    if let error = response.error {
+        if error.code == .approvalRequired {
+            fail(error.message + "\nAllow it in the AppPlanter window, then run the command again.")
+        }
+        fail(error.message)
+    }
     let result = response.result ?? .null
     if wantsJSON {
         print(result.prettyPrinted())
@@ -143,6 +189,13 @@ func printHuman(_ method: AgentMethod, _ result: JSONValue) {
         let ports = (try? result.decoded(as: [AgentPort].self)) ?? []
         for port in ports {
             print("\(port.port)  \(port.processName) (pid \(port.pid))  \(port.appName ?? "-")")
+        }
+    case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
+         .setDomainEnabled, .setHostsProfileEnabled:
+        if let outcome = try? result.decoded(as: AgentOperationResult.self) {
+            if let note = outcome.note { print(note) }
+            if let url = outcome.url, outcome.ready != false { print(url) }
+            if let tail = outcome.logTail { print("\n--- log ---\n" + tail, terminator: "") }
         }
     default:
         print(result.prettyPrinted())

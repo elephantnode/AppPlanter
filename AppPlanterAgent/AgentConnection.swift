@@ -16,11 +16,13 @@ final class AgentConnection {
     private let launchTimeout: TimeInterval = 15
 
     /// 要求を送る。接続が切れていれば、1 度だけつなぎ直す。
+    ///
+    /// 起動して待つ操作は長くかかるので、待つ秒数 + 15 秒まで答えを待つ。
     func send(_ request: AgentRequest) -> AgentResponse {
         for attempt in 0..<2 {
             do {
                 let client = try connected()
-                return try client.send(request)
+                return try client.send(request, timeout: Self.responseTimeout(for: request))
             } catch let failure as Failure {
                 return .failure(id: request.id, AgentError(.internal, failure.text))
             } catch AgentSocketClient.ClientError.closed where attempt == 0 {
@@ -32,6 +34,18 @@ final class AgentConnection {
             }
         }
         return .failure(id: request.id, AgentError(.internal, "AppPlanter closed the connection."))
+    }
+
+    static func responseTimeout(for request: AgentRequest) -> TimeInterval? {
+        switch AgentMethod(rawValue: request.method) {
+        case .startApp?, .restartApp?:
+            let wait = TimeInterval(min(max(request.params["timeout"]?.intValue ?? 45, 1), 120))
+            return wait + 15 + (request.method == AgentMethod.restartApp.rawValue ? 10 : 0)
+        case .stopApp?, .setDomainEnabled?, .setHostsProfileEnabled?:
+            return 60
+        default:
+            return nil
+        }
     }
 
     // MARK: - 接続
