@@ -218,6 +218,8 @@ final class AgentService: ObservableObject {
                 status = found
             case .requestRegisterApp:
                 status = try openRegistration(params, clientName: clientName)
+            case .requestRegisterWorktree:
+                status = try await openWorktreeRegistration(params, clientName: clientName, sources: sources)
             case .requestDomain:
                 status = try openDomainRequest(try Self.resolve(target, reference: params["app"]?.stringValue),
                                                hostname: params["hostname"]?.stringValue ?? "",
@@ -243,6 +245,39 @@ final class AgentService: ObservableObject {
             dir: dir, name: params["name"]?.stringValue, command: params["cmd"]?.stringValue,
             url: params["url"]?.stringValue, group: params["group"]?.stringValue, requester: clientName
         )
+        return try submit(draft)
+    }
+
+    /// worktree の派生アプリの登録の依頼。元のアプリから下書きを作り、同じシートに出す。
+    private func openWorktreeRegistration(_ params: [String: JSONValue], clientName: String, sources: Sources) async throws(AgentError) -> AgentRequestStatus {
+        guard let path = params["path"]?.stringValue else { throw AgentError(.badRequest, "Missing argument: path") }
+        guard let info = GitWorktree.inspect(path: path) else {
+            throw AgentError(.badRequest, "\(path) is not inside a git worktree. Use request_register_app for other folders.")
+        }
+        guard case .found(let original) = AgentAppMatcher.app(containing: info.mainDirectory, in: sources.apps.apps) else {
+            throw AgentError(.unknownApp, "The repository this worktree belongs to (\(info.mainDirectory)) is not a registered app. Use request_register_app instead.")
+        }
+        if case .found = AgentAppMatcher.app(containing: info.worktreeDirectory, in: sources.apps.apps) {
+            throw AgentError(.badRequest, "This worktree is already registered.")
+        }
+        let groupName = original.groupID.flatMap { id in sources.groups.groups.first { $0.id == id }?.name }
+        let port = params["port"]?.intValue
+        let draft = try AgentWorktreeDraft.make(original: original, info: info, groupName: groupName, port: port,
+                                                requester: clientName)
+        var status = try submit(draft)
+        if port == nil {
+            let base = sources.processes.lastDetectedPortByAppID[original.id]
+                ?? PortOwnerMatcher.port(fromURLString: original.localURL)
+            let ports = await Task.detached { PortManager.fetchListeningPorts() }.value
+            if let free = AgentPortConflict.freePort(after: base, ports: ports) {
+                status.note = (status.note ?? "") + " If both copies use the same port, ask again with port \(free), which looks free."
+            }
+        }
+        return status
+    }
+
+    /// 下書きを確認シートに出し、依頼として記録する。
+    private func submit(_ draft: DevAppDraft) throws(AgentError) -> AgentRequestStatus {
         let router = URLCommandRouter.shared
         guard router.pendingDraft == nil else {
             throw AgentError(.busy, "The user is reviewing another app request in AppPlanter. Try again in a little while.")

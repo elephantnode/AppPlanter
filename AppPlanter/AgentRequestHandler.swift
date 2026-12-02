@@ -100,8 +100,13 @@ nonisolated enum AgentRequestHandler {
                 result = AgentFindResult(path: path, app: nil,
                                          note: "Several registered apps use this folder: \(apps.map(\.name).joined(separator: ", ")). Use get_app with one of these names.")
             case .none:
-                result = AgentFindResult(path: path, app: nil,
-                                         note: "No registered app contains this path. Ask the user whether to register the project in AppPlanter (for example with `plant add`) instead of starting a dev server yourself.")
+                if let worktree = worktreeOf(path: path, snapshot: snapshot, ports: ports) {
+                    result = AgentFindResult(path: path, app: nil, worktreeOf: worktree,
+                                             note: "This folder is a git worktree of the registered app \(worktree.appName). Ask to register it as an app of its own with request_register_worktree\(worktree.suggestedPort.map { " (port \($0) looks free)" } ?? "").")
+                } else {
+                    result = AgentFindResult(path: path, app: nil,
+                                             note: "No registered app contains this path. Ask to register the project with request_register_app instead of starting a dev server yourself.")
+                }
             }
             return try JSONValue.encoding(result)
 
@@ -184,13 +189,25 @@ nonisolated enum AgentRequestHandler {
 
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
              .setDomainEnabled, .setHostsProfileEnabled,
-             .requestRegisterApp, .requestDomain, .requestStopProcess, .getRequest:
+             .requestRegisterApp, .requestRegisterWorktree, .requestDomain, .requestStopProcess, .getRequest:
             // 操作はストアを変えるので、main actor の上で AgentService（AgentOperator）が受け持つ。
             throw AgentError(.internal, "\(method.rawValue) is handled on the main actor.")
         }
     }
 
     // MARK: - 組み立て
+
+    /// パスが登録アプリの git worktree の中にあれば、その情報。
+    static func worktreeOf(path: String, snapshot: AgentSnapshot, ports: () -> [PortInfo],
+                           inspect: (String) -> GitWorktree.Info? = { GitWorktree.inspect(path: $0) }) -> AgentWorktreeInfo? {
+        guard let info = inspect(path),
+              case .found(let app) = AgentAppMatcher.app(containing: info.mainDirectory, in: snapshot.apps.map(\.app)),
+              let entry = snapshot.apps.first(where: { $0.app.id == app.id }) else { return nil }
+        let base = PortOwnerMatcher.port(fromURLString: entry.detectedURL ?? app.localURL)
+        return AgentWorktreeInfo(appID: app.id.uuidString, appName: app.name, branch: info.branch,
+                                 worktreeDirectory: info.worktreeDirectory,
+                                 suggestedPort: base == nil ? nil : AgentPortConflict.freePort(after: base, ports: ports()))
+    }
 
     static func runningApps(_ snapshot: AgentSnapshot) -> [PortOwnerMatcher.RunningApp] {
         snapshot.apps.compactMap { entry in

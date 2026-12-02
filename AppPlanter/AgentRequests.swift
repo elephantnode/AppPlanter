@@ -80,6 +80,24 @@ enum AgentRegistrationDraft {
     }
 }
 
+/// worktree の派生アプリの下書き。元のアプリから作り、URL スキームと同じ確かめ方を通す。
+@MainActor
+enum AgentWorktreeDraft {
+
+    static func make(original: DevApp, info: GitWorktree.Info, groupName: String?, port: Int?,
+                     requester: String) throws(AgentError) -> DevAppDraft {
+        if let port, !(1...65_535).contains(port) {
+            throw AgentError(.badRequest, "port must be between 1 and 65535.")
+        }
+        let command = port.map { "PORT=\($0) \(original.shellCommand)" } ?? original.shellCommand
+        // 固定の URL はポートが違うので引き継がない。起動後にログから見つける。
+        return try AgentRegistrationDraft.make(
+            dir: info.worktreeDirectory, name: GitWorktree.derivedName(appName: original.name, info: info),
+            command: command, url: nil, group: groupName, requester: requester, suggestCommand: { _ in nil }
+        )
+    }
+}
+
 /// ドメインの依頼を確かめる。エージェントが依頼できるのは、開発用の名前だけ。
 nonisolated enum AgentDomainRequest {
 

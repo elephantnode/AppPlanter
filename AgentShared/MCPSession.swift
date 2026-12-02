@@ -146,6 +146,13 @@ nonisolated enum MCPToolCatalog {
                 "group": property("string", "The name of an existing group to put the app in."),
              ],
              required: ["dir"]),
+        Tool(method: .requestRegisterWorktree,
+             description: "Ask the user to register a git worktree of a registered app as an app of its own (when find_app_for_path returns worktreeOf). AppPlanter fills in the Review App Request form from the original app — name '<app> (<branch>)', the worktree folder, the same command and group, no fixed URL — and nothing is registered until the user clicks Add. Pass port to put PORT=<port> in front of the command so it does not clash with the original app. Returns a request id with status pending; call get_request for the result.",
+             properties: [
+                "path": property("string", "A path inside the worktree."),
+                "port": property("integer", "A port for this copy; AppPlanter puts PORT=<port> in front of the command."),
+             ],
+             required: ["path"]),
         Tool(method: .requestDomain,
              description: "Ask the user to give a registered app a local domain and turn it on in /etc/hosts. Only development names are accepted (localhost, or names ending in .test, .localhost, .internal, .example, .invalid, .home.arpa). HTTPS is not changed. The user confirms in AppPlanter; returns a request id with status pending — call get_request for the result.",
              properties: ["app": appProperty, "hostname": property("string", "The domain to add, such as myapp.test.")],

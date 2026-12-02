@@ -32,6 +32,8 @@ usage: \(toolName) <command> [options]
 
   request register [--dir PATH] [--name NAME] [--cmd CMD] [--url URL] [--group NAME]
                               Ask to register a project (default: the current folder)
+  request worktree [path] [--port N]
+                              Ask to register a git worktree of a registered app (default: the current folder)
   request domain <app> <hostname>
                               Ask to give an app a development domain such as myapp.test
   request stop-port <port>    Ask to stop a process AppPlanter did not start
@@ -159,6 +161,14 @@ func runCLI(_ command: String, arguments: [String]) {
             for (flag, key) in [("--name", "name"), ("--cmd", "cmd"), ("--url", "url"), ("--group", "group")] {
                 if let value = option(flag, in: &args) { params[key] = .string(value) }
             }
+        case "worktree":
+            let port = option("--port", in: &args)
+            method = .requestRegisterWorktree
+            params["path"] = .string(args.first ?? FileManager.default.currentDirectoryPath)
+            if let port {
+                guard let number = Int(port), number > 0 else { fail("--port needs a positive number.", code: 2) }
+                params["port"] = .number(Double(number))
+            }
         case "domain":
             guard args.count >= 2 else { fail("request domain needs an app and a host name.\n\n\(usage)", code: 2) }
             method = .requestDomain
@@ -252,7 +262,7 @@ func printHuman(_ method: AgentMethod, _ result: JSONValue) {
             print("\(stray.port)  \(stray.processName) (pid \(stray.pid))  in \(stray.appName): \(stray.workingDirectory)")
             if let command = stray.command { print("    \(command)") }
         }
-    case .requestRegisterApp, .requestDomain, .requestStopProcess, .getRequest:
+    case .requestRegisterApp, .requestRegisterWorktree, .requestDomain, .requestStopProcess, .getRequest:
         if let status = try? result.decoded(as: AgentRequestStatus.self) {
             print("request \(status.id): \(status.status.rawValue)")
             if let note = status.note { print(note) }

@@ -24,6 +24,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case setHostsProfileEnabled = "set_hosts_profile_enabled"
 
     case requestRegisterApp = "request_register_app"
+    case requestRegisterWorktree = "request_register_worktree"
     case requestDomain = "request_domain"
     case requestStopProcess = "request_stop_process"
     case getRequest = "get_request"
@@ -44,7 +45,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
              .exportLogs, .listStrayServers: .read
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
              .setDomainEnabled, .setHostsProfileEnabled: .operate
-        case .requestRegisterApp, .requestDomain, .requestStopProcess: .request
+        case .requestRegisterApp, .requestRegisterWorktree, .requestDomain, .requestStopProcess: .request
         }
     }
 
@@ -226,9 +227,22 @@ nonisolated struct AgentRequestStatus: Codable, Equatable, Sendable {
     var note: String?
 }
 
+/// 登録アプリの git worktree。
+nonisolated struct AgentWorktreeInfo: Codable, Equatable, Sendable {
+    /// 元の登録アプリ。
+    var appID: String
+    var appName: String
+    var branch: String?
+    var worktreeDirectory: String
+    /// 派生アプリに使えそうな、空いているポート（元のアプリのポートの次から）。
+    var suggestedPort: Int?
+}
+
 nonisolated struct AgentFindResult: Codable, Equatable, Sendable {
     var path: String
     var app: AgentApp?
+    /// パスが登録アプリの git worktree の中にあるとき。
+    var worktreeOf: AgentWorktreeInfo?
     /// 見つからない、または複数に当てはまるときの説明。
     var note: String?
 }
