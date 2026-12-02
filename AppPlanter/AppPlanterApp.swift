@@ -356,7 +356,8 @@ struct AppPlanterApp: App {
         httpsStore.follow(hosts: hostsStore, apps: appStore, processes: processManager, settings: settingsStore)
         // AI エージェントのソケット。設定で ON にしていて、利用規約に同意しているときだけ開く。
         agentService.connect(apps: appStore, groups: groupStore, processes: processManager,
-                             hosts: hostsStore, https: httpsStore, settings: settingsStore)
+                             hosts: hostsStore, https: httpsStore, settings: settingsStore,
+                             editors: editorStore, hostsHelper: hostsHelperManager)
         // 利用規約に同意する前と、設定で切ったときは通信しない（テストでは `configureLaunch` がここまで来させない）。
         updateChecker.startAutomaticChecks { [settingsStore] in
             settingsStore.hasAcceptedTerms && settingsStore.checkForUpdatesAutomatically

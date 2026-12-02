@@ -163,6 +163,9 @@ final class ProcessManager: NSObject, ObservableObject {
     /// アプリごとの最後の実行を始めた時刻。ログは起動のたびに空になるので、エージェントのログの
     /// カーソル（`LogTail.Cursor`）が同じ実行のものかを、これで確かめる。
     private var runStartDates: [UUID: Date] = [:]
+    /// アプリごとに、最後にログから見つけた URL のポート。起動し直しても残す。エージェントが起動する前に、
+    /// そのポートがほかのプロセスに使われていないかを確かめるのに使う（`AgentPortConflict`）。
+    private(set) var lastDetectedPortByAppID: [UUID: Int] = [:]
     private var appNamesByID: [UUID: String] = [:]
     /// あると分かったログファイル。描画のたびにディスクを見に行かないため。
     private var knownLogFiles: [UUID: URL] = [:]
@@ -622,6 +625,7 @@ final class ProcessManager: NSObject, ObservableObject {
         guard detectedURLByAppID[app.id] == nil else { return }
         guard let normalized = LocalURLDetector.firstURL(in: text) else { return }
         detectedURLByAppID[app.id] = normalized
+        if let port = PortOwnerMatcher.port(fromURLString: normalized) { lastDetectedPortByAppID[app.id] = port }
         appendSystemLogLine("[AppPlanter] Detected URL: \(normalized)", for: app.id)
     }
 }

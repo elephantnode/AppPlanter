@@ -64,6 +64,22 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(agentLogAccessEnabled, forKey: Keys.agentLogAccessEnabled) }
     }
 
+    /// エージェントに、登録済みのアプリの起動・停止などの操作を許すか。既定は OFF。バックアップには入れない。
+    @Published var agentOperateEnabled: Bool {
+        didSet { UserDefaults.standard.set(agentOperateEnabled, forKey: Keys.agentOperateEnabled) }
+    }
+
+    /// 操作を許したクライアント名（MCP の clientInfo の名前）。名前は自己申告なので、うっかりを防ぐ段差。
+    /// バックアップには入れない。
+    @Published var agentApprovedClients: [String] {
+        didSet { UserDefaults.standard.set(agentApprovedClients, forKey: Keys.agentApprovedClients) }
+    }
+
+    /// エージェントに操作させないアプリの id（UUID の文字列）。読み取りはできる。バックアップには入れない。
+    @Published var agentExcludedAppIDs: [String] {
+        didSet { UserDefaults.standard.set(agentExcludedAppIDs, forKey: Keys.agentExcludedAppIDs) }
+    }
+
     // MARK: - Init
 
     init() {
@@ -75,6 +91,9 @@ final class SettingsStore: ObservableObject {
         self.checkForUpdatesAutomatically = ud.object(forKey: Keys.checkForUpdatesAutomatically) as? Bool ?? true
         self.agentAccessEnabled = ud.bool(forKey: Keys.agentAccessEnabled)
         self.agentLogAccessEnabled = ud.bool(forKey: Keys.agentLogAccessEnabled)
+        self.agentOperateEnabled = ud.bool(forKey: Keys.agentOperateEnabled)
+        self.agentApprovedClients = ud.stringArray(forKey: Keys.agentApprovedClients) ?? []
+        self.agentExcludedAppIDs = ud.stringArray(forKey: Keys.agentExcludedAppIDs) ?? []
         self.launchAtLogin      = SMAppService.mainApp.status == .enabled
     }
 
@@ -88,5 +107,8 @@ final class SettingsStore: ObservableObject {
         static let checkForUpdatesAutomatically = "checkForUpdatesAutomatically"
         static let agentAccessEnabled = "agentAccessEnabled"
         static let agentLogAccessEnabled = "agentLogAccessEnabled"
+        static let agentOperateEnabled = "agentOperateEnabled"
+        static let agentApprovedClients = "agentApprovedClients"
+        static let agentExcludedAppIDs = "agentExcludedAppIDs"
     }
 }

@@ -27,6 +27,7 @@ nonisolated struct AgentSnapshot: Sendable {
     var accessEnabled: Bool
     var logAccessEnabled: Bool
     var termsAccepted: Bool
+    var operateEnabled: Bool = false
 }
 
 /// ソケットで受けた要求に答える。ログの読み取りと lsof はここで行うので、main actor の外で呼ぶ。
@@ -73,7 +74,8 @@ nonisolated enum AgentRequestHandler {
                 appVersion: snapshot.appVersion,
                 methods: AgentMethod.allCases.map(\.rawValue),
                 accessEnabled: snapshot.accessEnabled,
-                logAccessEnabled: snapshot.logAccessEnabled
+                logAccessEnabled: snapshot.logAccessEnabled,
+                operateEnabled: snapshot.operateEnabled
             ))
 
         case .listApps:

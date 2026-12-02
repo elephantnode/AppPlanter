@@ -132,6 +132,8 @@ nonisolated struct AgentHello: Codable, Equatable, Sendable {
     var methods: [String]
     var accessEnabled: Bool
     var logAccessEnabled: Bool
+    /// 起動・停止などの操作が ON か。1.1.0 のアプリは返さない。
+    var operateEnabled: Bool?
 }
 
 /// アプリの状態。文字列の状態表示（`ProcessManager.statusTextByAppID`）ではなく、決まった形で返す。
