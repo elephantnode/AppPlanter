@@ -213,6 +213,16 @@
         }
       }
     },
+    "AppPlanter will not open at login until you turn it on under Allow in the Background in System Settings > General > Login Items & Extensions." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 > 一般 > ログイン項目と機能拡張 の「バックグラウンドでの実行を許可」で AppPlanter を ON にするまで、ログイン時に起動しません。"
+          }
+        }
+      }
+    },
     "Apps Agents Cannot Operate" : {
       "localizations" : {
         "ja" : {
@@ -359,6 +369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ログにはトークンなどの秘密情報が含まれることがあり、エージェントが読んだものは、そのエージェントを提供する会社に送られます。つなげるのはこのアプリに入っている `appplanter-agent` だけで、あなたのアカウントだけが開けるソケットを使います。ネットワークでは待ち受けません。"
+          }
+        }
+      }
+    },
+    "macOS needs your approval" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS の承認が必要です"
           }
         }
       }

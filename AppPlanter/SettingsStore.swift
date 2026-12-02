@@ -6,7 +6,15 @@ final class SettingsStore: ObservableObject {
 
     // MARK: - Launch at Login
 
-    @Published private(set) var launchAtLogin: Bool = false
+    @Published private(set) var launchAtLoginState: LoginItemState = .off
+
+    /// 登録済みか（承認待ちを含む）。バックアップと「すべての変更を元に戻す」もこれを見る。
+    var launchAtLogin: Bool { launchAtLoginState.isRegistered }
+
+    /// システム設定で許可されると状態が変わるので、アプリに戻ってきたときなどに読み直す。
+    func refreshLaunchAtLogin() {
+        launchAtLoginState = LoginItemState(SMAppService.mainApp.status)
+    }
 
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
@@ -18,7 +26,7 @@ final class SettingsStore: ObservableObject {
         } catch {
             print("[AppPlanter] Launch at Login error: \(error.localizedDescription)")
         }
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        refreshLaunchAtLogin()
     }
 
     // MARK: - Terms of Service
@@ -94,7 +102,7 @@ final class SettingsStore: ObservableObject {
         self.agentOperateEnabled = ud.bool(forKey: Keys.agentOperateEnabled)
         self.agentApprovedClients = ud.stringArray(forKey: Keys.agentApprovedClients) ?? []
         self.agentExcludedAppIDs = ud.stringArray(forKey: Keys.agentExcludedAppIDs) ?? []
-        self.launchAtLogin      = SMAppService.mainApp.status == .enabled
+        self.launchAtLoginState = LoginItemState(SMAppService.mainApp.status)
     }
 
     // MARK: - Keys

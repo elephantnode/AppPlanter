@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import UserNotifications
+import ServiceManagement
 
 /// 設定の区分。メイン画面の設定タブの左カラムに並べる。
 enum SettingsPane: Hashable, CaseIterable {
@@ -97,6 +98,8 @@ private struct GeneralSettingsTab: View {
     var body: some View {
         GeneralSettingsForm(
             launchAtLogin: Binding(get: { store.launchAtLogin }, set: { store.setLaunchAtLogin($0) }),
+            launchAtLoginNeedsApproval: store.launchAtLoginState == .needsApproval,
+            onOpenLoginItems: { SMAppService.openSystemSettingsLoginItems() },
             showWindowAtLaunch: $store.showWindowAtLaunch,
             checkForUpdatesAutomatically: $store.checkForUpdatesAutomatically,
             helperStatus: helperManager.status, helperError: helperManager.lastErrorMessage,
@@ -108,7 +111,14 @@ private struct GeneralSettingsTab: View {
                 UndoChangesSection()
             }
         )
-        .onAppear { helperManager.refresh() }
+        .onAppear {
+            helperManager.refresh()
+            store.refreshLaunchAtLogin()
+        }
+        // システム設定で許可して戻ってきたら、すぐに反映する。
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            store.refreshLaunchAtLogin()
+        }
         .confirmationDialog("Uninstall the hosts helper?", isPresented: $isConfirmingUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) { Task { await helperManager.uninstall() } }
             Button("Cancel", role: .cancel) {}
@@ -120,6 +130,9 @@ private struct GeneralSettingsTab: View {
 
 struct GeneralSettingsForm<Language: View, Extra: View>: View {
     @Binding var launchAtLogin: Bool
+    /// 登録したが、システム設定の「バックグラウンドでの実行を許可」で OFF になっている。
+    var launchAtLoginNeedsApproval: Bool = false
+    var onOpenLoginItems: () -> Void = {}
     @Binding var showWindowAtLaunch: Bool
     @Binding var checkForUpdatesAutomatically: Bool
     let helperStatus: HostsHelperRegistration.Status
@@ -138,6 +151,17 @@ struct GeneralSettingsForm<Language: View, Extra: View>: View {
                 }
                 .accessibilityLabel("Launch at Login")
                 .accessibilityHint("Automatically start AppPlanter when you log in to your Mac.")
+                if launchAtLogin && launchAtLoginNeedsApproval {
+                    VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                        Label("macOS needs your approval", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Theme.warning)
+                        Text("AppPlanter will not open at login until you turn it on under Allow in the Background in System Settings > General > Login Items & Extensions.")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(Theme.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Open System Settings") { onOpenLoginItems() }
+                    }
+                }
                 Toggle(isOn: $showWindowAtLaunch) {
                     SettingsToggleLabel(title: "Show main window at launch", detail: "Open the main window automatically when AppPlanter starts.")
                 }

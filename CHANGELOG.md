@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Launch at Login** no longer turns itself back off without a word. When macOS registers
+  the login item but waits for your approval (AppPlanter is off under Allow in the
+  Background), the switch stays on, explains why AppPlanter will not open at login yet, and
+  offers **Open System Settings**. Coming back to AppPlanter after allowing it updates the
+  setting.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

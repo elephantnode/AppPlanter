@@ -223,6 +223,8 @@ Apps, groups, editors, and preferences are stored in `UserDefaults`, keyed by th
   - Set fixed Local URL in app settings for that entry.
 - Notifications not shown:
   - Enable notifications for AppPlanter in macOS Settings.
+- Launch at Login says "macOS needs your approval":
+  - The login item is registered, but macOS will not run it until you allow it. Click **Open System Settings** (or go to System Settings > General > Login Items & Extensions) and turn on AppPlanter under **Allow in the Background**. The warning goes away when you come back to AppPlanter.
 - Backup file reported as damaged:
   - A file written by a newer AppPlanter cannot be read by an older one. Update AppPlanter and import again.
 - Local domain does not open:
