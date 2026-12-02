@@ -42,7 +42,7 @@ nonisolated enum PrivateFiles {
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { return }
         try? fileManager.setAttributes(attributes, ofItemAtPath: root.path)
-        for name in ["logs", "backups", "https"] {
+        for name in ["logs", "backups", "https", "exports", "agent"] {
             let child = root.appendingPathComponent(name, isDirectory: true)
             if fileManager.fileExists(atPath: child.path, isDirectory: &isDirectory), isDirectory.boolValue {
                 try? fileManager.setAttributes(attributes, ofItemAtPath: child.path)

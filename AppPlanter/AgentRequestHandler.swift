@@ -28,6 +28,8 @@ nonisolated struct AgentSnapshot: Sendable {
     var logAccessEnabled: Bool
     var termsAccepted: Bool
     var operateEnabled: Bool = false
+    /// `export_logs` の書き出し先。テストでは一時フォルダにする。
+    var exportsDirectory: URL = LogExport.exportsDirectory
 }
 
 /// ソケットで受けた要求に答える。ログの読み取りと lsof はここで行うので、main actor の外で呼ぶ。
@@ -117,6 +119,30 @@ nonisolated enum AgentRequestHandler {
                 app: entry.app.name, text: chunk.text, cursor: chunk.cursor.text,
                 reset: chunk.reset, truncated: chunk.truncated, logFile: logFile.path
             ))
+
+        case .exportLogs:
+            let entry = try app(named: try string("app", in: params), in: snapshot)
+            guard let logFile = entry.logFile else {
+                throw AgentError(.internal, "The log folder is not available.")
+            }
+            var (text, truncated) = try LogExport.readTail(fileURL: logFile)
+            if let lines = params["lines"]?.intValue {
+                guard lines > 0 else { throw AgentError(.badRequest, "lines must be a positive number.") }
+                let tail = LogExport.lastLines(text, count: lines)
+                text = tail.text
+                truncated = truncated || tail.truncated
+            }
+            let header = LogExport.Header(
+                appName: entry.app.name, workingDirectory: entry.app.workingDirectory, command: entry.app.shellCommand,
+                startedAt: entry.runStart,
+                status: LogExport.statusDescription(ProcessRunOutcome.status(isRunning: entry.isRunning, last: entry.lastOutcome)),
+                url: entry.url, logFile: logFile.path, exportedAt: Date()
+            )
+            let url = try LogExport.write(LogExport.document(header: header, logText: text, truncated: truncated),
+                                          appName: entry.app.name, directory: snapshot.exportsDirectory)
+            let lineCount = text.split(separator: "\n", omittingEmptySubsequences: false).count - (text.hasSuffix("\n") ? 1 : 0)
+            return try JSONValue.encoding(AgentLogExport(app: entry.app.name, path: url.path,
+                                                         lines: max(lineCount, 0), truncated: truncated))
 
         case .listPorts:
             let running = snapshot.apps.compactMap { entry -> PortOwnerMatcher.RunningApp? in

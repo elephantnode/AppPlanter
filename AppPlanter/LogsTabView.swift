@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 struct LogsTabView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -85,6 +86,17 @@ struct LogsTabView: View {
             }
             .buttonStyle(SecondaryPillButtonStyle())
 
+            Button { copyForAI() } label: {
+                Label("Copy for AI", systemImage: "sparkles")
+            }
+            .buttonStyle(SecondaryPillButtonStyle())
+            .help("Copy the last \(LogExport.copyLines) lines with the app's name, folder, command, status, and URL, ready to paste into an AI chat.")
+
+            Button { exportLog() } label: {
+                Label("Export…", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(SecondaryPillButtonStyle())
+
             Button(role: .destructive) { processManager.clearSelectedLog() } label: {
                 Label("Clear Log", systemImage: "trash")
             }
@@ -92,6 +104,55 @@ struct LogsTabView: View {
         }
         .fixedSize()
         .disabled(logText.isEmpty)
+    }
+
+    private var selectedApp: DevApp? {
+        appStore.apps.first { $0.id == processManager.selectedLogAppID }
+    }
+
+    /// 書き出しの見出し。何のアプリの、いつの実行の、どんな状態のログかを添える。
+    private func exportHeader(for app: DevApp) -> LogExport.Header {
+        LogExport.Header(
+            appName: app.name, workingDirectory: app.workingDirectory, command: app.shellCommand,
+            startedAt: processManager.runStartDate(for: app),
+            status: LogExport.statusDescription(ProcessRunOutcome.status(
+                isRunning: processManager.isRunning(app: app), last: processManager.lastOutcomeByAppID[app.id])),
+            url: processManager.resolvedURL(for: app),
+            logFile: processManager.logFileURL(for: app)?.path,
+            exportedAt: Date()
+        )
+    }
+
+    /// 見出し付きで、末尾の行をクリップボードに入れる。AI のチャットにそのまま貼れる形。
+    private func copyForAI() {
+        guard let app = selectedApp else { return }
+        let tail = LogExport.lastLines(logText, count: LogExport.copyLines)
+        let document = LogExport.document(header: exportHeader(for: app), logText: tail.text, truncated: tail.truncated)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(document, forType: .string)
+    }
+
+    /// 見出し付きで、ログファイルの末尾（最大 2 MB）を、利用者が選んだ場所に書く。
+    private func exportLog() {
+        guard let app = selectedApp else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = LogExport.fileName(appName: app.name, date: Date())
+        panel.allowedContentTypes = [.log, .plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        var text = logText
+        var truncated = false
+        if let file = processManager.logFileURL(for: app), let tail = try? LogExport.readTail(fileURL: file) {
+            (text, truncated) = tail
+        }
+        let document = LogExport.document(header: exportHeader(for: app), logText: text, truncated: truncated)
+        do {
+            try Data(document.utf8).write(to: url, options: .atomic)
+            // ログには秘密情報が出ることがあるので、持ち主だけが読めるようにしておく。
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            processManager.launchAlert = AppLaunchAlertInfo(title: String(localized: "Could not export the log"),
+                                                            message: error.localizedDescription)
+        }
     }
 
     @ViewBuilder

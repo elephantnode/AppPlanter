@@ -196,7 +196,7 @@ final class AgentPermissionPolicyTests: XCTestCase {
                         let expected: AgentError.Code?
                         if !terms { expected = .termsNotAccepted }
                         else if !access { expected = .accessDisabled }
-                        else if method == .readLogs && !logs { expected = .logAccessDisabled }
+                        else if method.readsLogs && !logs { expected = .logAccessDisabled }
                         else if method.needsRequestsSwitch { expected = .requestsDisabled }
                         else { expected = nil }
                         XCTAssertEqual(error?.code, expected, "\(method) access=\(access) logs=\(logs) terms=\(terms)")

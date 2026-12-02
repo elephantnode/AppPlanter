@@ -14,6 +14,7 @@ usage: \(toolName) <command> [options]
   find [path]                 Find the app whose folder contains path (default: current folder)
   logs <app> [--tail N] [--since CURSOR] [--grep REGEX]
                               Print the end of an app's log; the next cursor goes to stderr
+  export <app> [--lines N]    Write the app's log, with a header, to a file and print its path
   ports [--registered]        List listening TCP ports and their owners
   hosts                       Show the local domains and hosts profiles
 
@@ -111,6 +112,15 @@ func runCLI(_ command: String, arguments: [String]) {
         }
         if let since { params["since"] = .string(since) }
         if let grep { params["grep"] = .string(grep) }
+    case "export":
+        let lines = option("--lines", in: &args)
+        guard let name = args.first else { fail("export needs an app name.\n\n\(usage)", code: 2) }
+        method = .exportLogs
+        params["app"] = .string(name)
+        if let lines {
+            guard let count = Int(lines), count > 0 else { fail("--lines needs a positive number.", code: 2) }
+            params["lines"] = .number(Double(count))
+        }
     case "ports":
         method = .listPorts
         if args.contains("--registered") { params["registered_only"] = .bool(true) }
@@ -220,6 +230,11 @@ func printHuman(_ method: AgentMethod, _ result: JSONValue) {
             if chunk.reset { FileHandle.standardError.write(Data("(the app was restarted; showing the end of the new log)\n".utf8)) }
             print(chunk.text, terminator: "")
             FileHandle.standardError.write(Data("cursor: \(chunk.cursor)\n".utf8))
+        }
+    case .exportLogs:
+        if let export = try? result.decoded(as: AgentLogExport.self) {
+            print(export.path)
+            if export.truncated { FileHandle.standardError.write(Data("(only the end of the log was included)\n".utf8)) }
         }
     case .listPorts:
         let ports = (try? result.decoded(as: [AgentPort].self)) ?? []

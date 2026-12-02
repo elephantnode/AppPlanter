@@ -333,6 +333,16 @@
         }
       }
     },
+    "Copy for AI" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 向けにコピー"
+          }
+        }
+      }
+    },
     "Copy JSON" : {
       "localizations" : {
         "ja" : {
@@ -349,6 +359,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CLAUDE.md / AGENTS.md 用の案内文をコピー"
+          }
+        }
+      }
+    },
+    "Copy the last %lld lines with the app's name, folder, command, status, and URL, ready to paste into an AI chat." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの名前、フォルダ、コマンド、状態、URL を付けて、末尾の %lld 行をコピーします。AI のチャットにそのまま貼り付けられます。"
+          }
+        }
+      }
+    },
+    "Could not export the log" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログを書き出せませんでした"
           }
         }
       }

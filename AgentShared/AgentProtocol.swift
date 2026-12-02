@@ -11,6 +11,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case readLogs = "read_logs"
     case listPorts = "list_ports"
     case getHostsState = "get_hosts_state"
+    case exportLogs = "export_logs"
 
     case startApp = "start_app"
     case stopApp = "stop_app"
@@ -38,7 +39,8 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
 
     var tier: Tier {
         switch self {
-        case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState, .getRequest: .read
+        case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState, .getRequest,
+             .exportLogs: .read
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
              .setDomainEnabled, .setHostsProfileEnabled: .operate
         case .requestRegisterApp, .requestDomain, .requestStopProcess: .request
@@ -49,12 +51,12 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     var needsRequestsSwitch: Bool { tier == .request || self == .getRequest }
 
     /// ログの中身を返すか。ログは別のスイッチで許可する。
-    var readsLogs: Bool { self == .readLogs }
+    var readsLogs: Bool { self == .readLogs || self == .exportLogs }
 
     /// 対象の登録アプリを `app` 引数で受けるか。アプリごとの除外の判定に使う。
     var targetsApp: Bool {
         switch self {
-        case .getApp, .readLogs, .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal,
+        case .getApp, .readLogs, .exportLogs, .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal,
              .openInBrowser, .setDomainEnabled, .requestDomain: true
         default: false
         }
@@ -240,6 +242,16 @@ nonisolated struct AgentLogChunk: Codable, Equatable, Sendable {
     /// 上限を超えたので、古い側を省いた。
     var truncated: Bool
     var logFile: String
+}
+
+/// `export_logs` で書き出したファイル。
+nonisolated struct AgentLogExport: Codable, Equatable, Sendable {
+    var app: String
+    /// 書き出したファイル。持ち主だけが読める（0600）。新しい順に 20 件だけ残る。
+    var path: String
+    var lines: Int
+    /// 上限（指定した行数か 2 MB）を超えたので、古い側を省いた。
+    var truncated: Bool
 }
 
 nonisolated struct AgentPort: Codable, Equatable, Sendable {
