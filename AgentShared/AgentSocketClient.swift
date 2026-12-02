@@ -51,6 +51,14 @@ nonisolated final class AgentSocketClient {
             throw .unavailable
         }
         self.descriptor = descriptor
+        self.defaultTimeout = timeout
+    }
+
+    private let defaultTimeout: TimeInterval
+
+    private func setReceiveTimeout(_ seconds: TimeInterval) {
+        var wait = timeval(tv_sec: Int(seconds), tv_usec: Int32((seconds - seconds.rounded(.down)) * 1_000_000))
+        setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
     }
 
     deinit {
@@ -58,8 +66,12 @@ nonisolated final class AgentSocketClient {
     }
 
     /// 要求を送り、同じ id の答えを返す。
-    func send(_ request: AgentRequest) throws(ClientError) -> AgentResponse {
+    ///
+    /// - Parameter timeout: この要求の答えを待つ秒数。起動して待つ操作のように、ふだんより長くかかるときに渡す。
+    func send(_ request: AgentRequest, timeout: TimeInterval? = nil) throws(ClientError) -> AgentResponse {
         guard let data = try? AgentLineCodec.encode(request) else { throw .invalidResponse }
+        if let timeout { setReceiveTimeout(timeout) }
+        defer { if timeout != nil { setReceiveTimeout(defaultTimeout) } }
         try writeAll(data)
         while true {
             let line = try readLine()

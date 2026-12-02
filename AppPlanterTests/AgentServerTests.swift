@@ -88,7 +88,7 @@ final class AgentRequestHandlerTests: XCTestCase {
 
     func testUnknownMethod() {
         let response = AgentRequestHandler.handle(
-            AgentRequest(id: 1, method: .hello, params: [:]).with(method: "start_app"), snapshot: snapshot(), ports: { [] })
+            AgentRequest(id: 1, method: .hello, params: [:]).with(method: "launch_rockets"), snapshot: snapshot(), ports: { [] })
         XCTAssertEqual(response.error?.code, .unknownMethod)
     }
 

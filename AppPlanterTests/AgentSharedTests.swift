@@ -92,7 +92,7 @@ final class MCPSessionTests: XCTestCase {
         XCTAssertNil(session.handle(message(nil, "notifications/initialized"), call: unused))
     }
 
-    func testToolsListHasEveryReadTool() {
+    func testToolsListHasEveryTool() {
         var session = MCPSession(serverVersion: "1")
         let reply = session.handle(message(2, "tools/list"), call: unused)
         guard case .array(let tools)? = reply?["result"]?["tools"] else { return XCTFail("no tools") }
@@ -133,6 +133,40 @@ final class MCPSessionTests: XCTestCase {
         }
     }
 
+    func testOperateToolArguments() {
+        var session = MCPSession(serverVersion: "1")
+        var received: AgentRequest?
+        let reply = session.handle(message(7, "tools/call", [
+            "name": .string("set_domain_enabled"),
+            "arguments": .object(["app": .string("web"), "enabled": .bool(true)]),
+        ])) { request in
+            received = request
+            return .success(id: request.id, .object([:]))
+        }
+        XCTAssertEqual(reply?["result"]?["isError"], .bool(false))
+        XCTAssertEqual(received?.method, "set_domain_enabled")
+        XCTAssertEqual(received?.params["enabled"], .bool(true))
+
+        for arguments: [String: JSONValue] in [
+            ["app": .string("web"), "enabled": .string("yes")],
+            ["app": .string("web")],
+        ] {
+            let bad = session.handle(message(8, "tools/call", [
+                "name": .string("set_domain_enabled"), "arguments": .object(arguments),
+            ]), call: unused)
+            XCTAssertEqual(bad?["result"]?["isError"], .bool(true), "\(arguments)")
+        }
+        let badTimeout = session.handle(message(9, "tools/call", [
+            "name": .string("start_app"), "arguments": .object(["app": .string("web"), "timeout": .number(2.5)]),
+        ]), call: unused)
+        XCTAssertEqual(badTimeout?["result"]?["isError"], .bool(true))
+    }
+
+    func testInstructionsMentionPermission() {
+        XCTAssertTrue(MCPToolCatalog.instructions.contains("approvalRequired"))
+        XCTAssertTrue(MCPToolCatalog.instructions.contains("never kill"))
+    }
+
     func testAgentErrorBecomesToolError() {
         var session = MCPSession(serverVersion: "1")
         let reply = session.handle(message(5, "tools/call", ["name": .string("list_apps")])) {
@@ -152,8 +186,8 @@ final class MCPSessionTests: XCTestCase {
 
 final class AgentPermissionPolicyTests: XCTestCase {
 
-    func testEveryCombination() {
-        for method in AgentMethod.allCases {
+    func testReadMethodsNeedTermsAccessAndLogSwitch() {
+        for method in AgentMethod.allCases where method.tier == .read {
             for access in [false, true] {
                 for logs in [false, true] {
                     for terms in [false, true] {
@@ -169,6 +203,83 @@ final class AgentPermissionPolicyTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testReadMethodsIgnoreOperateSettings() {
+        XCTAssertNil(AgentPermissionPolicy.check(method: .getApp, accessEnabled: true, logAccessEnabled: false,
+                                                 termsAccepted: true, operateEnabled: false, appExcluded: true,
+                                                 clientApproval: .denied))
+    }
+
+    func testOperateOrder() {
+        func code(operate: Bool, excluded: Bool, approval: AgentPermissionPolicy.ClientApproval,
+                  access: Bool = true, terms: Bool = true) -> AgentError.Code? {
+            AgentPermissionPolicy.check(method: .startApp, accessEnabled: access, logAccessEnabled: false,
+                                        termsAccepted: terms, operateEnabled: operate, appExcluded: excluded,
+                                        clientApproval: approval)?.code
+        }
+        XCTAssertEqual(code(operate: true, excluded: false, approval: .approved, terms: false), .termsNotAccepted)
+        XCTAssertEqual(code(operate: true, excluded: false, approval: .approved, access: false), .accessDisabled)
+        // スイッチが OFF なら、除外やクライアントの許可より先に断る（確認の画面を出さない）。
+        XCTAssertEqual(code(operate: false, excluded: true, approval: .unknown), .operateDisabled)
+        XCTAssertEqual(code(operate: true, excluded: true, approval: .unknown), .appExcluded)
+        XCTAssertEqual(code(operate: true, excluded: false, approval: .unknown), .approvalRequired)
+        XCTAssertEqual(code(operate: true, excluded: false, approval: .denied), .clientDenied)
+        XCTAssertNil(code(operate: true, excluded: false, approval: .approved))
+    }
+
+    func testEveryOperateMethodIsGated() {
+        for method in AgentMethod.allCases where method.tier == .operate {
+            XCTAssertEqual(AgentPermissionPolicy.check(method: method, accessEnabled: true, logAccessEnabled: true,
+                                                       termsAccepted: true)?.code, .operateDisabled, "\(method)")
+        }
+    }
+}
+
+final class AgentPortConflictTests: XCTestCase {
+
+    private func port(_ number: Int, pid: Int, group: Int? = nil, name: String = "node") -> PortInfo {
+        PortInfo(port: number, pid: pid, processGroupID: group ?? pid, processName: name, commandLine: "node server.js")
+    }
+
+    func testExpectedPortPrefersLoopbackConfiguredURL() {
+        XCTAssertEqual(AgentPortConflict.expectedPort(configuredURL: "http://localhost:4000", lastDetectedPort: 3000), 4000)
+        XCTAssertEqual(AgentPortConflict.expectedPort(configuredURL: "https://web.test", lastDetectedPort: 3000), 3000)
+        XCTAssertEqual(AgentPortConflict.expectedPort(configuredURL: nil, lastDetectedPort: nil), nil)
+    }
+
+    func testOtherProcessBlocks() {
+        let ports = [port(3000, pid: 900, name: "ruby")]
+        XCTAssertEqual(AgentPortConflict.blocker(port: 3000, ports: ports, ownProcessGroups: [])?.pid, 900)
+        XCTAssertNil(AgentPortConflict.blocker(port: 3001, ports: ports, ownProcessGroups: []))
+        XCTAssertNil(AgentPortConflict.blocker(port: nil, ports: ports, ownProcessGroups: []))
+    }
+
+    func testOwnProcessGroupDoesNotBlock() {
+        let ports = [port(3000, pid: 5001, group: 5000)]
+        XCTAssertNil(AgentPortConflict.blocker(port: 3000, ports: ports, ownProcessGroups: [5000]))
+    }
+
+    func testDescriptionNamesTheProcess() {
+        let text = AgentPortConflict.describe(port(3000, pid: 42, name: "ruby"))
+        XCTAssertTrue(text.contains("3000") && text.contains("ruby") && text.contains("42"), text)
+    }
+}
+
+final class AgentReadinessTests: XCTestCase {
+
+    func testChecks() {
+        XCTAssertEqual(AgentReadiness.check(detectedURL: "http://localhost:3000", configuredURL: nil, elapsed: 0), .probe(port: 3000))
+        XCTAssertEqual(AgentReadiness.check(detectedURL: nil, configuredURL: "https://staging.example.com", elapsed: 1), .notYet)
+        XCTAssertEqual(AgentReadiness.check(detectedURL: nil, configuredURL: "https://staging.example.com", elapsed: 3), .ready)
+        XCTAssertEqual(AgentReadiness.check(detectedURL: "https://web.test", configuredURL: nil, elapsed: 0), .ready)
+        XCTAssertEqual(AgentReadiness.check(detectedURL: nil, configuredURL: nil, elapsed: 60), .notYet)
+    }
+
+    func testTimeoutIsClamped() {
+        XCTAssertEqual(AgentReadiness.timeout(nil), 45)
+        XCTAssertEqual(AgentReadiness.timeout(0), 1)
+        XCTAssertEqual(AgentReadiness.timeout(600), 120)
     }
 }
 

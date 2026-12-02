@@ -2,7 +2,7 @@ import Foundation
 
 // アプリとツール（appplanter-agent）がソケットでやり取りする要求と応答。1 行に 1 つの JSON を書く。
 
-/// ソケットで呼べるメソッド。第 1 段階は読み取りだけ。
+/// ソケットで呼べるメソッド。
 nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case hello
     case listApps = "list_apps"
@@ -12,8 +12,42 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case listPorts = "list_ports"
     case getHostsState = "get_hosts_state"
 
+    case startApp = "start_app"
+    case stopApp = "stop_app"
+    case restartApp = "restart_app"
+    case openInEditor = "open_in_editor"
+    case openInTerminal = "open_in_terminal"
+    case openInBrowser = "open_in_browser"
+    case setDomainEnabled = "set_domain_enabled"
+    case setHostsProfileEnabled = "set_hosts_profile_enabled"
+
+    /// 何を許せば呼べるか（docs/AI_AGENTS.md の段階）。
+    enum Tier: Sendable {
+        /// 読むだけ。
+        case read
+        /// 登録済みのアプリを、人がボタンを押すのと同じ範囲で操作する。
+        case operate
+    }
+
+    var tier: Tier {
+        switch self {
+        case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState: .read
+        case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
+             .setDomainEnabled, .setHostsProfileEnabled: .operate
+        }
+    }
+
     /// ログの中身を返すか。ログは別のスイッチで許可する。
     var readsLogs: Bool { self == .readLogs }
+
+    /// 対象の登録アプリを `app` 引数で受けるか。アプリごとの除外の判定に使う。
+    var targetsApp: Bool {
+        switch self {
+        case .getApp, .readLogs, .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal,
+             .openInBrowser, .setDomainEnabled: true
+        default: false
+        }
+    }
 }
 
 /// 要求を送ってきたクライアント（MCP なら Claude Code など）の名乗り。記録と表示にだけ使い、信用はしない。
@@ -50,6 +84,20 @@ nonisolated struct AgentError: Codable, Equatable, Error, Sendable {
         case ambiguousApp
         case versionMismatch
         case badRequest
+        /// 設定 > AI エージェントで、起動・停止が OFF。
+        case operateDisabled
+        /// このクライアントは、まだ操作を許可されていない。AppPlanter が利用者に確認を出した。
+        case approvalRequired
+        /// 利用者がこのクライアントの操作を断った。
+        case clientDenied
+        /// このアプリは、エージェントに操作させない設定。
+        case appExcluded
+        /// アプリが使うはずのポートを、ほかのプロセスが使っている。
+        case portInUse
+        /// hosts を書けない（ヘルパーが無い、適用中など）。
+        case hostsUnavailable
+        /// 操作が失敗した（起動できない、開けないなど）。
+        case failed
         case `internal`
     }
 
@@ -119,6 +167,19 @@ nonisolated struct AgentApp: Codable, Equatable, Sendable {
     var command: String?
     /// 今の実行を始めた時刻（ISO 8601）。
     var startedAt: String?
+}
+
+/// 操作の結果。
+nonisolated struct AgentOperationResult: Codable, Equatable, Sendable {
+    /// 操作した後のアプリ。
+    var app: AgentApp?
+    /// 起動して待ったとき、準備ができたか。
+    var ready: Bool?
+    /// 開ける URL。
+    var url: String?
+    var note: String?
+    /// すぐ落ちたときの、ログの末尾。
+    var logTail: String?
 }
 
 nonisolated struct AgentFindResult: Codable, Equatable, Sendable {
