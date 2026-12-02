@@ -8,7 +8,7 @@ enum MainTab: Hashable, CaseIterable {
     case logs
     case ports
     case hosts
-    /// 開発の応援。アイコン列では設定のすぐ上に置く。開いてもブラウザは開かず、画面のボタンで開く。
+    /// 開発の応援。アイコン列では、ヘルプの下（いちばん下）に置く。開いてもブラウザは開かず、画面のボタンで開く。
     case support
     /// アイコン列では、ほかのタブと分けて下端に置く。
     case settings
@@ -299,16 +299,16 @@ private struct NavigationRail: View {
 
             Spacer()
 
-            RailButton(title: MainTab.support.title, systemImage: MainTab.support.systemImage, isSelected: selectedTab == .support) {
-                selectedTab = .support
-            }
-
             RailButton(title: MainTab.settings.title, systemImage: MainTab.settings.systemImage, isSelected: selectedTab == .settings) {
                 selectedTab = .settings
             }
 
             RailButton(title: String(localized: "AppPlanter Help"), systemImage: "questionmark.circle") {
                 openWindow(id: "help")
+            }
+
+            RailButton(title: MainTab.support.title, systemImage: MainTab.support.systemImage, isSelected: selectedTab == .support) {
+                selectedTab = .support
             }
             .padding(.bottom, 14)
         }
