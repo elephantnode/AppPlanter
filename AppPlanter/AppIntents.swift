@@ -1,5 +1,6 @@
 import Foundation
 import AppIntents
+import AppKit
 
 /// ショートカット・Spotlight・Siri からの操作の窓口。
 ///
@@ -22,18 +23,28 @@ final class AppIntentBridge {
         var openWhenReady: (DevApp, @escaping (String) -> Void) -> Void
     }
 
-    enum Failure: Error, CustomLocalizedStringResourceConvertible {
+    enum Failure: Error, Equatable, CustomLocalizedStringResourceConvertible {
         case notReady
         case termsNotAccepted
         case appNotFound
+        /// macOS が、動いている AppPlanter とは別のコピー（Xcode のビルドなど）を起動した。そのコピーは
+        /// 同時起動の防止ですぐ終わるので、ここでは何もできない。
+        case otherCopyRunning(path: String)
 
         var localizedStringResource: LocalizedStringResource {
             switch self {
             case .notReady: "AppPlanter is still starting. Try again in a moment."
             case .termsNotAccepted: "Open AppPlanter and accept the terms of use first."
             case .appNotFound: "This app is no longer registered in AppPlanter."
+            case .otherCopyRunning(let path):
+                "macOS opened another copy of AppPlanter, but AppPlanter is already running from \(path). Remove or eject the other copies of AppPlanter, such as builds left by Xcode or a mounted disk image, then try again."
             }
         }
+    }
+
+    /// 動いている AppPlanter が別にいれば、その場所。インテントを受けたのがこのコピーなら nil。
+    var otherRunningCopy: () -> String? = {
+        AppDelegate.earlierInstance.map { $0.bundleURL?.path ?? "AppPlanter" }
     }
 
     private(set) var actions: Actions?
@@ -44,6 +55,8 @@ final class AppIntentBridge {
 
     /// つながるまで最大 `timeout` 秒待つ。
     func ready(timeout: Duration = .seconds(5)) async throws -> Actions {
+        // 別のコピーとして起動されたなら、待ってもつながらない。何が起きているかを伝える。
+        if let path = otherRunningCopy() { throw Failure.otherCopyRunning(path: path) }
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
         while actions == nil, clock.now < deadline {

@@ -229,6 +229,8 @@ plant add --cmd "npm run dev"
   - ログに `Operation not permitted` と出る場合は、macOS がフォルダへのアクセスを止めている可能性があります。システム設定 > プライバシーとセキュリティ > ファイルとフォルダ で AppPlanter を許可してください。
 - URL が検出されない場合:
   - そのアプリの設定で固定の Local URL を設定してください。
+- ショートカットや Siri が何もしない、または別の AppPlanter が動いていると答える場合:
+  - macOS が、同じ版の別の AppPlanter（Xcode の DerivedData のビルドや、マウントしたままのディスクイメージの中のアプリ）を選んでいます。ディスクイメージを取り出し、ほかのコピーを消すか移して、アプリケーションフォルダのものだけにしてください。開発者は `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <コピーの場所>` で、ビルドの登録を外せます。
 - 「ログイン時に起動」に「macOS の承認が必要です」と出る場合:
   - ログイン項目は登録されていますが、許可するまで macOS は起動しません。**システム設定を開く** を押し（または システム設定 > 一般 > ログイン項目と機能拡張 を開き）、**バックグラウンドでの実行を許可** で AppPlanter を ON にしてください。AppPlanter に戻ると、案内は消えます。
 - 通知が表示されない場合:

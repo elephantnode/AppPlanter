@@ -603,6 +603,16 @@
         }
       }
     },
+    "macOS opened another copy of AppPlanter, but AppPlanter is already running from %@. Remove or eject the other copies of AppPlanter, such as builds left by Xcode or a mounted disk image, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS が別の AppPlanter を開きましたが、AppPlanter はすでに %@ で動いています。Xcode が残したビルドや、マウントしたままのディスクイメージなど、ほかの AppPlanter を消すか取り出してから、もう一度試してください。"
+          }
+        }
+      }
+    },
     "No agents yet. AppPlanter asks you the first time an agent tries to start or stop an app." : {
       "localizations" : {
         "ja" : {

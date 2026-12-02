@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shortcuts, Spotlight, and Siri.** AppPlanter adds Start App, Start and Open App, Stop
   App, and Open App in Browser actions. Each asks which registered app to use and does the
   same as the matching menu bar item, without bringing AppPlanter to the front. Opening
-  waits until the app answers, and a stopped app is not opened. They work only after the terms
+  waits until the app answers, and a stopped app is not opened. When macOS opens another
+  copy of AppPlanter for a shortcut (an Xcode build or a mounted disk image), the shortcut
+  says so instead of doing nothing. They work only after the terms
   of use are accepted, and are separate from the AI agent settings.
 - **Git worktrees for agents.** `find_app_for_path` recognizes a git worktree of a
   registered app (by reading its `.git` file, without running git) and returns the

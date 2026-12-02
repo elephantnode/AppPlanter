@@ -231,6 +231,8 @@ Apps, groups, editors, and preferences are stored in `UserDefaults`, keyed by th
   - Set fixed Local URL in app settings for that entry.
 - Notifications not shown:
   - Enable notifications for AppPlanter in macOS Settings.
+- A shortcut or Siri does nothing, or says another copy of AppPlanter is running:
+  - macOS chose a different copy of AppPlanter with the same version — a build in Xcode's DerivedData, or the app on a disk image that is still mounted. Eject the disk image and delete or move the other copies, so that only the one in Applications is left. Developers can unregister a build with `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u <path to the copy>`.
 - Launch at Login says "macOS needs your approval":
   - The login item is registered, but macOS will not run it until you allow it. Click **Open System Settings** (or go to System Settings > General > Login Items & Extensions) and turn on AppPlanter under **Allow in the Background**. The warning goes away when you come back to AppPlanter.
 - Backup file reported as damaged:

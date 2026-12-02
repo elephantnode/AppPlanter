@@ -18,6 +18,7 @@ final class AppIntentBridgeTests: XCTestCase {
 
     private func bridge(terms: Bool = true, recorder: Recorder, startWorks: Bool = true) -> AppIntentBridge {
         let bridge = AppIntentBridge()
+        bridge.otherRunningCopy = { nil }
         let apps = [web, empty]
         bridge.connect(AppIntentBridge.Actions(
             apps: { apps },
@@ -68,9 +69,24 @@ final class AppIntentBridgeTests: XCTestCase {
         XCTAssertTrue(recorder.started.isEmpty)
     }
 
+    func testAnotherRunningCopyIsReported() async {
+        let bridge = AppIntentBridge()
+        bridge.otherRunningCopy = { "/Applications/AppPlanter.app" }
+        do {
+            _ = try await bridge.ready(timeout: .milliseconds(100))
+            XCTFail("expected otherCopyRunning")
+        } catch let failure as AppIntentBridge.Failure {
+            XCTAssertEqual(failure, .otherCopyRunning(path: "/Applications/AppPlanter.app"))
+        } catch {
+            XCTFail("unexpected \(error)")
+        }
+    }
+
     func testNotConnectedTimesOut() async {
         do {
-            _ = try await AppIntentBridge().ready(timeout: .milliseconds(200))
+            let lonely = AppIntentBridge()
+            lonely.otherRunningCopy = { nil }
+            _ = try await lonely.ready(timeout: .milliseconds(200))
             XCTFail("expected notReady")
         } catch AppIntentBridge.Failure.notReady {
         } catch {
