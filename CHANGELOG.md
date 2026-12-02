@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **AI agents can operate your apps.** With the new **Allow agents to start and stop apps**
+  switch in Settings > AI Agents (off by default), agents can start, stop, and restart
+  registered apps — `start_app` waits until the server answers and returns its URL, or the
+  exit code and the end of the log if it stopped — open them in an editor, terminal, or
+  browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you
+  the first time each agent tries, lists the agents you allowed so you can remove them, and
+  lets you list apps agents cannot operate. Agents still cannot register apps, change
+  commands, or run any other command.
+- Before an agent starts an app, AppPlanter checks that no other process holds the app's
+  port, and names that process instead of letting the server move to another port.
+- `appplanter-agent` gains `start`, `stop`, `restart`, `open`, `terminal`, `browser`,
+  `domain`, and `profile` commands. The skill and the MCP instructions now tell agents to
+  use them, and to stop only the apps they started.
+
+### Changed
+- The terms of use describe what agents can do once you allow them to operate apps.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

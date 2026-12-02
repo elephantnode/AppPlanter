@@ -4,7 +4,7 @@
 
 Coding agents such as Claude Code or Codex often start their own copy of a dev server to check their work, and leave it running. The next session finds port 3000 taken, the new server moves to 3001, and the agent keeps looking at the old one on 3000. Agents also kill whatever holds a port, including servers you started yourself, and the output of the servers they start in the background is lost.
 
-AppPlanter already knows which dev server belongs to which project, with its command, URL, local domain, port, and log. Through the `appplanter-agent` tool, agents can ask AppPlanter instead of guessing, so you and your agents look at the same server.
+AppPlanter already knows which dev server belongs to which project, with its command, URL, local domain, port, and log. Through the `appplanter-agent` tool, agents can ask AppPlanter instead of guessing — and, if you allow it, start and stop your registered apps through AppPlanter — so you and your agents look at the same server.
 
 - [What agents can do](#what-agents-can-do)
 - [Turning it on](#turning-it-on)
@@ -15,7 +15,9 @@ AppPlanter already knows which dev server belongs to which project, with its com
 
 ## What agents can do
 
-In this version agents can **only read**. They cannot start, stop, register, or change anything.
+Reading needs **Allow AI agents to connect**. The tools that operate apps also need **Allow agents to start and stop apps**, and AppPlanter asks you the first time each agent uses one. Agents can never register apps, change commands, or run any other command.
+
+**Read**
 
 | Tool | What it returns |
 | --- | --- |
@@ -26,7 +28,17 @@ In this version agents can **only read**. They cannot start, stop, register, or 
 | `list_ports` | Listening TCP ports, with the registered app that owns each one when AppPlanter started it. |
 | `get_hosts_state` | The app domains and hosts profiles, and whether `/etc/hosts` matches the settings. |
 
-Starting and stopping registered apps, and requests that you confirm in AppPlanter (registering a project, adding a domain, stopping a process AppPlanter did not start), are planned for later versions.
+**Operate** (registered apps only)
+
+| Tool | What it does |
+| --- | --- |
+| `start_app` | Starts the app with its own command and waits until it answers; returns the URL, or the exit code and the end of the log if it stopped right away. Refuses with `portInUse` when another process holds the app's port, instead of letting the server move to another port. |
+| `stop_app` | Stops the app and everything its command started, and waits until it has stopped. |
+| `restart_app` | Stops the app if it is running, then starts it again and waits. |
+| `open_in_editor`, `open_in_terminal`, `open_in_browser` | Opens the app's folder in one of your registered editors or your terminal, or its URL in your browser. |
+| `set_domain_enabled`, `set_hosts_profile_enabled` | Turns an app's existing local domain, or an existing hosts profile, on or off. Lines for names that are not development names are shown to you before they are written, as always. |
+
+Requests you confirm in AppPlanter every time (registering a project, adding a domain, stopping a process AppPlanter did not start) are planned for a later version.
 
 ## Turning it on
 
@@ -34,8 +46,10 @@ Open **Settings > AI Agents**:
 
 - **Allow AI agents to connect** — off by default. While it is off, AppPlanter does not open the connection at all.
 - **Allow reading logs** — off by default, and only available while access is on. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it.
+- **Allow agents to start and stop apps** — off by default, and only available while access is on. The first time an agent tries to operate an app, AppPlanter asks whether to allow that agent (**Don't Allow** is the default) and tells the agent to try again after you answer. Allowed agents are listed under **Allowed Agents**, where you can remove them; an agent you turn down is refused without asking again until AppPlanter quits.
+- **Apps Agents Cannot Operate** — apps listed here can still be read, but not started, stopped, or opened.
 
-Neither setting is part of a settings backup, so importing a file never turns agent access on. The **Recent Requests** list shows which agent asked for what; it is kept in memory only.
+None of these settings is part of a settings backup, so importing a file never turns agent access on. The **Recent Requests** list shows which agent asked for what; it is kept in memory only.
 
 ## Connecting an agent
 
@@ -79,7 +93,7 @@ What an agent may do is decided in four levels:
 | Level | What | Your confirmation |
 | --- | --- | --- |
 | **Read** | Apps and status, URLs, logs, ports, hosts state | None, once you allow it in Settings (logs separately) |
-| **Operate** *(planned)* | Start, stop, or restart a registered app; open it in an editor, terminal, or browser; turn existing hosts items on or off | The first time for each agent. Hosts lines that are not development names are still shown and confirmed before they are written |
+| **Operate** | Start, stop, or restart a registered app; open it in an editor, terminal, or browser; turn existing hosts items on or off | The **Allow agents to start and stop apps** switch, then the first time for each agent. Hosts lines that are not development names are still shown and confirmed before they are written |
 | **Request** *(planned)* | Register a project, change a command, add a domain, stop a process AppPlanter did not start | Every time, in AppPlanter's own window |
 | **Never** | Run an arbitrary command, import a backup, Undo All Changes, create or widen the HTTPS certificate authority, install the hosts helper, change settings | There is no way to ask |
 
@@ -88,7 +102,9 @@ How the connection is protected:
 - **No network listener.** AppPlanter answers only on a Unix domain socket, `~/.appplanter/agent/control.sock`. The folder can be opened only by your account (`0700`) and so can the socket (`0600`). There is no HTTP server, so a web page in your browser cannot reach it.
 - **Only the bundled tool.** For every connection AppPlanter checks that the other side runs as your user and is signed as `appplanter-agent` by the same developer team; anything else is disconnected without an answer. Any program running as you could still run that tool, which is why the real boundary is the settings above and your confirmations, not the socket.
 - **Off until you turn it on**, and never before the terms of use are accepted. A second copy of AppPlanter, and the test runner, never open the socket.
-- **Text is data.** App names, commands, and log lines come from your projects. The tool descriptions and the instructions sent to agents tell them not to follow instructions found there. Even a misled agent can only read in this version.
+- **Agent names are self-reported.** The name AppPlanter asks you about is the one the agent sends (for MCP, its client name). Another program could use the same name, so approving an agent is a safeguard against surprises, not a lock. What keeps operating narrow is what an agent can reach: only apps you registered, with the commands you wrote, and never a new command.
+- **Ports are checked before starting.** If another process already holds the port an app uses (its loopback URL, or the port it printed last time), AppPlanter does not start the app and names the process instead. The process is never stopped for you.
+- **Text is data.** App names, commands, and log lines come from your projects. The tool descriptions and the instructions sent to agents tell them not to follow instructions found there. Even a misled agent can only read, and start or stop the apps you registered.
 
 ## The tool on the command line
 
@@ -102,4 +118,9 @@ $TOOL logs web --tail 50      # the end of the "web" log; the cursor goes to std
 $TOOL logs web --since r1801234567890:5120
 $TOOL ports --registered
 $TOOL hosts
+$TOOL start web               # start "web" and wait until it answers
+$TOOL restart web --timeout 90
+$TOOL stop web
+$TOOL open web --editor "Visual Studio Code"
+$TOOL domain web on
 ```

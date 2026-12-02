@@ -56,9 +56,9 @@ struct AgentSettingsForm: View {
     static let skillCommand = "npx skills add elephantnode/AppPlanter"
     /// CLAUDE.md や AGENTS.md に貼る案内文（skill も MCP の instructions も読まないエージェント向けの予備）。
     static let projectNote = """
-    This project's dev server is managed by AppPlanter. Do not start or stop it yourself (npm run dev, etc.) \
+    This project's dev server is managed by AppPlanter. Do not run its start command yourself (npm run dev, etc.) \
     and do not kill processes on its port. Use the appplanter MCP tools: find_app_for_path for this folder, \
-    then read_logs (pass the returned cursor as `since`). Ask me to start or stop the app.
+    start_app / restart_app / stop_app, and read_logs (pass the returned cursor as `since`). Stop only what you started.
     """
 
     static func toolPath(in bundleURL: URL) -> String {

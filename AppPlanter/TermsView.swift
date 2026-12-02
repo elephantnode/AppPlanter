@@ -109,7 +109,7 @@ struct TermsPresentation: View {
                     }
 
                     TermsSection(title: "AI Agents") {
-                        Text("If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. What they read is sent to the company that runs each agent, under its own terms. Both settings are off until you turn them on.")
+                        Text("If you turn on AI agent access, the coding agents you connect can read your registered apps, their status, URLs, ports, and local domains, and — if you also allow it — your apps' logs. If you allow it as well, they can start, stop, and open your registered apps and turn existing hosts items on or off. What they read is sent to the company that runs each agent, under its own terms. All of these settings are off until you turn them on.")
                     }
 
                     TermsSection(title: "License") {
