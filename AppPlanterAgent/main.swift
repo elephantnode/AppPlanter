@@ -28,13 +28,21 @@ usage: \(toolName) <command> [options]
   domain <app> on|off         Turn the app's existing local domain on or off
   profile <name|id> on|off    Turn an existing hosts profile on or off
 
+  request register [--dir PATH] [--name NAME] [--cmd CMD] [--url URL] [--group NAME]
+                              Ask to register a project (default: the current folder)
+  request domain <app> <hostname>
+                              Ask to give an app a development domain such as myapp.test
+  request stop-port <port>    Ask to stop a process AppPlanter did not start
+  request status <id>         See whether a request was approved or declined
+
   version                     Print the tool and protocol version
 
   --json                      Print the raw JSON answer (all commands except mcp)
 
 AI agent access must be on in AppPlanter: Settings > AI Agents. Starting, stopping,
 opening, and turning hosts items on or off also need "Allow agents to start and stop apps",
-and AppPlanter asks you once before this tool may operate apps.
+and AppPlanter asks you once before this tool may operate apps. Requests need
+"Accept requests from agents", and you review each one in AppPlanter.
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -128,6 +136,34 @@ func runCLI(_ command: String, arguments: [String]) {
         method = .openInEditor
         params["app"] = .string(name)
         if let editor { params["editor"] = .string(editor) }
+    case "request":
+        guard let sub = args.first else { fail("request needs register, domain, stop-port, or status.\n\n\(usage)", code: 2) }
+        args.removeFirst()
+        switch sub {
+        case "register":
+            method = .requestRegisterApp
+            params["dir"] = .string(option("--dir", in: &args) ?? FileManager.default.currentDirectoryPath)
+            for (flag, key) in [("--name", "name"), ("--cmd", "cmd"), ("--url", "url"), ("--group", "group")] {
+                if let value = option(flag, in: &args) { params[key] = .string(value) }
+            }
+        case "domain":
+            guard args.count >= 2 else { fail("request domain needs an app and a host name.\n\n\(usage)", code: 2) }
+            method = .requestDomain
+            params["app"] = .string(args[0])
+            params["hostname"] = .string(args[1])
+        case "stop-port":
+            guard let text = args.first, let port = Int(text), port > 0 else {
+                fail("request stop-port needs a port number.\n\n\(usage)", code: 2)
+            }
+            method = .requestStopProcess
+            params["port"] = .number(Double(port))
+        case "status":
+            guard let id = args.first else { fail("request status needs a request id.\n\n\(usage)", code: 2) }
+            method = .getRequest
+            params["id"] = .string(id)
+        default:
+            fail("Unknown request: \(sub)\n\n\(usage)", code: 2)
+        }
     case "domain", "profile":
         guard args.count >= 2, ["on", "off"].contains(args[1]) else {
             fail("\(command) needs a name and on or off.\n\n\(usage)", code: 2)
@@ -189,6 +225,15 @@ func printHuman(_ method: AgentMethod, _ result: JSONValue) {
         let ports = (try? result.decoded(as: [AgentPort].self)) ?? []
         for port in ports {
             print("\(port.port)  \(port.processName) (pid \(port.pid))  \(port.appName ?? "-")")
+        }
+    case .requestRegisterApp, .requestDomain, .requestStopProcess, .getRequest:
+        if let status = try? result.decoded(as: AgentRequestStatus.self) {
+            print("request \(status.id): \(status.status.rawValue)")
+            if let note = status.note { print(note) }
+            if let appID = status.appID, status.status == .approved { print("app: \(appID)") }
+            if status.status == .pending {
+                print("Review it in AppPlanter, then check with: \(toolName) request status \(status.id)")
+            }
         }
     case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
          .setDomainEnabled, .setHostsProfileEnabled:
