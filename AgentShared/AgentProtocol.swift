@@ -12,6 +12,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     case listPorts = "list_ports"
     case getHostsState = "get_hosts_state"
     case exportLogs = "export_logs"
+    case listStrayServers = "list_stray_servers"
 
     case startApp = "start_app"
     case stopApp = "stop_app"
@@ -40,7 +41,7 @@ nonisolated enum AgentMethod: String, CaseIterable, Codable, Sendable {
     var tier: Tier {
         switch self {
         case .hello, .listApps, .getApp, .findAppForPath, .readLogs, .listPorts, .getHostsState, .getRequest,
-             .exportLogs: .read
+             .exportLogs, .listStrayServers: .read
         case .startApp, .stopApp, .restartApp, .openInEditor, .openInTerminal, .openInBrowser,
              .setDomainEnabled, .setHostsProfileEnabled: .operate
         case .requestRegisterApp, .requestDomain, .requestStopProcess: .request
@@ -262,6 +263,19 @@ nonisolated struct AgentPort: Codable, Equatable, Sendable {
     /// このポートを使っている登録アプリ。AppPlanter が起動していないプロセスなら nil。
     var appID: String?
     var appName: String?
+    /// AppPlanter が起動していないが、この登録アプリのフォルダで動いている（持ち主のいない dev サーバー）。
+    var strayAppName: String?
+}
+
+/// 登録アプリのフォルダで動いているのに、AppPlanter が起動していないサーバー。
+nonisolated struct AgentStrayServer: Codable, Equatable, Sendable {
+    var port: Int
+    var pid: Int
+    var processName: String
+    var command: String?
+    var workingDirectory: String
+    var appID: String
+    var appName: String
 }
 
 nonisolated struct AgentHostsState: Codable, Equatable, Sendable {

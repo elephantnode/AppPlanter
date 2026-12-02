@@ -38,7 +38,8 @@ nonisolated enum AgentRequestHandler {
     static func handle(
         _ request: AgentRequest,
         snapshot: AgentSnapshot,
-        ports: () -> [PortInfo] = { PortManager.fetchListeningPorts() }
+        ports: () -> [PortInfo] = { PortManager.fetchListeningPorts() },
+        workingDirectories: ([PortInfo]) -> [Int: String] = { PortManager.workingDirectories(of: $0) }
     ) -> AgentResponse {
         guard let method = AgentMethod(rawValue: request.method) else {
             return .failure(id: request.id, AgentError(.unknownMethod, "Unknown method: \(request.method)"))
@@ -52,7 +53,8 @@ nonisolated enum AgentRequestHandler {
             return .failure(id: request.id, denied)
         }
         do {
-            let result = try answer(method, params: request.params, snapshot: snapshot, ports: ports)
+            let result = try answer(method, params: request.params, snapshot: snapshot, ports: ports,
+                                    workingDirectories: workingDirectories)
             return .success(id: request.id, result)
         } catch let error as AgentError {
             return .failure(id: request.id, error)
@@ -67,7 +69,8 @@ nonisolated enum AgentRequestHandler {
         _ method: AgentMethod,
         params: [String: JSONValue],
         snapshot: AgentSnapshot,
-        ports: () -> [PortInfo]
+        ports: () -> [PortInfo],
+        workingDirectories: ([PortInfo]) -> [Int: String]
     ) throws -> JSONValue {
         switch method {
         case .hello:
@@ -153,13 +156,28 @@ nonisolated enum AgentRequestHandler {
                 )
             }
             let registeredOnly = params["registered_only"]?.boolValue ?? false
-            let list = ports().compactMap { port -> AgentPort? in
+            let listening = ports()
+            let strays = StrayServerFinder.find(ports: listening, workingDirectories: workingDirectories(listening),
+                                                apps: snapshot.apps.map(\.app), owners: running)
+            let list = listening.compactMap { port -> AgentPort? in
                 let owner = PortOwnerMatcher.owner(of: port, in: running)
                 if registeredOnly && owner == nil { return nil }
+                let stray = strays.first { $0.pid == port.pid && $0.port == port.port }
                 return AgentPort(port: port.port, pid: port.pid, processName: port.processName,
-                                 command: port.commandLine, appID: owner?.id.uuidString, appName: owner?.name)
+                                 command: port.commandLine, appID: owner?.id.uuidString, appName: owner?.name,
+                                 strayAppName: stray?.appName)
             }
             return try JSONValue.encoding(list)
+
+        case .listStrayServers:
+            let running = runningApps(snapshot)
+            let listening = ports()
+            let strays = StrayServerFinder.find(ports: listening, workingDirectories: workingDirectories(listening),
+                                                apps: snapshot.apps.map(\.app), owners: running)
+            return try JSONValue.encoding(strays.map {
+                AgentStrayServer(port: $0.port, pid: $0.pid, processName: $0.processName, command: $0.command,
+                                 workingDirectory: $0.workingDirectory, appID: $0.appID.uuidString, appName: $0.appName)
+            })
 
         case .getHostsState:
             return try JSONValue.encoding(hostsState(snapshot))
@@ -173,6 +191,14 @@ nonisolated enum AgentRequestHandler {
     }
 
     // MARK: - 組み立て
+
+    static func runningApps(_ snapshot: AgentSnapshot) -> [PortOwnerMatcher.RunningApp] {
+        snapshot.apps.compactMap { entry in
+            guard let pid = entry.pid else { return nil }
+            return PortOwnerMatcher.RunningApp(id: entry.app.id, name: entry.app.name, pid: pid,
+                                               detectedPort: PortOwnerMatcher.port(fromURLString: entry.detectedURL))
+        }
+    }
 
     static func agentApp(_ entry: AgentSnapshot.App, includeCommand: Bool) -> AgentApp {
         AgentApp(

@@ -27,6 +27,8 @@ final class AgentOperator {
         /// 開くときの URL（ドメインと HTTPS を反映したもの）。
         var openURL: (DevApp) -> String?
         var listeningPorts: () async -> [PortInfo]
+        /// プロセスの作業フォルダ。ポートを使っているのがこのアプリの古いコピーかを見分けるのに使う。
+        var workingDirectory: (Int) -> String? = { ProcessWorkingDirectory.path(pid: $0) }
         var isListening: (UInt16) async -> Bool
         var editors: () -> [EditorApp]
         var openInEditor: (DevApp, EditorApp, @escaping @MainActor (String) -> Void) -> Void
@@ -59,7 +61,12 @@ final class AgentOperator {
         }
         let expected = AgentPortConflict.expectedPort(configuredURL: app.localURL, lastDetectedPort: env.lastDetectedPort(app))
         if expected != nil, let blocker = AgentPortConflict.blocker(port: expected, ports: await env.listeningPorts(), ownProcessGroups: []) {
-            throw AgentError(.portInUse, AgentPortConflict.describe(blocker))
+            var message = AgentPortConflict.describe(blocker)
+            if let cwd = env.workingDirectory(blocker.pid),
+               case .found = AgentAppMatcher.app(containing: cwd, in: [app]) {
+                message += " It runs in \(app.name)'s folder (\(cwd)), so it is probably a copy of this app that was started outside AppPlanter. You can ask the user to stop it with request_stop_process."
+            }
+            throw AgentError(.portInUse, message)
         }
 
         env.start(app)

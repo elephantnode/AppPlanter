@@ -99,6 +99,21 @@ final class AgentOperatorTests: XCTestCase {
         XCTAssertFalse(manager.isRunning(app: target))
     }
 
+    func testPortInUseByAnEarlierCopyOfTheAppSaysSo() async {
+        let blocker = PortInfo(port: 45675, pid: 999_998, processGroupID: 999_998, processName: "node", commandLine: "next dev")
+        let target = app("sleep 30", url: "http://localhost:45675")
+        var env = environment(ports: [blocker])
+        let folder = directory.path
+        env.workingDirectory = { _ in folder }
+        do {
+            _ = try await AgentOperator(environment: env).start(target, wait: true, timeout: 5)
+            XCTFail("expected portInUse")
+        } catch {
+            XCTAssertEqual(error.code, .portInUse)
+            XCTAssertTrue(error.message.contains("request_stop_process"), error.message)
+        }
+    }
+
     func testAlreadyRunningIsNotStartedTwice() async throws {
         let target = app("sleep 30")
         manager.start(app: target)

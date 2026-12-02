@@ -18,6 +18,8 @@ nonisolated struct PortInfo: Identifiable {
 @MainActor
 final class PortManager: ObservableObject {
     @Published var ports: [PortInfo] = []
+    /// pid ごとの作業フォルダ。持ち主のいない dev サーバーの検出に使う（`StrayServerFinder`）。
+    @Published private(set) var workingDirectories: [Int: String] = [:]
     @Published var isRefreshing = false
     @Published var actionError: String?
 
@@ -29,8 +31,10 @@ final class PortManager: ObservableObject {
         isRefreshing = true
         Task.detached(priority: .userInitiated) { [weak self] in
             let ports = Self.fetchListeningPorts()
+            let directories = Self.workingDirectories(of: ports)
             await MainActor.run { [weak self] in
                 self?.ports = ports
+                self?.workingDirectories = directories
                 self?.isRefreshing = false
             }
         }
@@ -87,6 +91,15 @@ final class PortManager: ObservableObject {
             target,
             reason
         )
+    }
+
+    /// 待ち受けているプロセスの作業フォルダ。読めないもの（ほかのユーザーのプロセスなど）は入れない。
+    nonisolated static func workingDirectories(of ports: [PortInfo]) -> [Int: String] {
+        var result: [Int: String] = [:]
+        for pid in Set(ports.map(\.pid)) {
+            if let path = ProcessWorkingDirectory.path(pid: pid) { result[pid] = path }
+        }
+        return result
     }
 
     nonisolated static func fetchListeningPorts() -> [PortInfo] {

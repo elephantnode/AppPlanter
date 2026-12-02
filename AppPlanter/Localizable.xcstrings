@@ -13,6 +13,16 @@
         }
       }
     },
+    "%lld dev servers are running in registered apps' folders but were not started by AppPlanter. They may be copies left by an AI agent or a terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したアプリのフォルダで、AppPlanter が起動していない dev サーバーが %lld 個動いています。AI エージェントやターミナルが残したコピーかもしれません。"
+          }
+        }
+      }
+    },
     "--cmd" : {
       "localizations" : {
         "ja" : {
@@ -433,6 +443,16 @@
         }
       }
     },
+    "In %@'s folder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のフォルダで動作中"
+          }
+        }
+      }
+    },
     "Kept only while AppPlanter is running." : {
       "localizations" : {
         "ja" : {
@@ -479,6 +499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "まだ要求はありません。"
+          }
+        }
+      }
+    },
+    "Not started by AppPlanter. It runs in %1$@, the folder of “%2$@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter が起動したものではありません。「%2$@」のフォルダ %1$@ で動いています。"
           }
         }
       }

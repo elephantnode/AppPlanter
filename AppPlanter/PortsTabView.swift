@@ -36,6 +36,13 @@ struct PortsTabView: View {
         PortOwnerMatcher.owners(of: portManager.ports, in: runningApps)
     }
 
+    /// 登録アプリのフォルダで動いているのに、AppPlanter が起動していないもの。pid とポートで引く。
+    private var strays: [String: StrayServer] {
+        let found = StrayServerFinder.find(ports: portManager.ports, workingDirectories: portManager.workingDirectories,
+                                           apps: appStore.apps, owners: runningApps)
+        return Dictionary(found.map { ("\($0.pid):\($0.port)", $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             HStack(spacing: Theme.Space.sm) {
@@ -47,6 +54,14 @@ struct PortsTabView: View {
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.mute)
                 }
+            }
+            let strayCount = strays.count
+            if strayCount > 0 {
+                Label(String(format: String(localized: "%lld dev servers are running in registered apps' folders but were not started by AppPlanter. They may be copies left by an AI agent or a terminal."), Int64(strayCount)),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if portManager.ports.isEmpty {
                 emptyStateView
@@ -166,7 +181,7 @@ struct PortsTabView: View {
             }
             .frame(minWidth: Columns.processMinimum, maxWidth: .infinity, alignment: .leading)
 
-            ownerLabel(owner)
+            ownerLabel(owner, stray: strays["\(portInfo.pid):\(portInfo.port)"])
                 .frame(width: Columns.owner, alignment: .leading)
 
             Button(role: .destructive) { processToStop = portInfo } label: {
@@ -191,7 +206,7 @@ struct PortsTabView: View {
     /// 持ち主の表示。AppPlanter が起動したアプリだけ名前を出し、
     /// それ以外は「自分が起動したものではない」と分かるようにしておく。
     @ViewBuilder
-    private func ownerLabel(_ owner: PortOwnerMatcher.RunningApp?) -> some View {
+    private func ownerLabel(_ owner: PortOwnerMatcher.RunningApp?, stray: StrayServer? = nil) -> some View {
         if let owner {
             Label(owner.name, systemImage: "square.grid.2x2")
                 .font(.caption)
@@ -202,6 +217,13 @@ struct PortsTabView: View {
                     format: String(localized: "Started by AppPlanter as \"%@\"."),
                     owner.name
                 ))
+        } else if let stray {
+            Label(String(format: String(localized: "In %@'s folder"), stray.appName), systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(Theme.warning)
+                .help(String(format: String(localized: "Not started by AppPlanter. It runs in %1$@, the folder of “%2$@”."), stray.workingDirectory, stray.appName))
         } else {
             Text("Other process")
                 .font(.caption)

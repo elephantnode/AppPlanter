@@ -16,6 +16,7 @@ usage: \(toolName) <command> [options]
                               Print the end of an app's log; the next cursor goes to stderr
   export <app> [--lines N]    Write the app's log, with a header, to a file and print its path
   ports [--registered]        List listening TCP ports and their owners
+  strays                      List dev servers in registered apps' folders that AppPlanter did not start
   hosts                       Show the local domains and hosts profiles
 
   start <app> [--no-wait] [--timeout N]
@@ -121,6 +122,8 @@ func runCLI(_ command: String, arguments: [String]) {
             guard let count = Int(lines), count > 0 else { fail("--lines needs a positive number.", code: 2) }
             params["lines"] = .number(Double(count))
         }
+    case "strays":
+        method = .listStrayServers
     case "ports":
         method = .listPorts
         if args.contains("--registered") { params["registered_only"] = .bool(true) }
@@ -239,7 +242,15 @@ func printHuman(_ method: AgentMethod, _ result: JSONValue) {
     case .listPorts:
         let ports = (try? result.decoded(as: [AgentPort].self)) ?? []
         for port in ports {
-            print("\(port.port)  \(port.processName) (pid \(port.pid))  \(port.appName ?? "-")")
+            let owner = port.appName ?? port.strayAppName.map { "stray in \($0)'s folder" } ?? "-"
+            print("\(port.port)  \(port.processName) (pid \(port.pid))  \(owner)")
+        }
+    case .listStrayServers:
+        let strays = (try? result.decoded(as: [AgentStrayServer].self)) ?? []
+        if strays.isEmpty { print("No stray dev servers.") }
+        for stray in strays {
+            print("\(stray.port)  \(stray.processName) (pid \(stray.pid))  in \(stray.appName): \(stray.workingDirectory)")
+            if let command = stray.command { print("    \(command)") }
         }
     case .requestRegisterApp, .requestDomain, .requestStopProcess, .getRequest:
         if let status = try? result.decoded(as: AgentRequestStatus.self) {
