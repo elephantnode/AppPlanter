@@ -73,6 +73,16 @@
         }
       }
     },
+    "Accept requests from agents" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントからの依頼を受け付ける"
+          }
+        }
+      }
+    },
     "Accept the terms of use to allow agents" : {
       "localizations" : {
         "ja" : {
@@ -93,6 +103,26 @@
         }
       }
     },
+    "Add Domain" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドメインを追加"
+          }
+        }
+      }
+    },
+    "Agents can ask you to register a project, give an app a development domain such as myapp.test, or stop a process AppPlanter did not start. You review each request in AppPlanter, and nothing changes until you confirm it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントが、プロジェクトの登録、myapp.test のような開発用ドメインの追加、AppPlanter が起動していないプロセスの停止を依頼できるようになります。依頼はそのつど AppPlanter で確かめ、あなたが確定するまで何も変わりません。"
+          }
+        }
+      }
+    },
     "Agents can read your apps' output. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it." : {
       "localizations" : {
         "ja" : {
@@ -103,12 +133,12 @@
         }
       }
     },
-    "Agents can read your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. If you also turn on **Allow agents to start and stop apps**, they can start, stop, and restart registered apps, open them in an editor, terminal, or browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you the first time each agent tries. Agents can never register apps, change commands, or run any other command." : {
+    "Agents can read your registered apps and their status, URLs, local domains, listening ports, and — if you allow it — logs. If you also turn on **Allow agents to start and stop apps**, they can start, stop, and restart registered apps, open them in an editor, terminal, or browser, and turn existing local domains and hosts profiles on or off. AppPlanter asks you the first time each agent tries. With **Accept requests from agents** on, agents can also ask you to register a project, give an app a development domain, or stop a process AppPlanter did not start; you review each request in AppPlanter. Agents can never change commands or run any other command themselves." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エージェントは、登録したアプリとその状態、URL、ローカルドメイン、待ち受け中のポート、そして許可した場合はログを読めます。**エージェントによるアプリの起動・停止を許可** も ON にすると、登録したアプリの起動・停止・再起動、エディタ・ターミナル・ブラウザで開く操作、既存のローカルドメインと hosts のプロファイルの ON/OFF ができます。エージェントごとに、初めて操作しようとしたときに AppPlanter が確認します。アプリの登録、コマンドの変更、ほかのコマンドの実行は、どのエージェントにもできません。"
+            "value" : "エージェントは、登録したアプリとその状態、URL、ローカルドメイン、待ち受け中のポート、そして許可した場合はログを読めます。**エージェントによるアプリの起動・停止を許可** も ON にすると、登録したアプリの起動・停止・再起動、エディタ・ターミナル・ブラウザで開く操作、既存のローカルドメインと hosts のプロファイルの ON/OFF ができます。エージェントごとに、初めて操作しようとしたときに AppPlanter が確認します。**エージェントからの依頼を受け付ける** を ON にすると、プロジェクトの登録、開発用ドメインの追加、AppPlanter が起動していないプロセスの停止を依頼でき、依頼はそのつど AppPlanter で確かめます。コマンドの変更やほかのコマンドの実行は、どのエージェントも自分ではできません。"
           }
         }
       }
@@ -209,6 +239,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "応答済み"
+          }
+        }
+      }
+    },
+    "AppPlanter asks it to quit, and forces it only if the same process is still listening a few seconds later." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter はまず終了を頼み、数秒後にも同じプロセスが待ち受けているときだけ、強制的に終了します。"
           }
         }
       }
@@ -353,6 +393,16 @@
         }
       }
     },
+    "Ignore requests from this agent until AppPlanter quits" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppPlanter を終了するまで、このエージェントからの依頼を無視する"
+          }
+        }
+      }
+    },
     "Kept only while AppPlanter is running." : {
       "localizations" : {
         "ja" : {
@@ -433,6 +483,16 @@
         }
       }
     },
+    "Port %1$lld · %2$@ (pid %3$lld)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポート %1$lld ・ %2$@（pid %3$lld）"
+          }
+        }
+      }
+    },
     "Recent Requests" : {
       "localizations" : {
         "ja" : {
@@ -473,6 +533,26 @@
         }
       }
     },
+    "The agent's name is reported by the agent itself." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの名前は、エージェント自身が名乗るものです。"
+          }
+        }
+      }
+    },
+    "The AI agent “%@” asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI エージェント「%@」が、このアプリの追加を依頼しました。追加する前に、すべての項目を確かめてください。コマンドは、あなたの権限でこの Mac で実行されます。"
+          }
+        }
+      }
+    },
     "The AppPlanter skill tells agents to look up a project in AppPlanter instead of starting another dev server. Install it from Terminal:" : {
       "localizations" : {
         "ja" : {
@@ -489,6 +569,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この案内文は、skill も MCP の説明も読まないエージェント向けです。プロジェクトの指示ファイルに貼り付けてください。"
+          }
+        }
+      }
+    },
+    "These lines will be written to /etc/hosts and turned on:" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の行を /etc/hosts に書き、ON にします:"
           }
         }
       }
@@ -551,6 +641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ".local は Bonjour が使うため、名前解決に数秒かかることがあります。.test をおすすめします。"
+          }
+        }
+      }
+    },
+    "“%1$@” asks to give %2$@ the domain %3$@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」が、%2$@ にドメイン %3$@ を付けるよう依頼しています"
           }
         }
       }
@@ -8770,6 +8870,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ユーザーの責任"
+          }
+        }
+      }
+    },
+    "“%@” asks to stop a process AppPlanter did not start" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」が、AppPlanter が起動していないプロセスの停止を依頼しています"
           }
         }
       }

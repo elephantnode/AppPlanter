@@ -15,6 +15,7 @@ struct AgentSettingsTab: View {
             accessEnabled: $settingsStore.agentAccessEnabled,
             logAccessEnabled: $settingsStore.agentLogAccessEnabled,
             operateEnabled: $settingsStore.agentOperateEnabled,
+            requestsEnabled: $settingsStore.agentRequestsEnabled,
             approvedClients: settingsStore.agentApprovedClients,
             onRemoveClient: { name in settingsStore.agentApprovedClients.removeAll { $0 == name } },
             excludedApps: appStore.apps.filter { settingsStore.agentExcludedAppIDs.contains($0.id.uuidString) },
@@ -38,6 +39,7 @@ struct AgentSettingsForm: View {
     @Binding var accessEnabled: Bool
     @Binding var logAccessEnabled: Bool
     @Binding var operateEnabled: Bool
+    @Binding var requestsEnabled: Bool
     let approvedClients: [String]
     let onRemoveClient: (String) -> Void
     /// エージェントに操作させないアプリ。
@@ -109,6 +111,15 @@ struct AgentSettingsForm: View {
                 }
                 .disabled(!accessEnabled)
                 .accessibilityLabel("Allow agents to start and stop apps")
+
+                Toggle(isOn: $requestsEnabled) {
+                    SettingsToggleLabel(
+                        title: "Accept requests from agents",
+                        detail: "Agents can ask you to register a project, give an app a development domain such as myapp.test, or stop a process AppPlanter did not start. You review each request in AppPlanter, and nothing changes until you confirm it."
+                    )
+                }
+                .disabled(!accessEnabled)
+                .accessibilityLabel("Accept requests from agents")
             } footer: {
                 Text("Only appplanter-agent inside this app can connect, through a socket in ~/.appplanter that only your account can open. Nothing listens on the network.")
                     .font(Theme.Typography.caption)
