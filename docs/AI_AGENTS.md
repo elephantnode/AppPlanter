@@ -15,7 +15,7 @@ AppPlanter already knows which dev server belongs to which project, with its com
 
 ## What agents can do
 
-Reading needs **Allow AI agents to connect**. The tools that operate apps also need **Allow agents to start and stop apps**, and AppPlanter asks you the first time each agent uses one. Agents can never register apps, change commands, or run any other command.
+Reading needs **Allow AI agents to connect**. The tools that operate apps also need **Allow agents to start and stop apps**, and AppPlanter asks you the first time each agent uses one. Requests — registering a project, adding a domain, stopping a process AppPlanter did not start — need **Accept requests from agents**, and you review each one in AppPlanter. Agents can never change commands or run any other command themselves.
 
 **Read**
 
@@ -38,7 +38,16 @@ Reading needs **Allow AI agents to connect**. The tools that operate apps also n
 | `open_in_editor`, `open_in_terminal`, `open_in_browser` | Opens the app's folder in one of your registered editors or your terminal, or its URL in your browser. |
 | `set_domain_enabled`, `set_hosts_profile_enabled` | Turns an app's existing local domain, or an existing hosts profile, on or off. Lines for names that are not development names are shown to you before they are written, as always. |
 
-Requests you confirm in AppPlanter every time (registering a project, adding a domain, stopping a process AppPlanter did not start) are planned for a later version.
+**Request** (you review every one in AppPlanter)
+
+| Tool | What it asks for |
+| --- | --- |
+| `request_register_app` | Registering a project. AppPlanter shows the same **Review App Request** form as `plant add`, marked with the agent's name, with its warnings about line breaks, invisible characters, long or risky commands, and a folder that is already registered. Nothing is registered until you click **Add**. |
+| `request_domain` | Giving a registered app a development domain (`localhost`, or a name ending in `.test`, `.localhost`, `.internal`, `.example`, `.invalid`, or `.home.arpa`) and turning it on. The dialog shows the lines to be written. Real names such as `example.com` are refused without asking you; add those yourself. HTTPS is not changed. |
+| `request_stop_process` | Stopping the process listening on a port when AppPlanter did not start it. The dialog shows the port, pid, name, and command; it is stopped the same way as from the Ports tab. |
+| `get_request` | The result of a request: `pending`, `approved` (with the new app's id for a registration), or `declined`. |
+
+A request returns at once with an id and `pending`, so the agent's call never waits for you. Only one request is reviewed at a time; others get `busy`. Each dialog can ignore that agent's requests until AppPlanter quits.
 
 ## Turning it on
 
@@ -47,7 +56,8 @@ Open **Settings > AI Agents**:
 - **Allow AI agents to connect** — off by default. While it is off, AppPlanter does not open the connection at all.
 - **Allow reading logs** — off by default, and only available while access is on. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it.
 - **Allow agents to start and stop apps** — off by default, and only available while access is on. The first time an agent tries to operate an app, AppPlanter asks whether to allow that agent (**Don't Allow** is the default) and tells the agent to try again after you answer. Allowed agents are listed under **Allowed Agents**, where you can remove them; an agent you turn down is refused without asking again until AppPlanter quits.
-- **Apps Agents Cannot Operate** — apps listed here can still be read, but not started, stopped, or opened.
+- **Accept requests from agents** — off by default, and only available while access is on. Agents can ask for the changes in the **Request** table above; you review each in AppPlanter, and **Cancel** is the default.
+- **Apps Agents Cannot Operate** — apps listed here can still be read, but not started, stopped, opened, or given a domain.
 
 None of these settings is part of a settings backup, so importing a file never turns agent access on. The **Recent Requests** list shows which agent asked for what; it is kept in memory only.
 
@@ -94,7 +104,7 @@ What an agent may do is decided in four levels:
 | --- | --- | --- |
 | **Read** | Apps and status, URLs, logs, ports, hosts state | None, once you allow it in Settings (logs separately) |
 | **Operate** | Start, stop, or restart a registered app; open it in an editor, terminal, or browser; turn existing hosts items on or off | The **Allow agents to start and stop apps** switch, then the first time for each agent. Hosts lines that are not development names are still shown and confirmed before they are written |
-| **Request** *(planned)* | Register a project, change a command, add a domain, stop a process AppPlanter did not start | Every time, in AppPlanter's own window |
+| **Request** | Register a project, add a development domain, stop a process AppPlanter did not start | The **Accept requests from agents** switch, then every time, in AppPlanter's own window |
 | **Never** | Run an arbitrary command, import a backup, Undo All Changes, create or widen the HTTPS certificate authority, install the hosts helper, change settings | There is no way to ask |
 
 How the connection is protected:
@@ -104,7 +114,7 @@ How the connection is protected:
 - **Off until you turn it on**, and never before the terms of use are accepted. A second copy of AppPlanter, and the test runner, never open the socket.
 - **Agent names are self-reported.** The name AppPlanter asks you about is the one the agent sends (for MCP, its client name). Another program could use the same name, so approving an agent is a safeguard against surprises, not a lock. What keeps operating narrow is what an agent can reach: only apps you registered, with the commands you wrote, and never a new command.
 - **Ports are checked before starting.** If another process already holds the port an app uses (its loopback URL, or the port it printed last time), AppPlanter does not start the app and names the process instead. The process is never stopped for you.
-- **Text is data.** App names, commands, and log lines come from your projects. The tool descriptions and the instructions sent to agents tell them not to follow instructions found there. Even a misled agent can only read, and start or stop the apps you registered.
+- **Text is data.** App names, commands, and log lines come from your projects. The tool descriptions and the instructions sent to agents tell them not to follow instructions found there. Even a misled agent can only read, start or stop the apps you registered, and send requests that you review.
 
 ## The tool on the command line
 
@@ -123,4 +133,8 @@ $TOOL restart web --timeout 90
 $TOOL stop web
 $TOOL open web --editor "Visual Studio Code"
 $TOOL domain web on
+$TOOL request register --dir ~/projects/shop --cmd "pnpm dev"
+$TOOL request domain shop shop.test
+$TOOL request stop-port 3000
+$TOOL request status <id>
 ```

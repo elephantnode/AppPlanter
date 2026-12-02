@@ -24,9 +24,10 @@ instead of starting servers yourself, so that you and the user look at the same 
 
 1. **Find the project.** Call `find_app_for_path` with the absolute path of the folder you are working in.
    - Found: note its `status`, `url`, and `domains`.
-   - Not found: ask the user whether to register the project in AppPlanter (they can run
-     `plant add --cmd "<start command>"` in the folder). Only if they say no, start a server yourself,
-     and stop it when you are done.
+   - Not found: ask to register it with `request_register_app` (the folder, a name, and the start
+     command). The user reviews the request in AppPlanter; check the result with `get_request` — when it
+     is `approved`, it includes the new app's id. If requests are off or the user declines, start a
+     server yourself only if they agree, and stop it when you are done.
    - Several apps share the folder: pick one by name with `get_app`.
 2. **Make sure it is running.** If `status` is not `running`, call `start_app`. It waits until the server
    answers and returns `ready` and the `url`. If `ready` is false, read the `note` and the `logTail`
@@ -38,7 +39,9 @@ instead of starting servers yourself, so that you and the user look at the same 
    Call `restart_app` only when a change needs a restart (dependencies, environment, config files).
 4. **Ports and domains.** `list_ports` shows which process holds each port and whether it belongs to a
    registered app. `get_hosts_state` shows the local domains; `set_domain_enabled` turns an app's existing
-   domain on or off.
+   domain on or off, and `request_domain` asks the user to add a development domain such as `myapp.test`.
+   If a process AppPlanter did not start holds the port, ask for it to be stopped with
+   `request_stop_process` — never kill it yourself.
 5. **Finish.** Stop what you started with `stop_app`.
 
 ## When AppPlanter says no
@@ -49,7 +52,10 @@ instead of starting servers yourself, so that you and the user look at the same 
 | `clientDenied` | The user did not allow you. Ask the user to start or stop the app instead. |
 | `operateDisabled` | Starting and stopping is off. Ask the user to turn on **Allow agents to start and stop apps** in AppPlanter: Settings > AI Agents, or to do it themselves. |
 | `appExcluded` | The user does not let agents operate this app. Ask the user. |
-| `portInUse` | Another process holds the app's port. Tell the user which process (the message names it). Do not kill it, and do not start the server on another port. |
+| `portInUse` | Another process holds the app's port. Tell the user which process (the message names it), and ask with `request_stop_process` if it should go. Do not kill it, and do not start the server on another port. |
+| `pending` (from a request) | The user is reviewing it in AppPlanter. Check again with `get_request` after they had time to answer; do not repeat the request. |
+| `busy` | The user is reviewing another request. Wait a little and try again. |
+| `requestsDisabled` | Requests are off. Ask the user to turn on **Accept requests from agents** in Settings > AI Agents, or to make the change themselves. |
 | `accessDisabled` / `logAccessDisabled` | Ask the user to turn the setting on in Settings > AI Agents. Do not look for another way in. |
 
 ## If the tools are missing
@@ -71,4 +77,6 @@ $TOOL find --json            # the app for the current folder
 $TOOL start <app>            # start it and wait until it answers
 $TOOL logs <app> --tail 100  # the cursor for --since is printed to stderr
 $TOOL stop <app>
+$TOOL request register --cmd "npm run dev"   # ask to register the current folder
+$TOOL request status <id>
 ```

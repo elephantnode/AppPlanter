@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **AI agents can send requests you review.** With the new **Accept requests from agents**
+  switch in Settings > AI Agents (off by default), agents can ask you to register a project,
+  give a registered app a development domain such as `myapp.test`, or stop a process that
+  AppPlanter did not start. Registration uses the same **Review App Request** form as
+  `plant add`, marked with the agent's name; domains and stops get a dialog with exactly what
+  will change, with **Cancel** as the default. A request returns at once with an id, and the
+  agent checks the outcome with `get_request`. Only one request is reviewed at a time, and
+  each dialog can ignore that agent until AppPlanter quits. Agents can only ask for
+  development names; real names are still yours to add.
+- `appplanter-agent request register | domain | stop-port | status`.
+
 ### Fixed
 - **Launch at Login** no longer turns itself back off without a word. When macOS registers
   the login item but waits for your approval (AppPlanter is off under Allow in the
