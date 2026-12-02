@@ -336,7 +336,7 @@ private struct AIAgentsHelp: View {
 private struct ShortcutsHelp: View {
     var body: some View {
         HelpArticle(title: "Shortcuts") {
-            HelpParagraph("AppPlanter adds three actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front.")
+            HelpParagraph("AppPlanter adds four actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Start and Open App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front. Opening waits until the app answers, so a page is never opened before the server is ready.")
             HelpParagraph("Try saying “Start web in AppPlanter”, or add the actions to your own shortcuts. They work only after you accept the terms of use, and they are separate from the AI agent settings.")
         }
     }

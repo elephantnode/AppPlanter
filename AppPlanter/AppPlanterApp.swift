@@ -362,9 +362,33 @@ struct AppPlanterApp: App {
             isRunning: { [processManager] in processManager.isRunning(app: $0) },
             start: { [processManager] in processManager.start(app: $0) },
             stop: { [processManager] in processManager.stop(app: $0) },
-            openInBrowser: { [processManager, hostsStore, httpsStore] app, onError in
-                processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
-                                            httpsPort: httpsStore.activePort(for: app.id), onError: onError)
+            openWhenReady: { [processManager, hostsStore, httpsStore, browserLauncher] app, onError in
+                let open: @MainActor @Sendable () -> Void = {
+                    processManager.openLocalURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id),
+                                                httpsPort: httpsStore.activePort(for: app.id)) { message in
+                        NSApp.activate(ignoringOtherApps: true)
+                        showNSAlert(title: String(localized: "Could not open URL"), message: message)
+                    }
+                }
+                guard processManager.resolvedURL(for: app) != nil || processManager.isRunning(app: app) else {
+                    return onError(String(localized: "No URL configured."))
+                }
+                browserLauncher.openWhenReady(
+                    appID: app.id,
+                    snapshot: {
+                        .init(processID: processManager.launchedProcessID(for: app),
+                              detectedURL: processManager.detectedURLByAppID[app.id], configuredURL: app.localURL)
+                    },
+                    open: open,
+                    onTimeout: {
+                        Task {
+                            await AppNotificationService.sendIfAuthorized(
+                                title: String(format: String(localized: "%@ was not opened in the browser"), app.name),
+                                body: String(localized: "The app is running, but its URL did not respond. Check its logs, or set its Local URL.")
+                            )
+                        }
+                    }
+                )
             }
         ))
         agentService.connect(apps: appStore, groups: groupStore, processes: processManager,

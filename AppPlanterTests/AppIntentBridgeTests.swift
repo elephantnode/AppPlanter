@@ -11,7 +11,10 @@ final class AppIntentBridgeTests: XCTestCase {
         var running: Set<UUID> = []
         var started: [String] = []
         var stopped: [String] = []
+        var opened: [String] = []
     }
+
+    private var urlKnown = false
 
     private func bridge(terms: Bool = true, recorder: Recorder, startWorks: Bool = true) -> AppIntentBridge {
         let bridge = AppIntentBridge()
@@ -22,7 +25,7 @@ final class AppIntentBridgeTests: XCTestCase {
             isRunning: { recorder.running.contains($0.id) },
             start: { app in recorder.started.append(app.name); if startWorks { recorder.running.insert(app.id) } },
             stop: { app in recorder.stopped.append(app.name); recorder.running.remove(app.id) },
-            openInBrowser: { _, onError in onError("No URL configured.") }
+            openWhenReady: { app, onError in recorder.opened.append(app.name); if !self.urlKnown { onError("No URL configured.") } }
         ))
         return bridge
     }
@@ -84,8 +87,26 @@ final class AppIntentBridgeTests: XCTestCase {
         } catch {
             XCTFail("unexpected \(error)")
         }
+        // 止まっているアプリは開かない。
+        let stoppedMessage = try await bridge.openInBrowser(web.id)
+        XCTAssertEqual(stoppedMessage, String(format: String(localized: "%@ is not running. Start it first, or use Start and Open App."), "web"))
+        _ = try await bridge.start(web.id)
         let value5 = try await bridge.openInBrowser(web.id)
         XCTAssertEqual(value5, "No URL configured.")
+    }
+
+    func testStartAndOpenStartsThenWaitsToOpen() async throws {
+        let recorder = Recorder()
+        urlKnown = true
+        let bridge = bridge(recorder: recorder)
+        let message = try await bridge.startAndOpen(web.id)
+        XCTAssertEqual(recorder.started, ["web"])
+        XCTAssertEqual(recorder.opened, ["web"])
+        XCTAssertEqual(message, String(format: String(localized: "Starting %@. It opens in the browser as soon as it answers."), "web"))
+        // すでに動いていれば、もう一度起動しない。
+        _ = try await bridge.startAndOpen(web.id)
+        XCTAssertEqual(recorder.started, ["web"])
+        XCTAssertEqual(recorder.opened, ["web", "web"])
     }
 
     func testEntitiesListTheRegisteredApps() async throws {

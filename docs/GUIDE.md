@@ -94,7 +94,7 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - Agents can never change commands or run any other command themselves. The security design and every tool are described in [AI Agents](AI_AGENTS.md)
 
 ### Shortcuts
-- AppPlanter adds **Start App**, **Stop App**, and **Open App in Browser** to the Shortcuts app, Spotlight, and Siri. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front
+- AppPlanter adds **Start App**, **Start and Open App**, **Stop App**, and **Open App in Browser** to the Shortcuts app, Spotlight, and Siri. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front. Opening waits until the app answers
 - Say “Start web in AppPlanter”, or use the actions in your own shortcuts. They work only after you accept the terms of use, and are separate from the AI agent settings
 
 ### Notifications

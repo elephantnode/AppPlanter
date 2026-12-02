@@ -17,7 +17,9 @@ final class AppIntentBridge {
         var isRunning: (DevApp) -> Bool
         var start: (DevApp) -> Void
         var stop: (DevApp) -> Void
-        var openInBrowser: (DevApp, @escaping (String) -> Void) -> Void
+        /// 応答するのを待ってから開く（Quick Switcher の「起動して開く」と同じ `BrowserLaunchService`）。
+        /// 起動の直後に開くと、URL がまだ分からず、エラーの画面になるため。
+        var openWhenReady: (DevApp, @escaping (String) -> Void) -> Void
     }
 
     enum Failure: Error, CustomLocalizedStringResourceConvertible {
@@ -81,12 +83,34 @@ final class AppIntentBridge {
         return String(format: String(localized: "Stopped %@."), app.name)
     }
 
+    /// 止まっているアプリは開かない（エラーの画面を開くだけになるため）。
     func openInBrowser(_ id: UUID) async throws -> String {
         let actions = try await ready()
         let app = try find(id, in: actions)
+        guard actions.isRunning(app) else {
+            return String(format: String(localized: "%@ is not running. Start it first, or use Start and Open App."), app.name)
+        }
         var failure: String?
-        actions.openInBrowser(app) { failure = $0 }
-        return failure ?? String(format: String(localized: "Opened %@ in the browser."), app.name)
+        actions.openWhenReady(app) { failure = $0 }
+        return failure ?? String(format: String(localized: "Opening %@ in the browser as soon as it answers."), app.name)
+    }
+
+    /// 起動して、応答したらブラウザで開く。すでに動いていれば開くだけ。
+    func startAndOpen(_ id: UUID) async throws -> String {
+        let actions = try await ready()
+        let app = try find(id, in: actions)
+        if !actions.isRunning(app) {
+            guard !app.shellCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return String(format: String(localized: "%@ has no start command."), app.name)
+            }
+            actions.start(app)
+            guard actions.isRunning(app) else {
+                return String(format: String(localized: "%@ could not start. See its log in AppPlanter."), app.name)
+            }
+        }
+        var failure: String?
+        actions.openWhenReady(app) { failure = $0 }
+        return failure ?? String(format: String(localized: "Starting %@. It opens in the browser as soon as it answers."), app.name)
     }
 
     private func find(_ id: UUID, in actions: Actions) throws -> DevApp {
@@ -166,11 +190,27 @@ nonisolated struct OpenAppInBrowserIntent: AppIntent {
     }
 }
 
+nonisolated struct StartAndOpenAppIntent: AppIntent {
+    static let title: LocalizedStringResource = "Start and Open App"
+    static let description = IntentDescription("Start a registered app and open it in the browser as soon as it answers.")
+
+    @Parameter(title: "App")
+    var app: DevAppEntity
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = try await AppIntentBridge.shared.startAndOpen(app.id)
+        return .result(dialog: "\(message)")
+    }
+}
+
 nonisolated struct AppPlanterShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartAppIntent(),
                     phrases: ["Start \(\.$app) in \(.applicationName)", "Start an app in \(.applicationName)"],
                     shortTitle: "Start App", systemImageName: "play.fill")
+        AppShortcut(intent: StartAndOpenAppIntent(),
+                    phrases: ["Start \(\.$app) and open it with \(.applicationName)"],
+                    shortTitle: "Start and Open App", systemImageName: "play.rectangle")
         AppShortcut(intent: StopAppIntent(),
                     phrases: ["Stop \(\.$app) in \(.applicationName)", "Stop an app in \(.applicationName)"],
                     shortTitle: "Stop App", systemImageName: "stop.fill")

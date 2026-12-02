@@ -63,6 +63,16 @@
         }
       }
     },
+    "%@ is not running. Start it first, or use Start and Open App." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は動いていません。先に起動するか、「起動して開く」を使ってください。"
+          }
+        }
+      }
+    },
     "%lld dev servers are running in registered apps' folders but were not started by AppPlanter. They may be copies left by an AI agent or a terminal." : {
       "localizations" : {
         "ja" : {
@@ -313,12 +323,12 @@
         }
       }
     },
-    "AppPlanter adds three actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front." : {
+    "AppPlanter adds four actions to the Shortcuts app, Spotlight, and Siri: **Start App**, **Start and Open App**, **Stop App**, and **Open App in Browser**. Each asks which registered app to use and does the same as the matching menu bar item, without bringing AppPlanter to the front. Opening waits until the app answers, so a page is never opened before the server is ready." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppPlanter は、ショートカット.app・Spotlight・Siri に 3 つのアクションを足します。**起動**、**停止**、**アプリをブラウザで開く** です。どれも、どの登録アプリを使うかを尋ね、メニューバーの同じ項目と同じことを、AppPlanter を前面に出さずに行います。"
+            "value" : "AppPlanter は、ショートカット.app・Spotlight・Siri に 4 つのアクションを足します。**起動**、**起動して開く**、**停止**、**アプリをブラウザで開く** です。どれも、どの登録アプリを使うかを尋ね、メニューバーの同じ項目と同じことを、AppPlanter を前面に出さずに行います。開くときはアプリが応答するまで待つので、サーバーの準備ができる前にページを開くことはありません。"
           }
         }
       }
@@ -673,12 +683,12 @@
         }
       }
     },
-    "Opened %@ in the browser." : {
+    "Opening %@ in the browser as soon as it answers." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ をブラウザで開きました。"
+            "value" : "%@ が応答したら、ブラウザで開きます。"
           }
         }
       }
@@ -753,12 +763,32 @@
         }
       }
     },
+    "Start a registered app and open it in the browser as soon as it answers." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したアプリを起動し、応答したらブラウザで開きます。"
+          }
+        }
+      }
+    },
     "Start a registered app in AppPlanter with its own command." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "登録したアプリを、AppPlanter で登録したコマンドで起動します。"
+          }
+        }
+      }
+    },
+    "Start and Open App" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動して開く"
           }
         }
       }
@@ -779,6 +809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI エージェント「%@」が起動しました。"
+          }
+        }
+      }
+    },
+    "Starting %@. It opens in the browser as soon as it answers." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を起動しています。応答したら、ブラウザで開きます。"
           }
         }
       }

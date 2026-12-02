@@ -11,6 +11,16 @@
         }
       }
     },
+    "Start ${app} and open it with ${applicationName}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}で${app}を起動して開く"
+          }
+        }
+      }
+    },
     "Start ${app} in ${applicationName}" : {
       "localizations" : {
         "ja" : {
