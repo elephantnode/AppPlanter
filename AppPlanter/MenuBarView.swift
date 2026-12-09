@@ -289,12 +289,9 @@ struct MenuBarView: View {
         }
     }
 
-    /// サブメニュー行では画像が落ちる（SF Symbols も Label のアイコンも出ない）ので、
-    /// 起動中の印は緑に塗った「●」の文字にし、タイトルと連結した 1 つの Text で渡す
-    /// （連結した Text なら文字色が残ることを実機で確認済み。HStack に分けると落ちる）。
-    /// 絵文字の 🟢 はグラデーションが付くので使わない。
+    /// 上部の起動中の行のタイトル。印は先頭に付ける。
     private func runningLabel(_ title: String) -> Text {
-        Text(verbatim: "●").foregroundColor(.green) + Text(verbatim: " " + title)
+        Self.runningDotText(title, dotLeading: true)
     }
 
     @ViewBuilder
@@ -350,16 +347,23 @@ struct MenuBarView: View {
         }
     }
 
-    private func itemLabel(_ item: MenuBarItemData) -> some View {
-        HStack {
-            Text(item.name)
+    /// 一覧の行のタイトル。起動中なら名前の後ろに緑の ● を付ける。
+    private func itemLabel(_ item: MenuBarItemData) -> Text {
+        item.isRunning ? Self.runningDotText(item.name, dotLeading: false) : Text(verbatim: item.name)
+    }
 
-            if item.isRunning {
-                Spacer()
-                Image(systemName: "circle.fill")
-                    .imageScale(.small)
-                    .foregroundStyle(.green)
-            }
-        }
+    /// 起動中の印（緑の ●）とタイトルを 1 つの Text にする。
+    ///
+    /// サブメニュー行では画像が落ち（SF Symbols も Label のアイコンも出ない）、HStack に分けた
+    /// 要素の色も落ちるので、印は文字にして、色付きの文字列としてタイトルごと 1 つの Text で渡す
+    /// （1 つの Text なら文字色が残ることを実機で確認済み）。絵文字の 🟢 はグラデーションが付くので使わない。
+    /// `Text + Text` は macOS 26 で非推奨、Text の補間はタイトルが翻訳キー（"%@ %@"）になるので、
+    /// AttributedString で組む。
+    static func runningDotText(_ title: String, dotLeading: Bool) -> Text {
+        var dot = AttributedString("●")
+        dot.foregroundColor = .green
+        let name = AttributedString(title)
+        let space = AttributedString(" ")
+        return Text(dotLeading ? dot + space + name : name + space + dot)
     }
 }

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Running apps in the menu bar's app list show their green dot again.** The dot after
+  a running app's name in the list was never drawn in the menu; it is now shown as a
+  green ● after the name.
+
 ## [1.5.1] - 2026-12-09
 
 ### Changed
