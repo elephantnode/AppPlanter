@@ -9,13 +9,6 @@ struct MenuBarItemData: Identifiable {
     let hasCommand: Bool
 }
 
-/// メニューバー上部に出す「起動中」行のスナップショット。
-struct MenuBarRunningAppData: Identifiable {
-    let id: UUID
-    let name: String
-    let localURL: String?
-}
-
 /// メニューバーの 1 セクション。未分類は `id == nil`。
 struct MenuBarSectionData: Identifiable {
     let id: UUID?
@@ -62,7 +55,8 @@ struct MenuBarView: View {
     /// 利用規約に同意していない。規約・ヘルプ・終了のほかは何も出さない。
     var needsTerms = false
     var onShowTerms: () -> Void = {}
-    let runningApps: [MenuBarRunningAppData]
+    /// メニューバー上部に出す起動中のアプリ。メニューバーで非表示にしたアプリも含む。
+    let runningApps: [MenuBarItemData]
     let sections: [MenuBarSectionData]
     /// 登録済みだが非表示にしているアプリの数。空状態の文言の出し分けにだけ使う。
     let hiddenItemCount: Int
@@ -142,19 +136,10 @@ struct MenuBarView: View {
                 .font(.subheadline)
                 .foregroundStyle(.green)
 
-            // 起動中アプリの URL は、各アプリのサブメニューを開かなくても
-            // ここから直接開けるようにする。URL 未検出のアプリは行を出さない。
-            ForEach(runningApps) { app in
-                if let url = app.localURL {
-                    Button {
-                        onOpenURL(app.id)
-                    } label: {
-                        Label(
-                            String(format: String(localized: "%1$@ — %2$@"), app.name, url),
-                            systemImage: "globe"
-                        )
-                    }
-                }
+            // 起動中アプリも、下の一覧と同じサブメニューで操作できるようにする。
+            // 従来どおり、行のクリックで URL を開く。
+            ForEach(runningApps) { item in
+                runningItemMenu(item)
             }
         }
 
@@ -275,68 +260,105 @@ struct MenuBarView: View {
         }
     }
 
-    @ViewBuilder
+    /// 一覧の行。ホバーでサブメニューを開く。
     private func itemMenu(_ item: MenuBarItemData) -> some View {
         Menu {
-            Text(item.workingDirectory)
-                .font(.caption)
-
-            Divider()
-
-            Button {
-                onStart(item.id)
-            } label: {
-                Label(item.isRunning ? "Running..." : "Start", systemImage: "play.fill")
-            }
-            .disabled(item.isRunning || !item.hasCommand)
-
-            Button(role: .destructive) {
-                onStop(item.id)
-            } label: {
-                Label("Stop", systemImage: "stop.fill")
-            }
-            .disabled(!item.isRunning)
-
-            if item.localURL != nil {
-                Button("Open URL") {
-                    onOpenURL(item.id)
-                }
-            }
-
-            if !editors.isEmpty {
-                Menu("Open in Editor") {
-                    ForEach(editors) { editor in
-                        Button(editor.name) {
-                            onOpenEditor(item.id, editor.id)
-                        }
-                        .disabled(!EditorOpener.isInstalled(editor))
-                    }
-                }
-            }
-
-            Button("Open in Terminal") {
-                onOpenInTerminal(item.id)
-            }
-
-            Button("Reveal in Finder") {
-                onRevealInFinder(item.id)
-            }
-
-            Button("Show Logs") {
-                onShowLogs(item.id)
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: "main")
-            }
+            itemMenuContent(item)
         } label: {
-            HStack {
-                Text(item.name)
+            itemLabel(item)
+        }
+    }
 
-                if item.isRunning {
-                    Spacer()
-                    Image(systemName: "circle.fill")
-                        .imageScale(.small)
-                        .foregroundStyle(.green)
+    /// 上部の起動中の行。ホバーでサブメニューを開き、URL があればクリックでそのまま開く。
+    @ViewBuilder
+    private func runningItemMenu(_ item: MenuBarItemData) -> some View {
+        if let url = item.localURL {
+            Menu {
+                itemMenuContent(item)
+            } label: {
+                runningLabel(String(format: String(localized: "%1$@ — %2$@"), item.name, url))
+            } primaryAction: {
+                onOpenURL(item.id)
+            }
+        } else {
+            Menu {
+                itemMenuContent(item)
+            } label: {
+                runningLabel(item.name)
+            }
+        }
+    }
+
+    /// サブメニュー行では画像が落ちる（SF Symbols も Label のアイコンも出ない）ので、
+    /// 起動中の印は緑に塗った「●」の文字にし、タイトルと連結した 1 つの Text で渡す
+    /// （連結した Text なら文字色が残ることを実機で確認済み。HStack に分けると落ちる）。
+    /// 絵文字の 🟢 はグラデーションが付くので使わない。
+    private func runningLabel(_ title: String) -> Text {
+        Text(verbatim: "●").foregroundColor(.green) + Text(verbatim: " " + title)
+    }
+
+    @ViewBuilder
+    private func itemMenuContent(_ item: MenuBarItemData) -> some View {
+        Text(item.workingDirectory)
+            .font(.caption)
+
+        Divider()
+
+        Button {
+            onStart(item.id)
+        } label: {
+            Label(item.isRunning ? "Running..." : "Start", systemImage: "play.fill")
+        }
+        .disabled(item.isRunning || !item.hasCommand)
+
+        Button(role: .destructive) {
+            onStop(item.id)
+        } label: {
+            Label("Stop", systemImage: "stop.fill")
+        }
+        .disabled(!item.isRunning)
+
+        if item.localURL != nil {
+            Button("Open URL") {
+                onOpenURL(item.id)
+            }
+        }
+
+        if !editors.isEmpty {
+            Menu("Open in Editor") {
+                ForEach(editors) { editor in
+                    Button(editor.name) {
+                        onOpenEditor(item.id, editor.id)
+                    }
+                    .disabled(!EditorOpener.isInstalled(editor))
                 }
+            }
+        }
+
+        Button("Open in Terminal") {
+            onOpenInTerminal(item.id)
+        }
+
+        Button("Reveal in Finder") {
+            onRevealInFinder(item.id)
+        }
+
+        Button("Show Logs") {
+            onShowLogs(item.id)
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+        }
+    }
+
+    private func itemLabel(_ item: MenuBarItemData) -> some View {
+        HStack {
+            Text(item.name)
+
+            if item.isRunning {
+                Spacer()
+                Image(systemName: "circle.fill")
+                    .imageScale(.small)
+                    .foregroundStyle(.green)
             }
         }
     }

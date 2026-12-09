@@ -504,17 +504,11 @@ struct AppPlanterApp: App {
     /// メニューバー上部の「起動中」表示用スナップショット。
     /// 起動中であることはメニューバーからの表示可否とは無関係なので、
     /// showsInMenuBar では絞らず、起動中のアプリはすべて出す。
-    private var menuBarRunningApps: [MenuBarRunningAppData] {
+    private var menuBarRunningApps: [MenuBarItemData] {
         appStore.apps
             .filter { processManager.isRunning(app: $0) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            .map { app in
-                MenuBarRunningAppData(
-                    id: app.id,
-                    name: app.name,
-                    localURL: processManager.resolvedURL(for: app, preferredHost: hostsStore.activeHostname(for: app.id), httpsPort: httpsStore.activePort(for: app.id))
-                )
-            }
+            .map(menuBarItem)
     }
 
     /// 登録はされているがメニューバーから隠しているアプリの数。

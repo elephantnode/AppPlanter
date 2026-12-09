@@ -72,7 +72,7 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 
 ### Menu Bar
 - All apps are accessible from the menu bar without opening the main window
-- Running apps are listed at the top, each with its detected or configured local URL — click the line to open it in the browser
+- Running apps are listed at the top, each with its detected or configured local URL — click the line to open it in the browser, or hover over it for the same submenu as in the list below (open URL, stop, open in editor, and so on). Running apps are listed here even when hidden from the menu bar
 - Once you create groups, the menu is divided by group heading; apps stay at the top level
 - Hide the apps you rarely start so the menu stays short — right-click an app in the Apps tab and choose **Hide from Menu Bar**, or turn off **Show in Menu Bar** when you add or edit it. Hidden apps remain fully usable from the main window
 - Hide a whole group at once — right-click the group in the Apps tab's left column and choose **Hide Group from Menu Bar**. Each app keeps its own setting, so showing the group again brings back exactly the apps that were shown before

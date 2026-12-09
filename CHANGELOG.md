@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Running apps in the menu bar open a submenu.** Hovering over a running app at the
+  top of the menu bar menu now opens the same submenu as the app list (open URL, stop,
+  open in editor or terminal, reveal in Finder, show logs); clicking it still opens its
+  URL. Running apps without a detected URL are listed there too.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added
