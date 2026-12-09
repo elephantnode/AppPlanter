@@ -83,6 +83,7 @@ plant add --cmd "npm run dev"
 
 - [User Guide](docs/GUIDE.md) — every feature, the command line, uninstalling, data storage, safety notes, known limitations, troubleshooting, and building from source
 - [Changelog](CHANGELOG.md)
+- [Security Policy](SECURITY.md) — how to report a vulnerability privately
 - [Issues](https://github.com/elephantnode/AppPlanter/issues) — bug reports, requests, and pull requests are welcome
 
 ## Terms of Use
