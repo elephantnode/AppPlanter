@@ -28,22 +28,20 @@ jobs:
           - language: swift
             build-mode: manual
             runner: macos-26
+          # tools/dmg の C は build_dmg.sh だけが使う小さなもの。ビルドせずに解析する。
           - language: c-cpp
-            build-mode: autobuild
-            runner: macos-26
+            build-mode: none
+            runner: ubuntu-latest
           - language: python
             build-mode: none
             runner: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-
-      - if: matrix.build-mode == 'autobuild'
-        uses: github/codeql-action/autobuild@v4
 
       - if: matrix.language == 'swift'
         name: Build
