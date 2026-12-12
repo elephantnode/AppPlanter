@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **AI agents get no log text while Allow reading logs is off.** `start_app` and
+  `restart_app` returned the end of the log when the app stopped during the wait, even
+  with the setting off; they now return the exit code and say how to allow logs. A URL
+  found in the log is also returned without its user name, password, query, and
+  fragment while the setting is off.
+
+### Fixed
+- **A very large number in an agent request no longer quits AppPlanter.** For example,
+  `appplanter-agent logs <app> --tail 9223372036854775807` crashed the app; numbers
+  out of range are now refused.
+
 ## [1.5.2] - 2026-12-09
 
 ### Fixed

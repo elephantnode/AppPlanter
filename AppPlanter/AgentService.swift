@@ -168,7 +168,7 @@ final class AgentService: ObservableObject {
             } else {
                 let app = try Self.resolve(target, reference: params["app"]?.stringValue)
                 let wait = params["wait"]?.boolValue ?? true
-                let timeout = AgentReadiness.timeout(params["timeout"]?.intValue)
+                let timeout = AgentReadiness.timeout(try AgentRequestHandler.integer("timeout", in: params))
                 switch method {
                 case .startApp:
                     let wasRunning = sources.processes.isRunning(app: app)
@@ -239,7 +239,7 @@ final class AgentService: ObservableObject {
                                                hostname: params["hostname"]?.stringValue ?? "",
                                                clientName: clientName, sources: sources)
             case .requestStopProcess:
-                guard let port = params["port"]?.intValue else { throw AgentError(.badRequest, "Missing argument: port") }
+                guard let port = try AgentRequestHandler.integer("port", in: params) else { throw AgentError(.badRequest, "Missing argument: port") }
                 status = try await openStopRequest(port: port, clientName: clientName, sources: sources)
             default:
                 throw AgentError(.unknownMethod, "Unknown method: \(method.rawValue)")
@@ -275,7 +275,7 @@ final class AgentService: ObservableObject {
             throw AgentError(.badRequest, "This worktree is already registered.")
         }
         let groupName = original.groupID.flatMap { id in sources.groups.groups.first { $0.id == id }?.name }
-        let port = params["port"]?.intValue
+        let port = try AgentRequestHandler.integer("port", in: params)
         let draft = try AgentWorktreeDraft.make(original: original, info: info, groupName: groupName, port: port,
                                                 requester: clientName)
         var status = try submit(draft)
@@ -469,6 +469,7 @@ final class AgentService: ObservableObject {
             lastOutcome: { processes.lastOutcomeByAppID[$0.id] },
             logFile: { processes.expectedLogFileURL(for: $0) },
             runStart: { processes.runStartDate(for: $0) },
+            logAccessEnabled: { sources.settings.agentLogAccessEnabled },
             describe: { [weak self] app in
                 guard let entry = self?.makeSnapshot()?.apps.first(where: { $0.app.id == app.id }) else {
                     return AgentApp(id: app.id.uuidString, name: app.name, workingDirectory: app.workingDirectory,
@@ -520,10 +521,14 @@ final class AgentService: ObservableObject {
                 isRunning: processes.isRunning(app: app),
                 pid: processes.launchedProcessID(for: app),
                 lastOutcome: processes.lastOutcomeByAppID[app.id],
-                url: processes.resolvedURL(
-                    for: app,
-                    preferredHost: sources.hosts.activeHostname(for: app.id),
-                    httpsPort: sources.https.activePort(for: app.id)
+                url: AgentURLDisclosure.url(
+                    processes.resolvedURL(
+                        for: app,
+                        preferredHost: sources.hosts.activeHostname(for: app.id),
+                        httpsPort: sources.https.activePort(for: app.id)
+                    ),
+                    fromLog: processes.detectedURLByAppID[app.id] != nil,
+                    logAccessEnabled: sources.settings.agentLogAccessEnabled
                 ),
                 detectedURL: processes.resolvedURL(for: app),
                 domains: enabled ? (binding?.hostnames ?? []) : [],

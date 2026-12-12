@@ -23,7 +23,7 @@ final class AgentOperatorTests: XCTestCase {
         DevApp(name: "op-\(UUID().uuidString.prefix(6))", workingDirectory: directory.path, shellCommand: command, localURL: url)
     }
 
-    private func environment(ports: [PortInfo] = [], listening: Bool = true,
+    private func environment(ports: [PortInfo] = [], listening: Bool = true, logAccess: Bool = true,
                              onStart: @escaping () -> Void = {}) -> AgentOperator.Environment {
         let manager = manager!
         return AgentOperator.Environment(
@@ -36,6 +36,7 @@ final class AgentOperatorTests: XCTestCase {
             lastOutcome: { manager.lastOutcomeByAppID[$0.id] },
             logFile: { manager.expectedLogFileURL(for: $0) },
             runStart: { manager.runStartDate(for: $0) },
+            logAccessEnabled: { logAccess },
             describe: { app in
                 AgentApp(id: app.id.uuidString, name: app.name, workingDirectory: app.workingDirectory,
                          status: ProcessRunOutcome.status(isRunning: manager.isRunning(app: app), last: manager.lastOutcomeByAppID[app.id]),
@@ -74,6 +75,39 @@ final class AgentOperatorTests: XCTestCase {
         XCTAssertEqual(result.app?.status, AgentAppStatus(kind: .crashed, exitCode: 3))
         XCTAssertTrue(result.note?.contains("exited with code 3") == true, result.note ?? "")
         XCTAssertTrue(result.logTail?.contains("Cannot find module next") == true, result.logTail ?? "")
+    }
+
+    func testStartLeavesOutTheLogWhenReadingLogsIsOff() async throws {
+        let target = app("echo 'SECRET-IN-LOG'; exit 3")
+        let result = try await AgentOperator(environment: environment(logAccess: false)).start(target, wait: true, timeout: 10)
+        XCTAssertNil(result.logTail)
+        XCTAssertTrue(result.note?.contains("exited with code 3") == true, result.note ?? "")
+        XCTAssertTrue(result.note?.contains("Allow reading logs") == true, result.note ?? "")
+        let encoded = try JSONValue.encoding(result).prettyPrinted()
+        XCTAssertFalse(encoded.contains("SECRET-IN-LOG"), encoded)
+    }
+
+    func testRestartLeavesOutTheLogWhenReadingLogsIsOff() async throws {
+        let target = app("echo 'SECRET-IN-LOG'; exit 4")
+        let result = try await AgentOperator(environment: environment(logAccess: false)).restart(target, wait: true, timeout: 10)
+        XCTAssertNil(result.logTail)
+        XCTAssertTrue(result.note?.contains("exited with code 4") == true, result.note ?? "")
+    }
+
+    func testDetectedURLHidesItsSecretsWhenReadingLogsIsOff() async throws {
+        let target = app("echo 'Local: http://localhost:45676/lab?token=SECRET-IN-LOG'; sleep 30")
+        let result = try await AgentOperator(environment: environment(logAccess: false)).start(target, wait: true, timeout: 10)
+        XCTAssertEqual(result.url, "http://localhost:45676/lab")
+    }
+
+    func testBrowserFailureDoesNotQuoteTheDetectedURLWhenReadingLogsIsOff() {
+        let target = app("sleep 1")
+        var env = environment(logAccess: false)
+        env.detectedURL = { _ in "http://localhost:x?token=SECRET-IN-LOG" }
+        env.openInBrowser = { _, onError in onError("Invalid URL format. http://localhost:x?token=SECRET-IN-LOG") }
+        XCTAssertThrowsError(try AgentOperator(environment: env).openInBrowser(target)) {
+            XCTAssertFalse(($0 as? AgentError)?.message.contains("SECRET-IN-LOG") ?? true)
+        }
     }
 
     func testStartTimesOutWhenTheServerNeverAnswers() async throws {

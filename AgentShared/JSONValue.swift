@@ -60,9 +60,9 @@ nonisolated enum JSONValue: Codable, Equatable, Sendable {
 
     /// 整数として読める数。小数や範囲外は nil。
     var intValue: Int? {
-        guard case .number(let value) = self, value.rounded() == value,
-              value >= Double(Int.min), value <= Double(Int.max) else { return nil }
-        return Int(value)
+        // `Double(Int.max)` は 2^63 に丸まるので、大小の比較では範囲を確かめられない。
+        guard case .number(let value) = self else { return nil }
+        return Int(exactly: value)
     }
 
     var boolValue: Bool? {

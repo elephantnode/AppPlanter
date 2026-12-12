@@ -36,8 +36,9 @@ instead of starting servers yourself, so that you and the user look at the same 
      AppPlanter did not start — often copies an earlier session left behind. Tell the user, and ask with
      `request_stop_process` if one should go.
 2. **Make sure it is running.** If `status` is not `running`, call `start_app`. It waits until the server
-   answers and returns `ready` and the `url`. If `ready` is false, read the `note` and the `logTail`
-   (it crashed or is still starting) and fix the cause before trying again.
+   answers and returns `ready` and the `url`. If `ready` is false, read the `note` (it
+   crashed or is still starting) and the `logTail`, which is there only when the user allows reading
+   logs, and fix the cause before trying again.
 3. **Read the output.** Call `read_logs` with the app's name. Keep the returned `cursor`; after you
    change code, call `read_logs` again with `since` set to that cursor to see only the new output
    (compile errors, hot-reload messages, stack traces). If `reset` is true, the app was restarted and

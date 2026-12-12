@@ -23,6 +23,15 @@ final class JSONValueTests: XCTestCase {
         XCTAssertNil(JSONValue.string("3").intValue)
     }
 
+    func testIntValueRejectsNumbersOutsideInt() {
+        // Int.max は Double にすると 2^63 になり、Int に入らない。
+        XCTAssertNil(JSONValue.number(Double(Int.max)).intValue)
+        XCTAssertNil(JSONValue.number(1e300).intValue)
+        XCTAssertNil(JSONValue.number(.infinity).intValue)
+        XCTAssertNil(JSONValue.number(.nan).intValue)
+        XCTAssertEqual(JSONValue.number(Double(Int.min)).intValue, Int.min)
+    }
+
     func testEncodingCodableValue() throws {
         let status = AgentAppStatus(kind: .crashed, exitCode: 1)
         let value = try JSONValue.encoding(status)

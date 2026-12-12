@@ -95,7 +95,7 @@ nonisolated enum MCPToolCatalog {
              properties: [:], required: []),
 
         Tool(method: .startApp,
-             description: "Start a registered app with its own command and, by default, wait until it answers. Returns the app, whether it is ready, its URL, and the end of its log if it stopped right away. Does nothing if it is already running. Needs the user's permission (the first time, AppPlanter asks the user and you get approvalRequired). Refuses with portInUse when another process holds the app's port.",
+             description: "Start a registered app with its own command and, by default, wait until it answers. Returns the app, whether it is ready, its URL, and, if it stopped right away, the end of its log (only when the user allows reading logs). Does nothing if it is already running. Needs the user's permission (the first time, AppPlanter asks the user and you get approvalRequired). Refuses with portInUse when another process holds the app's port.",
              properties: [
                 "app": appProperty,
                 "wait": property("boolean", "Wait until the app answers (default true)."),

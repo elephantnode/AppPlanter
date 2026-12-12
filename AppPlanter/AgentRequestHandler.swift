@@ -122,7 +122,7 @@ nonisolated enum AgentRequestHandler {
                 fileURL: logFile,
                 runStart: entry.runStart,
                 since: since,
-                maxLines: params["tail"]?.intValue ?? LogTail.defaultMaxLines,
+                maxLines: try integer("tail", in: params) ?? LogTail.defaultMaxLines,
                 grep: params["grep"]?.stringValue
             )
             return try JSONValue.encoding(AgentLogChunk(
@@ -136,7 +136,7 @@ nonisolated enum AgentRequestHandler {
                 throw AgentError(.internal, "The log folder is not available.")
             }
             var (text, truncated) = try LogExport.readTail(fileURL: logFile)
-            if let lines = params["lines"]?.intValue {
+            if let lines = try integer("lines", in: params) {
                 guard lines > 0 else { throw AgentError(.badRequest, "lines must be a positive number.") }
                 let tail = LogExport.lastLines(text, count: lines)
                 text = tail.text
@@ -258,6 +258,15 @@ nonisolated enum AgentRequestHandler {
                                         enabled: $0.isEnabled, entries: $0.entries.map { "\($0.address)  \($0.hostname)" })
             }
         )
+    }
+
+    /// 整数の引数。無ければ nil。整数として読めない値（小数、`Int` に入らない数など）は断る。
+    static func integer(_ key: String, in params: [String: JSONValue]) throws(AgentError) -> Int? {
+        guard let value = params[key] else { return nil }
+        guard let number = value.intValue else {
+            throw AgentError(.badRequest, "\(key) must be a whole number within range.")
+        }
+        return number
     }
 
     private static func string(_ key: String, in params: [String: JSONValue]) throws -> String {

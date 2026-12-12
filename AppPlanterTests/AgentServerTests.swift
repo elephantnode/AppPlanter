@@ -81,6 +81,23 @@ final class AgentRequestHandlerTests: XCTestCase {
         XCTAssertTrue(chunk.cursor.hasPrefix("r1800000000000:"))
     }
 
+    func testOutOfRangeIntegersAreRejected() throws {
+        for (method, key) in [(AgentMethod.readLogs, "tail"), (.exportLogs, "lines")] {
+            let request = AgentRequest(id: 1, method: method, params: ["app": .string("web"), key: .number(Double(Int.max))])
+            let response = AgentRequestHandler.handle(request, snapshot: snapshot())
+            XCTAssertEqual(response.error?.code, .badRequest, key)
+        }
+    }
+
+    func testDetectedURLIsReducedOnlyWhenItCameFromTheLogAndLogsAreOff() {
+        let url = "http://user:pw@localhost:3000/lab?token=abc#frag"
+        XCTAssertEqual(AgentURLDisclosure.url(url, fromLog: true, logAccessEnabled: false), "http://localhost:3000/lab")
+        XCTAssertEqual(AgentURLDisclosure.url(url, fromLog: true, logAccessEnabled: true), url)
+        XCTAssertEqual(AgentURLDisclosure.url(url, fromLog: false, logAccessEnabled: false), url)
+        XCTAssertNil(AgentURLDisclosure.url("http://localhost:x?token=abc", fromLog: true, logAccessEnabled: false))
+        XCTAssertNil(AgentURLDisclosure.url(nil, fromLog: true, logAccessEnabled: false))
+    }
+
     func testEverythingNeedsAccessAndTerms() {
         XCTAssertEqual(call(.listApps, snapshot: snapshot(access: false)).error?.code, .accessDisabled)
         XCTAssertEqual(call(.hello, snapshot: snapshot(terms: false)).error?.code, .termsNotAccepted)

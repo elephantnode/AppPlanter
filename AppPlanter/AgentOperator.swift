@@ -22,6 +22,8 @@ final class AgentOperator {
         var lastOutcome: (DevApp) -> ProcessRunOutcome?
         var logFile: (DevApp) -> URL?
         var runStart: (DevApp) -> Date?
+        /// 設定の「ログの読み取りを許可」。OFF のときは、ログから取り出した文字を答えに載せない。
+        var logAccessEnabled: () -> Bool
         /// 結果に載せるアプリの姿。
         var describe: (DevApp) -> AgentApp
         /// 開くときの URL（ドメインと HTTPS を反映したもの）。
@@ -56,7 +58,7 @@ final class AgentOperator {
     func start(_ app: DevApp, wait: Bool, timeout: TimeInterval) async throws(AgentError) -> AgentOperationResult {
         let env = environment
         if env.isRunning(app) {
-            return AgentOperationResult(app: env.describe(app), ready: nil, url: env.openURL(app),
+            return AgentOperationResult(app: env.describe(app), ready: nil, url: sharedURL(app),
                                         note: "\(app.name) is already running. AppPlanter did not start another copy.")
         }
         let expected = AgentPortConflict.expectedPort(configuredURL: app.localURL, lastDetectedPort: env.lastDetectedPort(app))
@@ -74,7 +76,7 @@ final class AgentOperator {
             return stoppedResult(app, note: "\(app.name) could not start.")
         }
         guard wait else {
-            return AgentOperationResult(app: env.describe(app), ready: nil, url: env.openURL(app),
+            return AgentOperationResult(app: env.describe(app), ready: nil, url: sharedURL(app),
                                         note: "Started \(app.name). Not waiting until it answers.")
         }
 
@@ -92,11 +94,11 @@ final class AgentOperator {
             case .notYet: ready = false
             }
             if ready {
-                return AgentOperationResult(app: env.describe(app), ready: true, url: env.openURL(app),
+                return AgentOperationResult(app: env.describe(app), ready: true, url: sharedURL(app),
                                             note: "\(app.name) is running and answering.")
             }
             if elapsed >= timeout {
-                return AgentOperationResult(app: env.describe(app), ready: false, url: env.openURL(app),
+                return AgentOperationResult(app: env.describe(app), ready: false, url: sharedURL(app),
                                             note: "\(app.name) is running but did not answer within \(Int(timeout)) seconds. Use read_logs to see its progress.")
             }
             try? await Task.sleep(for: env.pollInterval)
@@ -159,8 +161,12 @@ final class AgentOperator {
     func openInBrowser(_ app: DevApp) throws(AgentError) -> AgentOperationResult {
         var failure: String?
         environment.openInBrowser(app) { failure = $0 }
-        if let failure { throw AgentError(.failed, failure) }
-        return AgentOperationResult(app: environment.describe(app), url: environment.openURL(app),
+        if let failure {
+            // 理由の文には URL が入ることがある。ログから見つけた URL のときは、そのまま返さない。
+            let quotesLog = !environment.logAccessEnabled() && environment.detectedURL(app) != nil
+            throw AgentError(.failed, quotesLog ? "AppPlanter could not open \(app.name)'s URL in the browser." : failure)
+        }
+        return AgentOperationResult(app: environment.describe(app), url: sharedURL(app),
                                     note: "Opened \(app.name) in the browser.")
     }
 
@@ -174,7 +180,7 @@ final class AgentOperator {
         if let failure = await environment.setDomain(app.id, enabled) {
             throw Self.error(for: failure)
         }
-        return AgentOperationResult(app: environment.describe(app), url: environment.openURL(app),
+        return AgentOperationResult(app: environment.describe(app), url: sharedURL(app),
                                     note: "Turned \(app.name)'s domain \(enabled ? "on" : "off").")
     }
 
@@ -202,6 +208,12 @@ final class AgentOperator {
 
     // MARK: - 内部
 
+    /// 答えに載せる URL。
+    private func sharedURL(_ app: DevApp) -> String? {
+        AgentURLDisclosure.url(environment.openURL(app), fromLog: environment.detectedURL(app) != nil,
+                               logAccessEnabled: environment.logAccessEnabled())
+    }
+
     private func checkHostsAvailable() throws(AgentError) {
         guard environment.hostsAvailable() else {
             throw AgentError(.hostsUnavailable, "AppPlanter cannot change /etc/hosts right now: the hosts helper is not installed or approved, or another change is being written. Ask the user to check the Hosts tab.")
@@ -226,7 +238,9 @@ final class AgentOperator {
         default: break
         }
         var tail: String?
-        if let file = environment.logFile(app) {
+        if !environment.logAccessEnabled() {
+            text += " Its log is not included because reading logs is off. The user can turn on Allow reading logs in AppPlanter: Settings > AI Agents."
+        } else if let file = environment.logFile(app) {
             tail = try? LogTail.read(fileURL: file, runStart: environment.runStart(app), since: nil,
                                      maxLines: Self.crashLogLines).text
         }

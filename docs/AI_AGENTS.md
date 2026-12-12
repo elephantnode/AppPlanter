@@ -34,7 +34,7 @@ Reading needs **Allow AI agents to connect**. The tools that operate apps also n
 
 | Tool | What it does |
 | --- | --- |
-| `start_app` | Starts the app with its own command and waits until it answers; returns the URL, or the exit code and the end of the log if it stopped right away. Refuses with `portInUse` when another process holds the app's port, instead of letting the server move to another port. |
+| `start_app` | Starts the app with its own command and waits until it answers; returns the URL, or the exit code if it stopped right away — with the end of the log only when **Allow reading logs** is on. The same applies to `restart_app`. Refuses with `portInUse` when another process holds the app's port, instead of letting the server move to another port. |
 | `stop_app` | Stops the app and everything its command started, and waits until it has stopped. |
 | `restart_app` | Stops the app if it is running, then starts it again and waits. |
 | `open_in_editor`, `open_in_terminal`, `open_in_browser` | Opens the app's folder in one of your registered editors or your terminal, or its URL in your browser. |
@@ -57,7 +57,7 @@ A request returns at once with an id and `pending`, so the agent's call never wa
 Open **Settings > AI Agents**:
 
 - **Allow AI agents to connect** — off by default. While it is off, AppPlanter does not open the connection at all.
-- **Allow reading logs** — off by default, and only available while access is on. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it.
+- **Allow reading logs** — off by default, and only available while access is on. Logs can contain tokens and other secrets, and whatever an agent reads is sent to the company that runs it. While it is off, no log text is returned, and a URL that AppPlanter found in the log is returned without its user name, password, query, and fragment (such as `?token=…`).
 - **Allow agents to start and stop apps** — off by default, and only available while access is on. The first time an agent tries to operate an app, AppPlanter asks whether to allow that agent (**Don't Allow** is the default) and tells the agent to try again after you answer. Allowed agents are listed under **Allowed Agents**, where you can remove them; an agent you turn down is refused without asking again until AppPlanter quits.
 - **Accept requests from agents** — off by default, and only available while access is on. Agents can ask for the changes in the **Request** table above; you review each in AppPlanter, and **Cancel** is the default.
 - **Stop apps an agent started when it disconnects** — off by default, and only available while starting and stopping is on. When an agent's MCP session ends, AppPlanter stops the apps that session started, if they are still the same run; apps you started or restarted yourself keep running. Command-line calls of `appplanter-agent` are never affected, since each one connects only briefly. The Apps tab shows which agent started a running app, and `get_app` returns it as `startedBy`.

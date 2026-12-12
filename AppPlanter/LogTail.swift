@@ -119,3 +119,20 @@ nonisolated enum LogTail {
         return lines.filter { $0.range(of: pattern, options: .caseInsensitive) != nil }
     }
 }
+
+/// ログから見つけた URL を、エージェントに返す形にする。
+///
+/// ログの読み取りが OFF でも URL は返すが、ログの中の秘密（`?token=…` など）が URL に乗って渡らないよう、
+/// ユーザー情報・クエリ・フラグメントを落とす。利用者が登録した URL は、そのまま返す。
+nonisolated enum AgentURLDisclosure {
+    static func url(_ url: String?, fromLog: Bool, logAccessEnabled: Bool) -> String? {
+        guard let url, fromLog, !logAccessEnabled else { return url }
+        // 解釈できない URL は、どこに何があるか分からないので返さない。
+        guard var components = URLComponents(string: url) else { return nil }
+        components.user = nil
+        components.password = nil
+        components.query = nil
+        components.fragment = nil
+        return components.string
+    }
+}
