@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-12
+
 ### Security
 - **AI agents get no log text while Allow reading logs is off.** `start_app` and
   `restart_app` returned the end of the log when the app stopped during the wait, even
