@@ -18,6 +18,7 @@
 - [ ] License and repository metadata are present and up to date
 - [ ] The GitHub Sponsors page that `AppLinks.support` opens is live
 - [ ] `TermsView`, README *Terms of Use*, and `LICENSE` say the same thing
+- [ ] If the release touches permissions, the hosts helper, certificates or HTTPS, the `appplanter://` URL, or the AI agent integration, run a security review of the changes since the last release tag (for example `/security-review` in Claude Code) and confirm which files it actually read before trusting a "no findings" result
 
 ## 3. Build, Sign, and Notarize
 
