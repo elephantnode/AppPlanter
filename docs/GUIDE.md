@@ -107,6 +107,7 @@ Everything AppPlanter does, in detail. For a short overview, see the [README](..
 - Export your apps, groups, editors, preferred terminal, and general settings to a single JSON file (Settings > Backup)
 - Import it back in **Merge** mode (add only what is missing) or **Replace** mode (use the file as-is)
 - The current settings are copied to `~/.appplanter/backups` before an import is applied
+- Nothing runs during an import, but the commands it brings in run when you start an app (or, for an editor's open script, when you open a folder with it). Before you confirm, the dialog lists new commands that have more than one line, characters that are not visible, or a pattern AppPlanter warns about (such as `curl … | bash` or `rm -rf`). Check them, especially in a file you got from someone else
 - Hosts items are imported turned off, so reading a file never changes `/etc/hosts`. The items that were on in the file are remembered: **Turn On Previous** in the Hosts tab turns them all back on
 - **Launch at Login** is included, and is applied only by a **Replace** import
 - Not included, because they belong to this Mac rather than to your settings: the hosts helper's approval, the local HTTPS certificate (its key cannot leave the keychain), and the `plant` command. Set them up again after restoring on another Mac

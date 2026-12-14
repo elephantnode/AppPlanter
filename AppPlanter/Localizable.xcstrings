@@ -1651,6 +1651,17 @@
         }
       }
     },
+    "And %lld more with warnings. You can read every command in the app's or editor's settings after the import." : {
+      "comment" : "Last line of the list of imported commands that have warnings, when not every one is listed.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかに注意のあるものが %lld 件あります。読み込んだ後、各アプリやエディタの設定でコマンドの全文を確かめられます。"
+          }
+        }
+      }
+    },
     "Another app or a web page asked to add this app. Check every field before you click Add. The command runs on your Mac with your permissions." : {
       "comment" : "Warning at the top of the sheet for an add request received through the appplanter:// URL scheme.",
       "localizations" : {
@@ -2493,6 +2504,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アップデートを自動で確認"
+          }
+        }
+      }
+    },
+    "Check these commands before you start the apps. Nothing runs during the import, but the commands run with your permissions when you start an app or open a folder with an editor." : {
+      "comment" : "In the confirmation before importing settings, above the list of imported commands that have warnings.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを開始する前に、次のコマンドを確かめてください。読み込みでは何も実行しませんが、アプリを開始したときや、エディタでフォルダを開いたときに、あなたの権限で実行されます。"
           }
         }
       }
