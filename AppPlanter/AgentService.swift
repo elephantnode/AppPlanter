@@ -372,8 +372,17 @@ final class AgentService: ObservableObject {
                 self.requestBook.finish(status.id, approved: false, note: "The user declined.")
                 return
             }
-            portManager.terminateProcess(target)
-            self.requestBook.finish(status.id, approved: true, note: "Asked \(target.processName) (pid \(target.pid)) to stop.")
+            // 利用者が答えるまでの間に PID が再利用されているかもしれないので、止める直前に確かめ直す。
+            switch await portManager.terminateProcess(target) {
+            case .requested:
+                self.requestBook.finish(status.id, approved: true, note: "Asked \(target.processName) (pid \(target.pid)) to stop.")
+            case .noLongerListening:
+                self.requestBook.finish(status.id, approved: true,
+                                        note: "The user allowed it, but \(target.processName) (pid \(target.pid)) was no longer listening on port \(target.port), so nothing was stopped.")
+            case .failed:
+                self.requestBook.finish(status.id, approved: true,
+                                        note: "The user allowed it, but AppPlanter could not stop \(target.processName) (pid \(target.pid)).")
+            }
         }
         return status
     }

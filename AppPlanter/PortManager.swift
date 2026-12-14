@@ -40,11 +40,31 @@ final class PortManager: ObservableObject {
         }
     }
 
+    /// 停止の結果。エージェントの依頼に、実際に何をしたかを返すために使う。
+    enum StopOutcome: Equatable {
+        /// SIGTERM を送った。
+        case requested
+        /// 確かめたときのプロセスはもう待ち受けていなかったので、何も送らなかった。
+        case noLongerListening
+        /// シグナルを送れなかった（権限不足など）。
+        case failed
+    }
+
     /// プロセスに終了を要求する。
     ///
     /// いきなり SIGKILL を送るとバッファの書き出しや一時ファイルの後始末ができない。
     /// まず SIGTERM を送り、猶予後もまだ同じポートを保持している場合にだけ SIGKILL に切り替える。
-    func terminateProcess(_ portInfo: PortInfo) {
+    /// `portInfo` は一覧を取った時点のものなので、SIGTERM の前にも同じプロセスかを確かめ直す（`ProcessStopCheck`）。
+    @discardableResult
+    func terminateProcess(_ portInfo: PortInfo) async -> StopOutcome {
+        let current = await Task.detached(priority: .userInitiated) { Self.fetchListeningPorts() }.value
+        guard ProcessStopCheck.isStillListening(portInfo, in: current) else {
+            // 確認を待つ間に終わったか、PID が別のプロセスに再利用された。古い PID には何も送らない。
+            ports = current
+            actionError = Self.noLongerListeningMessage(portInfo: portInfo)
+            return .noLongerListening
+        }
+
         let pid = pid_t(portInfo.pid)
 
         guard kill(pid, SIGTERM) == 0 else {
@@ -52,19 +72,15 @@ final class PortManager: ObservableObject {
             if code == ESRCH {
                 // すでに終了している。一覧から取り除くだけでよい。
                 ports.removeAll { $0.pid == portInfo.pid }
-            } else {
-                // 以前は戻り値を捨てていたため、権限不足で終了できていないのに
-                // 一覧から消えて「成功した」ように見えていた。
-                actionError = Self.signalFailureMessage(code: code, portInfo: portInfo)
+                return .noLongerListening
             }
-            return
+            // 以前は戻り値を捨てていたため、権限不足で終了できていないのに
+            // 一覧から消えて「成功した」ように見えていた。
+            actionError = Self.signalFailureMessage(code: code, portInfo: portInfo)
+            return .failed
         }
 
         ports.removeAll { $0.pid == portInfo.pid }
-
-        let targetPID = portInfo.pid
-        let targetPort = portInfo.port
-        let targetName = portInfo.processName
 
         Task.detached(priority: .utility) {
             try? await Task.sleep(for: Self.terminationGracePeriod)
@@ -72,13 +88,19 @@ final class PortManager: ObservableObject {
             // PID は再利用されうるので、PID だけで判断すると無関係のプロセスを
             // 強制終了しかねない。同じ PID・ポート・プロセス名がまだ LISTEN
             // している場合にだけ SIGKILL する。
-            let stillListening = Self.fetchListeningPorts().contains {
-                $0.pid == targetPID && $0.port == targetPort && $0.processName == targetName
-            }
-            guard stillListening else { return }
+            guard ProcessStopCheck.isStillListening(portInfo, in: Self.fetchListeningPorts()) else { return }
 
-            kill(pid_t(targetPID), SIGKILL)
+            kill(pid, SIGKILL)
         }
+        return .requested
+    }
+
+    private static func noLongerListeningMessage(portInfo: PortInfo) -> String {
+        let target = "\(portInfo.processName) (PID \(portInfo.pid)) — port \(portInfo.port)"
+        return String(
+            format: String(localized: "Nothing was stopped.\n\n%@\n\nThis process is no longer listening on that port. The list has been updated; check it and try again if needed."),
+            target
+        )
     }
 
     private static func signalFailureMessage(code: Int32, portInfo: PortInfo) -> String {
@@ -113,9 +135,11 @@ final class PortManager: ObservableObject {
         process.standardError = Pipe()
 
         guard (try? process.run()) != nil else { return [] }
+        // 先に読み切ってから待つ。待ってから読むと、出力がパイプの容量（約 64 KB）を超えたとき
+        // lsof が書けずに止まり、終わりを待つこちらも止まる。
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
 
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
         guard let output = String(data: data, encoding: .utf8) else { return [] }
 
         let commandLines = fetchCommandLines()
