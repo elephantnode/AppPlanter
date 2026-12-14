@@ -43,7 +43,10 @@ final class AgentService: ObservableObject {
     }
 
     /// エージェントからの依頼。メモリにだけ持つ。
-    private var requestBook = AgentRequestBook()
+    /// 依頼が開かれたときと、利用者が答えたときに、統合ログへ残す（`AgentAuditLog`）。
+    private var requestBook = AgentRequestBook() {
+        didSet { AgentAuditLog.requests(from: oldValue.requests, to: requestBook.requests) }
+    }
 
     private var sources: Sources?
     /// 操作を断ったクライアント名。AppPlanter を終了するまで、確認を出し直さない。ディスクには書かない。
@@ -414,6 +417,7 @@ final class AgentService: ObservableObject {
             guard let app = apps.first(where: { $0.id == id }) else { continue }
             let client = launches.launches[id]?.client ?? AgentConstants.toolExecutableName
             sources.processes.stop(app: app)
+            AgentAuditLog.stopOnDisconnect(client: client, appName: app.name)
             let entry = ActivityEntry(date: Date(), client: client, method: "stop_on_disconnect: \(app.name)", failure: nil)
             activity.insert(entry, at: 0)
             if activity.count > Self.activityLimit { activity.removeLast(activity.count - Self.activityLimit) }
@@ -511,7 +515,9 @@ final class AgentService: ObservableObject {
     }
 
     private func record(_ request: AgentRequest, failure: AgentError.Code?) {
-        let entry = ActivityEntry(date: Date(), client: Self.clientName(request.client),
+        let client = Self.clientName(request.client)
+        AgentAuditLog.call(client: client, method: request.method, params: request.params, failure: failure)
+        let entry = ActivityEntry(date: Date(), client: client,
                                   method: request.method, failure: failure)
         activity.insert(entry, at: 0)
         if activity.count > Self.activityLimit { activity.removeLast(activity.count - Self.activityLimit) }
