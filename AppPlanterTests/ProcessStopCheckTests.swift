@@ -24,6 +24,17 @@ final class ProcessStopCheckTests: XCTestCase {
         ]
         XCTAssertFalse(ProcessStopCheck.isStillListening(target, in: ports))
     }
+
+    /// AppPlanter が起動したアプリのポートは、アプリとして止める。シグナルを直接送ると、
+    /// 親の npm や zsh が 0 以外で終わってクラッシュと知らされていた。
+    func testPortOfAStartedAppIsStoppedAsTheApp() {
+        let app = DevApp(name: "web", workingDirectory: "/p/web", shellCommand: "npm run dev")
+        let owner = PortOwnerMatcher.RunningApp(id: app.id, name: app.name, pid: 690, detectedPort: 3000)
+        XCTAssertEqual(ProcessStopCheck.owningApp(of: target, owner: owner, apps: [app])?.id, app.id)
+        XCTAssertNil(ProcessStopCheck.owningApp(of: target, owner: nil, apps: [app]))
+        // 登録から外れたアプリは、ふつうのプロセスとして扱う。
+        XCTAssertNil(ProcessStopCheck.owningApp(of: target, owner: owner, apps: []))
+    }
 }
 
 /// 実際のプロセスで確かめる。シグナルを送るのは、このテストが起動したプロセスだけ。

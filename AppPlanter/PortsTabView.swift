@@ -36,6 +36,24 @@ struct PortsTabView: View {
         PortOwnerMatcher.owners(of: portManager.ports, in: runningApps)
     }
 
+    private func owningApp(of target: PortInfo) -> DevApp? {
+        ProcessStopCheck.owningApp(of: target, owner: owners[target.id], apps: appStore.apps)
+    }
+
+    /// AppPlanter が起動したアプリはアプリとして止める（停止の要求になり、クラッシュと知らせない）。
+    /// それ以外のプロセスは、確かめ直してからシグナルを送る。
+    private func stop(_ target: PortInfo) {
+        if let app = owningApp(of: target) {
+            processManager.stop(app: app)
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                portManager.refresh()
+            }
+        } else {
+            Task { await portManager.terminateProcess(target) }
+        }
+    }
+
     /// 登録アプリのフォルダで動いているのに、AppPlanter が起動していないもの。pid とポートで引く。
     private var strays: [String: StrayServer] {
         let found = StrayServerFinder.find(ports: portManager.ports, workingDirectories: portManager.workingDirectories,
@@ -82,14 +100,18 @@ struct PortsTabView: View {
         ) {
             if let target = processToStop {
                 Button("Stop Process", role: .destructive) {
-                    Task { await portManager.terminateProcess(target) }
+                    stop(target)
                     processToStop = nil
                 }
                 Button("Cancel", role: .cancel) { processToStop = nil }
             }
         } message: {
             if let target = processToStop {
-                Text("\(target.processName) (PID \(target.pid)) is listening on port \(target.port).\n\nAppPlanter asks it to quit first, then forces it to stop if it does not respond. Any unsaved work in that process may be lost.")
+                if let app = owningApp(of: target) {
+                    Text("\(target.processName) (PID \(target.pid)) on port \(target.port) belongs to “\(app.name)”, which AppPlanter started. AppPlanter stops the app the same way as its Stop button.")
+                } else {
+                    Text("\(target.processName) (PID \(target.pid)) is listening on port \(target.port).\n\nAppPlanter asks it to quit first, then forces it to stop if it does not respond. Any unsaved work in that process may be lost.")
+                }
             }
         }
         .alert(

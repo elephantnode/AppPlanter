@@ -1031,6 +1031,17 @@
         }
       }
     },
+    "%@ (PID %lld) on port %lld belongs to “%@”, which AppPlanter started. AppPlanter stops the app the same way as its Stop button." : {
+      "comment" : "Confirmation in the Ports tab when the port belongs to a registered app that AppPlanter started: process name, PID, port, app name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポート %3$lld の %1$@（PID %2$lld）は、AppPlanter が起動した「%4$@」のものです。アプリの停止ボタンと同じ方法でアプリを止めます。"
+          }
+        }
+      }
+    },
     "%@ crashed" : {
       "localizations" : {
         "ja" : {
