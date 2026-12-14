@@ -98,6 +98,52 @@ final class HTTPSProxyServerTests: XCTestCase {
         client.cancel()
     }
 
+    /// 切り替えを断られた後のバイト列は、素通しにせず次のリクエストとして確かめる（SEC-07）。
+    func testRefusedUpgradeDoesNotTunnel() throws {
+        let backend = try makeBackend { text in
+            text.hasSuffix("\r\n\r\n") && !text.contains("/admin") ? Data("HTTP/1.1 400 Bad Request\r\nContent-Length: 2\r\n\r\nno".utf8) : nil
+        }
+        try startServer(routes: ["a.test": .upstream(hosts: ["127.0.0.1"], port: backend.port)])
+        let client = try connectTLS("a.test")
+        defer { client.cancel() }
+        send(client, "GET /ws HTTP/1.1\r\nHost: a.test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+             + "GET /admin HTTP/1.1\r\nHost: b.test\r\n\r\n")
+        XCTAssertTrue(try read(client, until: "no").hasPrefix("HTTP/1.1 400"))
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertFalse(backend.received.contains("/admin"), backend.received)
+    }
+
+    // MARK: - 上限
+
+    /// 上限を超えた接続はすぐに閉じる。上限内の接続はそのまま使える（SEC-08）。
+    func testConnectionsBeyondTheLimitAreClosed() throws {
+        let backend = try makeBackend { _ in Data("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok".utf8) }
+        try startServer(routes: ["a.test": .upstream(hosts: ["127.0.0.1"], port: backend.port)], maxLinks: 2)
+        let held = (0..<2).map { _ -> NWConnection in
+            let connection = NWConnection(host: "::1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+            connection.start(queue: queue)
+            return connection
+        }
+        defer { held.forEach { $0.cancel() } }
+        Thread.sleep(forTimeInterval: 0.3)
+        let extra = NWConnection(host: "::1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+        defer { extra.cancel() }
+        extra.start(queue: queue)
+        XCTAssertTrue(closes(extra))
+
+        held.forEach { $0.cancel() }
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(try request("GET / HTTP/1.1\r\nHost: a.test\r\n\r\n", until: "ok").hasPrefix("HTTP/1.1 200"))
+    }
+
+    /// TLS を確立した後、リクエストを送らない接続は切る。
+    func testSilentConnectionIsClosedAfterTheTimeout() throws {
+        try startServer(routes: ["a.test": .unavailable(.noURL)], requestHeadTimeout: 1)
+        let client = try connectTLS("a.test")
+        defer { client.cancel() }
+        XCTAssertTrue(closes(client, within: 5))
+    }
+
     // MARK: - 素通し
 
     /// 担当でない名前と、TLS でないデータは、1 バイトも変えずに IPv4 側へ渡す。
@@ -208,11 +254,14 @@ final class HTTPSProxyServerTests: XCTestCase {
 
     // MARK: - 補助
 
-    private func startServer(routes: [String: HTTPSRoute], passthrough: UInt16? = nil, listenPort: UInt16? = nil) throws {
+    private func startServer(routes: [String: HTTPSRoute], passthrough: UInt16? = nil, listenPort: UInt16? = nil,
+                             maxLinks: Int = HTTPSProxyServer.defaultMaxLinks,
+                             requestHeadTimeout: TimeInterval = HTTPSProxyServer.defaultRequestHeadTimeout) throws {
         port = try listenPort ?? Self.freePort()
         let running = expectation(description: "running")
         running.assertForOverFulfill = false
-        server = HTTPSProxyServer(passthroughPort: passthrough) { if $0 == .running { running.fulfill() } }
+        server = HTTPSProxyServer(passthroughPort: passthrough, maxLinks: maxLinks,
+                                  requestHeadTimeout: requestHeadTimeout) { if $0 == .running { running.fulfill() } }
         server.start(port: port, identity: try authority.issue(hostnames: ["a.test"]).identity, routes: routes)
         wait(for: [running], timeout: 5)
     }
@@ -262,6 +311,21 @@ final class HTTPSProxyServerTests: XCTestCase {
         wait(for: [done], timeout: 10)
         guard box.matched else { throw CocoaError(.fileReadUnknown) }
         return String(decoding: box.data, as: UTF8.self)
+    }
+
+    /// 相手が接続を閉じるか。何も送らずに、終わりかエラーが届くのを待つ。
+    private func closes(_ connection: NWConnection, within timeout: TimeInterval = 3) -> Bool {
+        let box = Box()
+        let done = expectation(description: "closed")
+        done.assertForOverFulfill = false
+        func next() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { data, _, isComplete, error in
+                if isComplete || error != nil { box.matched = true; done.fulfill() } else if data != nil { next() }
+            }
+        }
+        next()
+        wait(for: [done], timeout: timeout)
+        return box.matched
     }
 
     private func canConnect(_ host: NWEndpoint.Host, _ port: UInt16) -> Bool {

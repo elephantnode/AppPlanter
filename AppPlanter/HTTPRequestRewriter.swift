@@ -27,6 +27,11 @@ nonisolated struct HTTPRequestRewriter {
         case chunkSize
         case chunkData(remaining: Int)
         case trailers(consumed: Int)
+        /// WebSocket への切り替えを求めた後、転送先の答えを待っている。届いたものは送らずに溜める。
+        ///
+        /// 101 を待たずに素通しにすると、転送先が切り替えを断ったとき、その後ろのバイト列が
+        /// Host の確認も X-Forwarded-* の差し替えも経ずに、次のリクエストとして読まれる（SEC-07）。
+        case awaitingUpgrade
         /// WebSocket に切り替わった後。以降は解釈しない。
         case tunnel
         case rejected
@@ -42,11 +47,27 @@ nonisolated struct HTTPRequestRewriter {
         self.port = port
     }
 
+    /// 切り替えの答えを待っているか。待っている間は、転送先からの応答の先頭を
+    /// `upgradeAnswer(_:)` で調べ、`upgradeAnswered(switched:)` で知らせる。
+    var isAwaitingUpgrade: Bool {
+        if case .awaitingUpgrade = state { return true }
+        return false
+    }
+
     mutating func consume(_ data: Data) -> Output {
         var output = Output()
         if case .rejected = state { return output }
         if case .tunnel = state { return Output(forward: data) }
         buffer += data
+        if case .awaitingUpgrade = state {
+            // クライアントは 101 を受け取るまで送らないはず。溜めすぎない。
+            guard buffer.count <= Self.maxHeadBytes else {
+                state = .rejected
+                buffer = []
+                return Output(rejection: .badRequest)
+            }
+            return output
+        }
 
         do {
             while try step(&output) {}
@@ -76,11 +97,8 @@ nonisolated struct HTTPRequestRewriter {
             let (rewritten, next) = try rewriteHead(head)
             output.forward.append(rewritten)
             state = next
-            if case .tunnel = next {
-                output.forward.append(contentsOf: buffer)
-                buffer = []
-                return false
-            }
+            // 切り替えを求めたら、答えが来るまで後ろは送らない。
+            if case .awaitingUpgrade = next { return false }
             return true
 
         case .body(let remaining):
@@ -118,9 +136,43 @@ nonisolated struct HTTPRequestRewriter {
             }
             return true
 
-        case .tunnel, .rejected:
+        case .awaitingUpgrade, .tunnel, .rejected:
             return false
         }
+    }
+
+    // MARK: - 切り替えの答え
+
+    enum UpgradeAnswer: Equatable {
+        case needsMoreData
+        case switched
+        case notSwitched
+    }
+
+    /// 転送先の応答の先頭が `101 Switching Protocols` か。
+    static func upgradeAnswer(_ prefix: Data) -> UpgradeAnswer {
+        let expected = Array("HTTP/1.1 101".utf8)
+        let bytes = Array(prefix.prefix(expected.count + 1))
+        guard bytes.starts(with: expected.prefix(bytes.count)) else { return .notSwitched }
+        guard bytes.count > expected.count else { return .needsMoreData }
+        // 101 の後ろは理由句の前の空白か、行の終わり。1010 などは違う。
+        return bytes[expected.count] == UInt8(ascii: " ") || bytes[expected.count] == 0x0D ? .switched : .notSwitched
+    }
+
+    /// 転送先の答えを受けて、溜めていたものを返す。
+    ///
+    /// 切り替わったら、溜めたものをそのまま送り、以降は解釈しない。断られたら、溜めたものを
+    /// 次のリクエストとしてふつうに解釈する（Host の確認やヘッダーの差し替えを通す）。
+    mutating func upgradeAnswered(switched: Bool) -> Output {
+        guard case .awaitingUpgrade = state else { return Output() }
+        if switched {
+            state = .tunnel
+            let output = Output(forward: Data(buffer))
+            buffer = []
+            return output
+        }
+        state = .head
+        return consume(Data())
     }
 
     private mutating func pass(_ remaining: Int, _ output: inout Output, next: (Int) -> State) -> Bool {
@@ -214,7 +266,7 @@ nonisolated struct HTTPRequestRewriter {
             && values("connection").contains { $0.lowercased().contains("upgrade") }
         if isWebSocket {
             guard case .head = next else { throw .badRequest }
-            next = .tunnel
+            next = .awaitingUpgrade
         }
 
         var result = requestLine + "\r\n"

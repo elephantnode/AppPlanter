@@ -62,8 +62,46 @@ final class HTTPRequestRewriterTests: XCTestCase {
         let head = "GET /ws HTTP/1.1\r\nHost: myapp.test\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\n"
         var target = rewriter()
         XCTAssertEqual(String(decoding: target.consume(Data((head + "\r\n").utf8)).forward, as: UTF8.self), head + added)
+        XCTAssertTrue(target.isAwaitingUpgrade)
+        // 101 が来るまでは送らずに溜め、来たらそのまま流す。
+        let early = Data([0x81, 0x80, 9, 9, 9, 9])
+        XCTAssertEqual(target.consume(early), .init())
+        XCTAssertEqual(target.upgradeAnswered(switched: true), .init(forward: early))
         let frame = Data([0x81, 0x85, 1, 2, 3, 4, 0, 0, 0, 0, 0])
         XCTAssertEqual(target.consume(frame), .init(forward: frame))
+    }
+
+    /// 切り替えが断られたら、後ろのバイト列は素通しにせず、次のリクエストとして確かめる（SEC-07）。
+    func testRefusedUpgradeKeepsCheckingRequests() {
+        let upgrade = "GET /ws HTTP/1.1\r\nHost: myapp.test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+        var target = rewriter()
+        _ = target.consume(Data(upgrade.utf8))
+        XCTAssertEqual(target.consume(Data("GET /admin HTTP/1.1\r\nHost: other.test\r\nX-Forwarded-For: 10.0.0.1\r\n\r\n".utf8)), .init())
+        XCTAssertEqual(target.upgradeAnswered(switched: false).rejection, .misdirected)
+
+        var allowed = rewriter()
+        _ = allowed.consume(Data(upgrade.utf8))
+        _ = allowed.consume(Data("GET /next HTTP/1.1\r\nHost: myapp.test\r\nX-Forwarded-For: 10.0.0.1\r\n\r\n".utf8))
+        let text = String(decoding: allowed.upgradeAnswered(switched: false).forward, as: UTF8.self)
+        XCTAssertEqual(text, "GET /next HTTP/1.1\r\nHost: myapp.test\r\n" + added)
+        XCTAssertFalse(allowed.isAwaitingUpgrade)
+    }
+
+    func testDataHeldWhileAwaitingUpgradeIsLimited() {
+        var target = rewriter()
+        _ = target.consume(Data("GET /ws HTTP/1.1\r\nHost: myapp.test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n".utf8))
+        XCTAssertEqual(target.consume(Data(count: HTTPRequestRewriter.maxHeadBytes + 1)).rejection, .badRequest)
+    }
+
+    func testUpgradeAnswer() {
+        func answer(_ text: String) -> HTTPRequestRewriter.UpgradeAnswer { HTTPRequestRewriter.upgradeAnswer(Data(text.utf8)) }
+        XCTAssertEqual(answer("HTTP/1.1 101 Switching Protocols\r\n"), .switched)
+        XCTAssertEqual(answer("HTTP/1.1 101\r\n"), .switched)
+        XCTAssertEqual(answer("HTTP/1.1 10"), .needsMoreData)
+        XCTAssertEqual(answer("HTTP/1.1 101"), .needsMoreData)
+        XCTAssertEqual(answer("HTTP/1.1 400 Bad Request\r\n"), .notSwitched)
+        XCTAssertEqual(answer("HTTP/1.1 1010"), .notSwitched)
+        XCTAssertEqual(answer("garbage"), .notSwitched)
     }
 
     func testOtherUpgradesAreStripped() {

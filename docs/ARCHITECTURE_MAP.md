@@ -99,7 +99,7 @@ This page summarizes the current architecture so each component can be explained
 | `X509Builder` | Assemble X.509 certificates (DER) | Names, public key, signing closure | Certificate bytes | — |
 | `CertificateScope` | Which names the CA may sign | Hostnames, current scope | Permitted names, uncovered names | `HostnameValidator` |
 | `TLSClientHelloParser` | Read SNI from the first bytes without decrypting | Received bytes | Name, none, not TLS, or more data needed | — |
-| `HTTPRequestRewriter` | Frame HTTP/1.1 requests and add `X-Forwarded-*` | Received bytes, SNI | Bytes to forward, or a rejection | — |
+| `HTTPRequestRewriter` | Frame HTTP/1.1 requests and add `X-Forwarded-*`; after a WebSocket upgrade request, hold the client's bytes until the upstream answers `101` | Received bytes, SNI, the upstream's answer to an upgrade | Bytes to forward, or a rejection | — |
 | `HTTPSRouteBuilder` | Hostname → dev server, loopback `http` only | Configuration, app URLs, port | Routes | `LocalURLRewriter` |
 
 ## 3) Data Stores and Keys
