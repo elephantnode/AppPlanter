@@ -42,7 +42,9 @@ struct BackupSettingsTab: View {
                     applyImport(pending)
                     pendingImport = nil
                 }
+                // 注意のあるコマンドが入るときは、Return でそのまま取り込まないよう「キャンセル」を既定にする。
                 Button("Cancel", role: .cancel) { pendingImport = nil }
+                    .keyboardShortcut(pending.commandReview.isEmpty ? nil : .defaultAction)
             }
         } message: {
             if let pending = pendingImport {
