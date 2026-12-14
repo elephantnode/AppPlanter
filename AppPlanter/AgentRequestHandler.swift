@@ -170,8 +170,11 @@ nonisolated enum AgentRequestHandler {
                 let owner = PortOwnerMatcher.owner(of: port, in: running)
                 if registeredOnly && owner == nil { return nil }
                 let stray = strays.first { $0.pid == port.pid && $0.port == port.port }
+                // コマンドラインは、登録アプリのものか、登録アプリのフォルダで動くものだけ返す。
+                // ほかのプロセス（ほかのユーザーのものも含む）の引数には、トークンやパスワードが入りうる（脅威モデル T09a）。
+                let command = owner != nil || stray != nil ? port.commandLine : nil
                 return AgentPort(port: port.port, pid: port.pid, processName: port.processName,
-                                 command: port.commandLine, appID: owner?.id.uuidString, appName: owner?.name,
+                                 command: command, appID: owner?.id.uuidString, appName: owner?.name,
                                  strayAppName: stray?.appName)
             }
             return try JSONValue.encoding(list)

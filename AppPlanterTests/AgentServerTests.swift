@@ -112,11 +112,15 @@ final class AgentRequestHandlerTests: XCTestCase {
     func testListPortsMarksOwners() throws {
         let ports = [
             PortInfo(port: 3000, pid: 5000, processGroupID: 4242, processName: "node", commandLine: "node next dev"),
-            PortInfo(port: 5432, pid: 99, processGroupID: 99, processName: "postgres", commandLine: nil),
+            PortInfo(port: 5432, pid: 99, processGroupID: 99, processName: "postgres", commandLine: "postgres --password=hunter2"),
         ]
         let all = try XCTUnwrap(call(.listPorts, ports: ports).result).decoded(as: [AgentPort].self)
         XCTAssertEqual(all.first { $0.port == 3000 }?.appName, "web")
         XCTAssertNil(all.first { $0.port == 5432 }?.appName)
+        // 登録アプリのものではないプロセスの引数は返さない。秘密が入りうる。
+        XCTAssertEqual(all.first { $0.port == 3000 }?.command, "node next dev")
+        XCTAssertNil(all.first { $0.port == 5432 }?.command)
+        XCTAssertEqual(all.first { $0.port == 5432 }?.processName, "postgres")
         let registered = try XCTUnwrap(call(.listPorts, ["registered_only": .bool(true)], ports: ports).result)
             .decoded(as: [AgentPort].self)
         XCTAssertEqual(registered.map(\.port), [3000])

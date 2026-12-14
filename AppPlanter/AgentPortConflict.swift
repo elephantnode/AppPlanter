@@ -23,10 +23,10 @@ nonisolated enum AgentPortConflict {
         }
     }
 
+    /// プロセス名と pid だけを伝える。AppPlanter が起動していないプロセスの引数には、
+    /// トークンやパスワードが入りうるので返さない（脅威モデル T09a）。
     static func describe(_ blocker: PortInfo) -> String {
-        var text = "Port \(blocker.port) is already used by \(blocker.processName) (pid \(blocker.pid))"
-        if let command = blocker.commandLine, !command.isEmpty { text += ": \(command)" }
-        return text + ". AppPlanter did not start the app, so it would not move to another port. Tell the user; do not kill that process yourself."
+        "Port \(blocker.port) is already used by \(blocker.processName) (pid \(blocker.pid)). AppPlanter did not start the app, so it would not move to another port. Tell the user; do not kill that process yourself."
     }
 
     private static func loopbackPort(_ urlString: String) -> Int? {

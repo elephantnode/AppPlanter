@@ -379,7 +379,8 @@ final class ProcessManager: NSObject, ObservableObject {
                 Task {
                     await AppNotificationService.sendIfAuthorized(
                         title: String(format: String(localized: "%@ started"), app.name),
-                        body: app.shellCommand
+                        // コマンドには秘密が入りうる。通知センターに残り、ロック画面にも出るので、フォルダだけを見せる。
+                        body: (app.workingDirectory as NSString).abbreviatingWithTildeInPath
                     )
                 }
             }
