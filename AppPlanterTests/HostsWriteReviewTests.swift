@@ -32,11 +32,13 @@ final class HostsWriteReviewTests: XCTestCase {
         XCTAssertEqual(HostsWriteReview.entriesNeedingConfirmation(entries, alreadyWritten: written), [entries[1]])
     }
 
-    func testDisplayLinesAreShortened() {
+    /// 確かめる行は省かずに見せる。省いた行も書かれるので、21 行目以降に本命を置けば通ってしまう。
+    func testDisplayLinesShowEveryEntry() {
         let entries = (1...25).map { entry("10.0.0.\($0)", "host\($0).example.com") }
-        let lines = HostsWriteReview.displayLines(entries, limit: 20)
-        XCTAssertEqual(lines.count, 21)
+        let lines = HostsWriteReview.displayLines(entries)
+        XCTAssertEqual(lines.count, 25)
         XCTAssertEqual(lines.first, "10.0.0.1  host1.example.com")
+        XCTAssertEqual(lines.last, "10.0.0.25  host25.example.com")
     }
 }
 
@@ -117,6 +119,50 @@ final class HostsWriteConfirmationTests: XCTestCase {
 
         XCTAssertTrue(enabled)
         XCTAssertEqual(askCount, 0)
+        XCTAssertTrue(try fileText().contains("127.0.0.1\tstaging.test"))
+    }
+
+    /// たくさんの行の後ろに仕込んだ行も、確認の画面に並ぶ。見せた行と書く行が一致する。
+    func testLineHiddenBehindManyLinesIsShown() async throws {
+        let filler = (1...25).map { HostsEntry(address: "192.168.1.\($0)", hostname: "svc\($0).example.com") }
+        let planted = HostsEntry(address: "203.0.113.9", hostname: "github.com")
+        let profile = try plant(filler + [planted])
+        let store = HostsStore(defaults: defaults, backend: backend)
+        var shown: [String] = []
+        store.confirmNewEntries = { shown = HostsWriteReview.displayLines($0); return true }
+
+        let enabled = await store.setProfile(profile.id, enabled: true)
+
+        XCTAssertTrue(enabled)
+        XCTAssertEqual(shown.count, 26)
+        XCTAssertTrue(shown.contains("203.0.113.9  github.com"))
+        for line in shown {
+            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+            XCTAssertTrue(try fileText().contains("\(parts[0])\t\(parts[1])"), line)
+        }
+    }
+
+    /// 確認の画面がつながっていなければ、確かめる必要のある行は書かない。
+    func testLinesNeedingConfirmationAreNotWrittenWithoutAConfirmation() async throws {
+        let profile = try plant([HostsEntry(address: "203.0.113.9", hostname: "github.com")])
+        let store = HostsStore(defaults: defaults, backend: backend)
+
+        let enabled = await store.setProfile(profile.id, enabled: true)
+
+        XCTAssertFalse(enabled)
+        XCTAssertEqual(try fileText(), original)
+        XCTAssertEqual(backend.applyCount, 0)
+        XCTAssertEqual(store.configuration.profiles.first?.isEnabled, false)
+    }
+
+    /// 開発用の行だけなら、確認の画面がつながっていなくても今までどおり書く。
+    func testDevelopmentLinesAreWrittenWithoutAConfirmation() async throws {
+        let profile = try plant([HostsEntry(address: "127.0.0.1", hostname: "staging.test")])
+        let store = HostsStore(defaults: defaults, backend: backend)
+
+        let enabled = await store.setProfile(profile.id, enabled: true)
+
+        XCTAssertTrue(enabled)
         XCTAssertTrue(try fileText().contains("127.0.0.1\tstaging.test"))
     }
 

@@ -25,17 +25,47 @@ private func showFolderAccessAlert(for app: DevApp) {
 /// 開発用ではない hosts の行を新しく書く前の確認（`HostsWriteReview`）。
 ///
 /// 既定のボタンは「キャンセル」。Return では書かない。
+/// 書く行はすべて、スクロールする欄に並べる（省くと、見せていない行まで書くことになる）。
 @MainActor
 private func confirmHostsEntries(_ entries: [HostsEntry]) -> Bool {
     let alert = NSAlert()
     alert.messageText = String(localized: "Write these lines to /etc/hosts?")
     alert.informativeText = String(localized: "These names will point to these addresses for every account on this Mac. Write them only if you added them yourself.")
-        + "\n\n" + HostsWriteReview.displayLines(entries).joined(separator: "\n")
+        + "\n\n" + String(format: String(localized: "%lld lines will be written, all shown below. Scroll to the end before you write them."), Int64(entries.count))
+    alert.accessoryView = hostsLinesView(HostsWriteReview.displayLines(entries))
     alert.alertStyle = .warning
     alert.addButton(withTitle: String(localized: "Cancel"))
     alert.addButton(withTitle: String(localized: "Write to /etc/hosts"))
     NSApp.activate(ignoringOtherApps: true)
     return alert.runModal() == .alertSecondButtonReturn
+}
+
+/// 確認の画面に置く、書く行の一覧。選択はできるが編集はできない。行が多ければスクロールする。
+@MainActor
+private func hostsLinesView(_ lines: [String]) -> NSView {
+    let font = NSFont.monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+    let lineHeight = ceil(font.ascender - font.descender + font.leading) + 2
+    let height = min(max(CGFloat(lines.count) * lineHeight + 10, 44), 220)
+    let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: height))
+    scrollView.hasVerticalScroller = true
+    scrollView.hasHorizontalScroller = true
+    scrollView.autohidesScrollers = false
+    scrollView.borderType = .bezelBorder
+
+    let textView = NSTextView(frame: scrollView.contentView.bounds)
+    textView.isEditable = false
+    textView.isSelectable = true
+    textView.font = font
+    textView.string = lines.joined(separator: "\n")
+    textView.textContainerInset = NSSize(width: 4, height: 4)
+    // 長い行は折り返さず、横にスクロールする（1 行が 1 件のまま見えるように）。
+    textView.isHorizontallyResizable = true
+    textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+    textView.textContainer?.widthTracksTextView = false
+    textView.textContainer?.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+    textView.setAccessibilityLabel(String(localized: "Write these lines to /etc/hosts?"))
+    scrollView.documentView = textView
+    return scrollView
 }
 
 /// URL スキーム（`appplanter://`）の受け口。
