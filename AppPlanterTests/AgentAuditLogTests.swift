@@ -38,16 +38,31 @@ final class AgentAuditLogTests: XCTestCase {
     func testRequestsAreRecordedWhenOpenedAndAnswered() throws {
         var book = AgentRequestBook()
         let empty = book.requests
-        _ = try book.open(kind: .stopProcess, note: "Asked the user to stop node (pid 7) on port 3000.", id: "r1")
+        _ = try book.open(kind: .stopProcess, client: "claude-code", note: "Asked the user to stop node (pid 7) on port 3000.", id: "r1")
         let opened = book.requests
-        XCTAssertEqual(AgentAuditLog.requestMessages(old: empty, new: opened),
-                       [#"request="r1" kind=stopProcess status=pending note="Asked the user to stop node (pid 7) on port 3000.""#])
+        XCTAssertEqual(AgentAuditLog.requestMessages(old: empty, new: opened, clients: book.clients),
+                       [#"client="claude-code" request="r1" kind=stopProcess status=pending note="Asked the user to stop node (pid 7) on port 3000.""#])
 
+        // 答えた行にも依頼主を付ける。この行だけを見ても、どのエージェントの依頼か分かるように。
         book.finish("r1", approved: false, note: "The user declined.")
-        XCTAssertEqual(AgentAuditLog.requestMessages(old: opened, new: book.requests),
-                       [#"request="r1" kind=stopProcess status=declined note="The user declined.""#])
+        XCTAssertEqual(AgentAuditLog.requestMessages(old: opened, new: book.requests, clients: book.clients),
+                       [#"client="claude-code" request="r1" kind=stopProcess status=declined note="The user declined.""#])
         // 変わっていなければ書かない。
-        XCTAssertEqual(AgentAuditLog.requestMessages(old: book.requests, new: book.requests), [])
+        XCTAssertEqual(AgentAuditLog.requestMessages(old: book.requests, new: book.requests, clients: book.clients), [])
+    }
+
+    func testRequestClientNamesAreDroppedWithTheirRequests() throws {
+        var book = AgentRequestBook()
+        for index in 0...AgentRequestBook.limit {
+            _ = try book.open(kind: .domain, client: "agent-\(index)", id: "\(index)")
+            book.finish("\(index)", approved: false)
+        }
+        XCTAssertEqual(book.requests.count, AgentRequestBook.limit)
+        XCTAssertNil(book.clients["0"])
+        XCTAssertEqual(book.clients.count, AgentRequestBook.limit)
+        // 名前はエージェントに返す AgentRequestStatus には入らない。
+        let json = String(decoding: try JSONEncoder().encode(book.requests[0]), as: UTF8.self)
+        XCTAssertFalse(json.contains("agent-"), json)
     }
 
     func testStopOnDisconnect() {

@@ -29,8 +29,8 @@ nonisolated enum AgentAuditLog {
         }
     }
 
-    static func requests(from old: [AgentRequestStatus], to new: [AgentRequestStatus]) {
-        for text in requestMessages(old: old, new: new) {
+    static func requests(from old: [AgentRequestStatus], to new: [AgentRequestStatus], clients: [String: String]) {
+        for text in requestMessages(old: old, new: new, clients: clients) {
             logger.notice("\(text, privacy: .public)")
         }
     }
@@ -51,14 +51,16 @@ nonisolated enum AgentAuditLog {
         return text
     }
 
-    /// 依頼の一覧の変化。新しく開いた依頼と、利用者が答えた依頼。
-    static func requestMessages(old: [AgentRequestStatus], new: [AgentRequestStatus]) -> [String] {
+    /// 依頼の一覧の変化。新しく開いた依頼と、利用者が答えた依頼。答えた行だけを見ても依頼主が分かるよう、
+    /// どちらにもクライアント名を付ける。
+    static func requestMessages(old: [AgentRequestStatus], new: [AgentRequestStatus], clients: [String: String]) -> [String] {
         let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var messages: [String] = []
         for request in new.reversed() {
             let previous = before[request.id]
             guard previous?.status != request.status || previous == nil else { continue }
-            var text = "request=\(quoted(request.id)) kind=\(request.kind.rawValue) status=\(request.status.rawValue)"
+            var text = clients[request.id].map { "client=\(quoted($0)) " } ?? ""
+            text += "request=\(quoted(request.id)) kind=\(request.kind.rawValue) status=\(request.status.rawValue)"
             if let appID = request.appID { text += " app=\(quoted(appID))" }
             if let note = request.note { text += " note=\(quoted(note))" }
             messages.append(text)

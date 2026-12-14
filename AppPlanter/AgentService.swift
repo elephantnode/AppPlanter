@@ -45,7 +45,7 @@ final class AgentService: ObservableObject {
     /// エージェントからの依頼。メモリにだけ持つ。
     /// 依頼が開かれたときと、利用者が答えたときに、統合ログへ残す（`AgentAuditLog`）。
     private var requestBook = AgentRequestBook() {
-        didSet { AgentAuditLog.requests(from: oldValue.requests, to: requestBook.requests) }
+        didSet { AgentAuditLog.requests(from: oldValue.requests, to: requestBook.requests, clients: requestBook.clients) }
     }
 
     private var sources: Sources?
@@ -262,7 +262,7 @@ final class AgentService: ObservableObject {
             dir: dir, name: params["name"]?.stringValue, command: params["cmd"]?.stringValue,
             url: params["url"]?.stringValue, group: params["group"]?.stringValue, requester: clientName
         )
-        return try submit(draft)
+        return try submit(draft, clientName: clientName)
     }
 
     /// worktree の派生アプリの登録の依頼。元のアプリから下書きを作り、同じシートに出す。
@@ -281,7 +281,7 @@ final class AgentService: ObservableObject {
         let port = try AgentRequestHandler.integer("port", in: params)
         let draft = try AgentWorktreeDraft.make(original: original, info: info, groupName: groupName, port: port,
                                                 requester: clientName)
-        var status = try submit(draft)
+        var status = try submit(draft, clientName: clientName)
         if port == nil {
             let base = sources.processes.lastDetectedPortByAppID[original.id]
                 ?? PortOwnerMatcher.port(fromURLString: original.localURL)
@@ -294,12 +294,12 @@ final class AgentService: ObservableObject {
     }
 
     /// 下書きを確認シートに出し、依頼として記録する。
-    private func submit(_ draft: DevAppDraft) throws(AgentError) -> AgentRequestStatus {
+    private func submit(_ draft: DevAppDraft, clientName: String) throws(AgentError) -> AgentRequestStatus {
         let router = URLCommandRouter.shared
         guard router.pendingDraft == nil else {
             throw AgentError(.busy, "The user is reviewing another app request in AppPlanter. Try again in a little while.")
         }
-        let status = try requestBook.open(kind: .registerApp, note: "Asked the user to review registering \(draft.name) (\(draft.workingDirectory)) in AppPlanter.")
+        let status = try requestBook.open(kind: .registerApp, client: clientName, note: "Asked the user to review registering \(draft.name) (\(draft.workingDirectory)) in AppPlanter.")
         let accepted = router.submitAgentDraft(draft) { [weak self] appID in
             self?.requestBook.finish(status.id, approved: appID != nil, appID: appID?.uuidString,
                                      note: appID != nil ? "The user registered the app." : "The user did not add the app.")
@@ -317,7 +317,7 @@ final class AgentService: ObservableObject {
             throw AgentError(.hostsUnavailable, "The hosts helper is not installed or approved, so AppPlanter cannot change /etc/hosts. Ask the user to check the Hosts tab.")
         }
         let hostname = try AgentDomainRequest.validate(hostname: raw, app: app, configuration: sources.hosts.configuration)
-        let status = try requestBook.open(kind: .domain, appID: app.id.uuidString,
+        let status = try requestBook.open(kind: .domain, appID: app.id.uuidString, client: clientName,
                                           note: "Asked the user to give \(app.name) the domain \(hostname).")
         let hosts = sources.hosts
         Task { @MainActor [weak self] in
@@ -357,7 +357,7 @@ final class AgentService: ObservableObject {
         }
         let ports = await Task.detached { PortManager.fetchListeningPorts() }.value
         let target = try AgentStopRequest.target(port: port, ports: ports, registeredOwners: owners)
-        let status = try requestBook.open(kind: .stopProcess,
+        let status = try requestBook.open(kind: .stopProcess, client: clientName,
                                           note: "Asked the user to stop \(target.processName) (pid \(target.pid)) on port \(port).")
         let portManager = sources.ports
         Task { @MainActor [weak self] in
