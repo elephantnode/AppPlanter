@@ -13,18 +13,25 @@ nonisolated struct AgentRequestBook {
     private(set) var requests: [AgentRequestStatus] = []
     /// 「AppPlanter を終了するまで無視する」を選んだクライアント名。
     private(set) var ignoredClients: Set<String> = []
+    /// 依頼 id ごとの、依頼したクライアント名。統合ログに残すためだけに持つ（`AgentAuditLog`）。
+    /// `AgentRequestStatus` には入れない。それはエージェントに返すもので、ほかのエージェントの名前を見せないため。
+    private(set) var clients: [String: String] = [:]
 
     var hasPending: Bool { requests.contains { $0.status == .pending } }
 
     /// 依頼を受ける。確かめている依頼があれば `busy` で断る。
-    mutating func open(kind: AgentRequestStatus.Kind, appID: String? = nil, note: String? = nil,
+    mutating func open(kind: AgentRequestStatus.Kind, appID: String? = nil, client: String? = nil, note: String? = nil,
                        id: String = UUID().uuidString) throws(AgentError) -> AgentRequestStatus {
         guard !hasPending else {
             throw AgentError(.busy, "The user is reviewing another request in AppPlanter. Try again in a little while.")
         }
         let request = AgentRequestStatus(id: id, kind: kind, status: .pending, appID: appID, note: note)
         requests.insert(request, at: 0)
-        if requests.count > Self.limit { requests.removeLast(requests.count - Self.limit) }
+        if let client { clients[id] = client }
+        if requests.count > Self.limit {
+            for dropped in requests[Self.limit...] { clients[dropped.id] = nil }
+            requests.removeLast(requests.count - Self.limit)
+        }
         return request
     }
 
