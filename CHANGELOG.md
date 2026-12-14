@@ -9,6 +9,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-14
+
+### Security
+- **The confirmation before writing to /etc/hosts shows every line.** It listed the
+  first 20 lines and summed up the rest as "and N more", but wrote all of them, so a
+  line placed after the 20th could reach the hosts helper unseen. Every line is now
+  listed in a scrolling field with the number of lines, and nothing that needs a
+  confirmation is written when no confirmation can be shown.
+- **AppPlanter checks again that it is the same process right before stopping it.** The
+  Ports tab and an agent's stop request wait for you without a time limit; if the
+  process ended in the meantime and its process ID was reused, the stop signal could
+  reach an unrelated process. AppPlanter now sends nothing unless the same process ID,
+  port, and name are still listening, and says so.
+- **Less information reaches AI agents and notifications.** `list_ports` includes a
+  command line only for apps AppPlanter started and servers in a registered app's
+  folder, since other processes' arguments can contain tokens. An agent's self-reported
+  name has line breaks and invisible or bidirectional characters removed before it is
+  shown in a dialog. The start notification shows the folder instead of the command.
+- **Limits on the local HTTPS proxy.** At most 128 connections are kept on each side,
+  and a connection that sends no request within 30 seconds is closed, so another
+  program on this Mac can no longer use up AppPlanter's connections. After a WebSocket
+  upgrade request, nothing more is passed on until the dev server agrees; if it refuses,
+  what follows is checked as a normal request. Open WebSocket connections (hot reload)
+  have no idle limit.
+- **What AI agents do is recorded in the macOS log.** Every agent call, every request
+  opened or answered, and every app stopped when an agent disconnects are written to the
+  unified log (category `agent-audit`), without commands, URLs, or log text. See
+  [AI agents](docs/AI_AGENTS.md) for the `log show` command.
+- **Importing settings points out commands to check.** The confirmation before an
+  import lists new app commands and editor scripts with line breaks, invisible
+  characters, or dangerous patterns, and **Cancel** is then the default button.
+
+### Fixed
+- **Stopping an app's port from the Ports tab no longer reports a crash.** A port that
+  belongs to an app AppPlanter started is now stopped the same way as the app's Stop
+  button.
+
+### Changed
+- The GitHub Actions workflow pins its actions to commit hashes, and Dependabot proposes
+  their updates.
+- Releases include a SHA-256 checksum file next to the disk image.
+
 ## [1.5.3] - 2026-12-12
 
 ### Security

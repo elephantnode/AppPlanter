@@ -24,7 +24,7 @@ private func showFolderAccessAlert(for app: DevApp) {
 
 /// 開発用ではない hosts の行を新しく書く前の確認（`HostsWriteReview`）。
 ///
-/// 既定のボタンは「キャンセル」。Return では書かない。
+/// 既定のボタンは無い（Return では書かず、Escape で取りやめる）。
 /// 書く行はすべて、スクロールする欄に並べる（省くと、見せていない行まで書くことになる）。
 @MainActor
 private func confirmHostsEntries(_ entries: [HostsEntry]) -> Bool {
