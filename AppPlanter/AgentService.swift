@@ -420,9 +420,9 @@ final class AgentService: ObservableObject {
         }
     }
 
+    /// 名前は自己申告なので、確認の画面に出す前に整える（`AgentClientName`）。
     private static func clientName(_ client: AgentClientInfo?) -> String {
-        let name = client?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? AgentConstants.toolExecutableName : String(name.prefix(80))
+        AgentClientName.sanitized(client?.name, fallback: AgentConstants.toolExecutableName)
     }
 
     private static func resolve(_ match: AgentAppMatcher.Match?, reference: String?) throws(AgentError) -> DevApp {

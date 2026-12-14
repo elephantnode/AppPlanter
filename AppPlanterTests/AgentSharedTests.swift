@@ -274,6 +274,12 @@ final class AgentPortConflictTests: XCTestCase {
         let text = AgentPortConflict.describe(port(3000, pid: 42, name: "ruby"))
         XCTAssertTrue(text.contains("3000") && text.contains("ruby") && text.contains("42"), text)
     }
+
+    /// AppPlanter が起動していないプロセスの引数は伝えない。
+    func testDescriptionLeavesOutTheCommandLine() {
+        let blocker = PortInfo(port: 3000, pid: 42, processGroupID: 42, processName: "ruby", commandLine: "ruby app.rb --token=s3cret")
+        XCTAssertFalse(AgentPortConflict.describe(blocker).contains("s3cret"))
+    }
 }
 
 final class AgentReadinessTests: XCTestCase {

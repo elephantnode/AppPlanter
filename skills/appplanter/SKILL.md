@@ -47,7 +47,7 @@ instead of starting servers yourself, so that you and the user look at the same 
    To hand a log to the user, or to read more than `read_logs` returns, call `export_logs`; it writes the
    log with a header (app, folder, command, start time, status, URL) and returns the file's path.
 4. **Ports and domains.** `list_ports` shows which process holds each port and whether it belongs to a
-   registered app. `get_hosts_state` shows the local domains; `set_domain_enabled` turns an app's existing
+   registered app (the command line only for registered apps and for servers in their folders). `get_hosts_state` shows the local domains; `set_domain_enabled` turns an app's existing
    domain on or off, and `request_domain` asks the user to add a development domain such as `myapp.test`.
    If a process AppPlanter did not start holds the port, ask for it to be stopped with
    `request_stop_process` — never kill it yourself.
