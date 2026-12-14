@@ -34,6 +34,8 @@ private func confirmHostsEntries(_ entries: [HostsEntry]) -> Bool {
         + "\n\n" + String(format: String(localized: "%lld lines will be written, all shown below. Scroll to the end before you write them."), Int64(entries.count))
     alert.accessoryView = hostsLinesView(HostsWriteReview.displayLines(entries))
     alert.alertStyle = .warning
+    // 既定のボタンは置かない。NSAlert は「キャンセル」に Return ではなく Escape を割り当てるので、
+    // Return では何も書かず、Escape で取りやめる。書くのは「/etc/hosts に書く」を押したときだけ。
     alert.addButton(withTitle: String(localized: "Cancel"))
     alert.addButton(withTitle: String(localized: "Write to /etc/hosts"))
     NSApp.activate(ignoringOtherApps: true)
