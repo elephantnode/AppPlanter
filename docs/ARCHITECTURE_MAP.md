@@ -65,6 +65,7 @@ This page summarizes the current architecture so each component can be explained
 | `MainWindowContent` | Show `ContentView` only after the terms are accepted | `SettingsStore.hasAcceptedTerms` | Opens the terms window otherwise | `ContentView`, `TermsRequiredView` |
 | `ShellCommandValidator` | Warn on risky shell command patterns | Shell command text | Warning list for UI confirmation | Regex patterns |
 | `URLRequestReview` | What the Review App Request sheet points out | Draft fields, registered apps | Concerns (line breaks, invisible or blank-looking characters, a long command, risky command, same folder) | None |
+| `ImportCommandReview` | Which commands a settings import brings in that need a look before they run | `ImportOutcome`, current settings | Apps and editors whose new command or open script has line breaks, invisible characters, or a `ShellCommandValidator` warning | `URLRequestReview` |
 | `AppNameConflict` | Refuse a name that would share another app's log file | Name, app being edited, registered apps | The conflicting app, or nil | None |
 | `WorkingDirectoryCheck` | Refuse a working directory that is missing, a file, or relative (a missing folder under `/tmp` could later be created by someone else) | Path, app being edited | The problem, or nil | `stat` (off the main thread) |
 | `LocalURLValidator` | Enforce the `http`/`https` allowlist on the local URL field | Raw URL text | Display message, or nil when acceptable | — |

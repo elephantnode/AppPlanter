@@ -26,6 +26,8 @@ struct BackupSettingsTab: View {
     private struct PendingImport {
         let outcome: SettingsBackup.ImportOutcome
         let mode: SettingsBackup.ImportMode
+        /// 新しく入るコマンドのうち、注意のあるもの（`ImportCommandReview`）。
+        let commandReview: [ImportCommandReview.Item]
     }
 
     var body: some View {
@@ -94,8 +96,10 @@ struct BackupSettingsTab: View {
 
         do {
             let archive = try SettingsBackup.decode(try Data(contentsOf: url))
-            let outcome = SettingsBackup.apply(archive, to: currentSettings(), mode: importMode)
-            pendingImport = PendingImport(outcome: outcome, mode: importMode)
+            let current = currentSettings()
+            let outcome = SettingsBackup.apply(archive, to: current, mode: importMode)
+            pendingImport = PendingImport(outcome: outcome, mode: importMode,
+                                          commandReview: ImportCommandReview.items(in: outcome, current: current))
         } catch {
             notice = AppLaunchAlertInfo(
                 title: String(localized: "Could not import settings"),
@@ -152,6 +156,9 @@ struct BackupSettingsTab: View {
             ))
         }
         if let line = restorableHostsLine(for: pending) { lines.append(line) }
+
+        // 新しく入るコマンドの注意。読み込みでは何も動かないが、開始したときにこの Mac で動く。
+        if let text = ImportCommandReview.confirmationText(for: pending.commandReview) { lines.append(text) }
 
         // ログイン項目は macOS の設定なので、変わるときは先に伝える。
         if let launchAtLogin = pending.outcome.preferences?.launchAtLogin, launchAtLogin != settingsStore.launchAtLogin {
