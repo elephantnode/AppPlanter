@@ -23,9 +23,20 @@ nonisolated final class HTTPSProxyServer: @unchecked Sendable {
     private static let logger = Logger(subsystem: "com.elephantnode.AppPlanter", category: "https")
     private static let handshakeTimeout: TimeInterval = 10
 
+    /// 同時に持つ接続の上限（外側の接続と、復号した接続のそれぞれ）。
+    ///
+    /// 1 本の HTTPS 接続は、外側と内側でそれぞれ 2 つの記述子を使う。上限が無いと、ループバックに
+    /// つなげるプロセスが接続を開き続けるだけで、AppPlanter の記述子が尽きる（SEC-08）。
+    /// ブラウザは 1 つの名前に 6 本ほどしか開かないので、開発には十分な数にしている。
+    static let defaultMaxLinks = 128
+    /// TLS の確立から最初のリクエストのヘッダーが届くまでの上限。届かない接続を持ち続けない。
+    static let defaultRequestHeadTimeout: TimeInterval = 30
+
     private let onStateChange: @Sendable (State) -> Void
     /// 素通しの宛先。テストでだけ差し替える。
     private let passthroughPort: UInt16?
+    private let maxLinks: Int
+    private let requestHeadTimeout: TimeInterval
 
     private var front: LoopbackListener?
     private var inner: NWListener?
@@ -36,8 +47,12 @@ nonisolated final class HTTPSProxyServer: @unchecked Sendable {
     private var links: [ObjectIdentifier: AnyObject] = [:]
     private var state = State.stopped
 
-    init(passthroughPort: UInt16? = nil, onStateChange: @escaping @Sendable (State) -> Void) {
+    init(passthroughPort: UInt16? = nil, maxLinks: Int = defaultMaxLinks,
+         requestHeadTimeout: TimeInterval = defaultRequestHeadTimeout,
+         onStateChange: @escaping @Sendable (State) -> Void) {
         self.passthroughPort = passthroughPort
+        self.maxLinks = maxLinks
+        self.requestHeadTimeout = requestHeadTimeout
         self.onStateChange = onStateChange
     }
 
@@ -163,6 +178,11 @@ nonisolated final class HTTPSProxyServer: @unchecked Sendable {
     // MARK: - 接続
 
     private func accept(_ descriptor: Int32) {
+        guard count(of: TunnelLink.self) < maxLinks else {
+            Self.logger.notice("too many connections; refused one")
+            close(descriptor)
+            return
+        }
         let link = TunnelLink(client: SocketChannel(descriptor: descriptor, queue: queue), queue: queue, timeout: Self.handshakeTimeout) { [weak self] name in
             guard let self else { return nil }
             if let name, self.routes[name] != nil { return self.innerPort }
@@ -174,9 +194,18 @@ nonisolated final class HTTPSProxyServer: @unchecked Sendable {
 
     private func acceptSecure(_ connection: NWConnection) {
         guard Self.isLoopback(connection.endpoint) else { return connection.cancel() }
-        let link = ProxyLink(client: connection, queue: queue, port: port) { [weak self] name in self?.routes[name] }
+        // 内側の待ち受けは 127.0.0.1 の一時ポートなので、外側を通らずにつながれることもある。こちらでも数える。
+        guard count(of: ProxyLink.self) < maxLinks else {
+            Self.logger.notice("too many decrypted connections; refused one")
+            return connection.cancel()
+        }
+        let link = ProxyLink(client: connection, queue: queue, port: port, requestHeadTimeout: requestHeadTimeout) { [weak self] name in self?.routes[name] }
         track(link) { link.onClose = $0 }
         link.start()
+    }
+
+    private func count<Link>(of type: Link.Type) -> Int {
+        links.values.reduce(0) { $0 + ($1 is Link ? 1 : 0) }
     }
 
     private func track(_ link: AnyObject, setHandler: (@escaping () -> Void) -> Void) {
@@ -370,7 +399,12 @@ nonisolated private final class ProxyLink: @unchecked Sendable {
     private let queue: DispatchQueue
     private let port: UInt16
     private let lookUp: (String) -> HTTPSRoute?
+    private let requestHeadTimeout: TimeInterval
     private var rewriter: HTTPRequestRewriter?
+    /// 最初のリクエストを転送先へ渡したか。渡すまでは `requestHeadTimeout` で切る。
+    private var hasForwarded = false
+    /// WebSocket の切り替えの答えを調べるために溜める、応答の先頭。
+    private var upgradeResponsePrefix = Data()
     private var serverName = ""
     private var upstream: NWConnection?
     /// 接続を試みている途中の転送先。
@@ -378,14 +412,21 @@ nonisolated private final class ProxyLink: @unchecked Sendable {
     private var hasResponded = false
     private var isClosed = false
 
-    init(client: NWConnection, queue: DispatchQueue, port: UInt16, lookUp: @escaping (String) -> HTTPSRoute?) {
+    init(client: NWConnection, queue: DispatchQueue, port: UInt16, requestHeadTimeout: TimeInterval,
+         lookUp: @escaping (String) -> HTTPSRoute?) {
         self.client = client
         self.queue = queue
         self.port = port
+        self.requestHeadTimeout = requestHeadTimeout
         self.lookUp = lookUp
     }
 
     func start() {
+        // TLS を確立しないまま、またはリクエストを送らないままの接続を持ち続けない（SEC-08）。
+        queue.asyncAfter(deadline: .now() + requestHeadTimeout) { [weak self] in
+            guard let self, !self.hasForwarded, !self.hasResponded else { return }
+            self.cancel()
+        }
         client.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
@@ -419,6 +460,7 @@ nonisolated private final class ProxyLink: @unchecked Sendable {
                 if isComplete { self.finishRequests() } else { self.readRequest() }
                 return
             }
+            self.hasForwarded = true
             self.withUpstream { [weak self] upstream in
                 upstream.send(content: output.forward, completion: .contentProcessed { [weak self] error in
                     guard let self, !self.isClosed else { return }
@@ -488,6 +530,7 @@ nonisolated private final class ProxyLink: @unchecked Sendable {
             guard let self, !self.isClosed else { return }
             if let data, !data.isEmpty {
                 self.hasResponded = true
+                self.checkUpgradeAnswer(data)
                 self.client.send(content: data, completion: .contentProcessed { [weak self] sendError in
                     guard let self, !self.isClosed else { return }
                     if sendError != nil || error != nil { return self.cancel() }
@@ -499,6 +542,26 @@ nonisolated private final class ProxyLink: @unchecked Sendable {
                 self.cancel()
             }
         }
+    }
+
+    /// WebSocket の切り替えを求めているなら、応答の先頭が 101 かを見て、溜めていたクライアントのデータを流す。
+    ///
+    /// ブラウザは 1 本の接続にリクエストを重ねて送らないので、切り替えを求めた後に最初に届く応答がその答えになる。
+    private func checkUpgradeAnswer(_ data: Data) {
+        guard rewriter?.isAwaitingUpgrade == true else { return }
+        upgradeResponsePrefix += data.prefix(16)
+        let answer = HTTPRequestRewriter.upgradeAnswer(upgradeResponsePrefix)
+        guard answer != .needsMoreData, var rewriter else { return }
+        upgradeResponsePrefix = Data()
+        let output = rewriter.upgradeAnswered(switched: answer == .switched)
+        self.rewriter = rewriter
+        // 溜めていたものが拒否に当たったら、以降は何も送らない。届いている応答はそのまま返し、
+        // 転送先への書き込みを閉じて、応答が終われば接続を閉じる。
+        if output.rejection != nil { return finishRequests() }
+        guard !output.forward.isEmpty, let upstream else { return }
+        upstream.send(content: output.forward, completion: .contentProcessed { [weak self] error in
+            if error != nil { self?.cancel() }
+        })
     }
 
     /// 送ったデータが届いてから閉じる。すぐに切ると、応答の末尾が失われることがある。
