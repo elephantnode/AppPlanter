@@ -44,6 +44,7 @@ final class HostsStore: ObservableObject {
     ///
     /// アプリは起動時に確認の画面をつなぐ（`AppPlanterApp.handleLaunch`）。テストでは差し替える。
     /// 設定は同じ利用者のプロセスなら書き換えられるので、どの操作から書くときもここを通す。
+    /// つながっていないときは、確かめられないので書かない（`.notConfirmed`）。
     var confirmNewEntries: (@MainActor ([HostsEntry]) async -> Bool)?
 
     private let defaults: UserDefaults
@@ -254,8 +255,9 @@ final class HostsStore: ObservableObject {
 
         // 実際に書く行で判定する。設定が外から書き換えられていても、ここは通る。
         let unreviewed = HostsWriteReview.entriesNeedingConfirmation(newPlan.entries, alreadyWritten: managed ?? [])
-        if !unreviewed.isEmpty, let confirmNewEntries, await !confirmNewEntries(unreviewed) {
-            return .notConfirmed
+        if !unreviewed.isEmpty {
+            // 確認の画面がつながっていなければ、見せずに書くことになるので書かない。
+            guard let confirmNewEntries, await confirmNewEntries(unreviewed) else { return .notConfirmed }
         }
 
         do {

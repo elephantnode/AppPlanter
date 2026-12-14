@@ -21,13 +21,13 @@ nonisolated enum HostsWriteReview {
         }
     }
 
-    /// 確認の画面に並べる行。多すぎるときは先頭だけにして、残りの数を添える。
-    static func displayLines(_ entries: [HostsEntry], limit: Int = 20) -> [String] {
-        var lines = entries.prefix(limit).map { "\($0.address)  \($0.hostname)" }
-        if entries.count > limit {
-            lines.append(String(format: String(localized: "and %lld more"), Int64(entries.count - limit)))
-        }
-        return lines
+    /// 確認の画面に並べる行。`entries` のすべてを、同じ順に 1 行ずつ。
+    ///
+    /// 先頭だけにして「ほか N 行」とすると、見せていない行まで書くことになる。
+    /// 設定を書き換えられるプロセスは行の並びも決められるので、21 行目以降に本命を置けば、
+    /// 利用者が見た行だけを確かめて「書き込む」を押した時点で通ってしまう。だから省かない。
+    static func displayLines(_ entries: [HostsEntry]) -> [String] {
+        entries.map { "\($0.address)  \($0.hostname)" }
     }
 
     private static func key(_ entry: HostsEntry) -> String {

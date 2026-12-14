@@ -1237,6 +1237,17 @@
         }
       }
     },
+    "%lld lines will be written, all shown below. Scroll to the end before you write them." : {
+      "comment" : "In the confirmation before writing /etc/hosts: how many lines will be written. Every one of them is listed in a scrolling field.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行を書き込みます。下にすべて表示しています。書き込む前に最後までスクロールして確かめてください。"
+          }
+        }
+      }
+    },
     "%lld listening ports" : {
       "localizations" : {
         "ja" : {
@@ -1625,17 +1636,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "古いバージョンがインストールされています"
-          }
-        }
-      }
-    },
-    "and %lld more" : {
-      "comment" : "Last line of a shortened list of hosts lines; the number of lines not shown.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ほか %lld 行"
           }
         }
       }
