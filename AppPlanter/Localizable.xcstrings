@@ -5625,6 +5625,17 @@
         }
       }
     },
+    "Nothing was stopped.\n\n%@\n\nThis process is no longer listening on that port. The list has been updated; check it and try again if needed." : {
+      "comment" : "Shown when a process the user chose to stop had already quit, or its process ID was reused, before the stop was sent. %@ is the process name, PID and port.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も終了していません。\n\n%@\n\nこのプロセスは、もうそのポートで待ち受けていません。一覧を更新したので、確かめてから必要ならもう一度やり直してください。"
+          }
+        }
+      }
+    },
     "Notification Permission Error" : {
       "extractionState" : "stale",
       "localizations" : {

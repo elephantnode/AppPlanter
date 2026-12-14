@@ -82,7 +82,7 @@ struct PortsTabView: View {
         ) {
             if let target = processToStop {
                 Button("Stop Process", role: .destructive) {
-                    portManager.terminateProcess(target)
+                    Task { await portManager.terminateProcess(target) }
                     processToStop = nil
                 }
                 Button("Cancel", role: .cancel) { processToStop = nil }
