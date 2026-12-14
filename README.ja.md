@@ -57,7 +57,7 @@ AppPlanter は、ローカル開発を支える macOS のメニューバーア�
 
 ## インストール
 
-[Releases](https://github.com/elephantnode/AppPlanter/releases/latest) から最新の `.dmg` をダウンロードして開き、AppPlanter をアプリケーションフォルダへドラッグしてください。macOS 26.1 以降が必要です。
+[Releases](https://github.com/elephantnode/AppPlanter/releases/latest) から最新の `.dmg` をダウンロードして開き、AppPlanter をアプリケーションフォルダへドラッグしてください。macOS 26.1 以降が必要です。各リリースには DMG の SHA-256 も載せています。ダウンロードしたものの確かめ方は [安全に使うために](docs/GUIDE.ja.md#安全に使うために) を見てください。
 
 アンインストールするときは、先に **設定 > 一般 > すべての変更を元に戻す…** を実行してください。AppPlanter がこの Mac に加えた hosts のエントリ、ローカルの証明書、ヘルパーを取り除きます。そのあと AppPlanter をゴミ箱に入れます。詳しくは [アンインストール](docs/GUIDE.ja.md#アンインストール) を見てください。
 

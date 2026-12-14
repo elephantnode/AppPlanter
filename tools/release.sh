@@ -1,5 +1,5 @@
 #!/bin/bash
-# 配布用の DMG を作る: archive → Developer ID で export → 署名の確認 → 公証 → staple → DMG の署名と公証。
+# 配布用の DMG を作る: archive → Developer ID で export → 署名の確認 → 公証 → staple → DMG の署名と公証 → DMG の SHA-256。
 #
 # 使い方:
 #   tools/release.sh                  # すべて行う（Apple の公証サービスに送る）
@@ -165,6 +165,14 @@ else
     echo "skipped notarization; Gatekeeper will reject these until they are notarized."
 fi
 
+# staple は DMG を書き換えるので、チェックサムは staple の後に取る。
+# ファイル名だけを書くので、ダウンロードしたフォルダで `shasum -a 256 -c` がそのまま使える。
+step "Checksum"
+checksum_path="$dmg_path.sha256"
+(cd "$(dirname "$dmg_path")" && shasum -a 256 "$(basename "$dmg_path")") > "$checksum_path"
+(cd "$(dirname "$dmg_path")" && shasum -a 256 -c "$(basename "$checksum_path")")
+cat "$checksum_path"
+
 step "Clean up"
 unregister_copies
 if (( keep_build )); then
@@ -177,3 +185,4 @@ fi
 step "Done"
 if (( keep_build )); then echo "  $app_path"; fi
 echo "  $dmg_path"
+echo "  $checksum_path"

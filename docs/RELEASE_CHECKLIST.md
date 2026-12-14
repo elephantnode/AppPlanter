@@ -41,6 +41,7 @@ For each release:
 - [ ] Read back the mounted DMG with `/usr/bin/python3 tools/dmg/verify_layout.py <mount-point>` (Finder settings, Applications link, and both Retina TIFF representations)
 - [ ] Full run: `tools/release.sh`
 - [ ] The script has checked, for both `AppPlanter.app` and `Contents/MacOS/AppPlanterHostsHelper` in `build/export/`: `Authority=Developer ID Application`, `TeamIdentifier=P4Q6T79UFJ`, a secure timestamp, Hardened Runtime, no `get-task-allow`, and `x86_64 arm64`; and that `Contents/Library/LaunchDaemons/com.elephantnode.AppPlanter.HostsHelper.plist` is in the bundle
+- [ ] The `Checksum` step wrote `build/export/AppPlanter-X.Y.Z.dmg.sha256` and its own check reported `OK`
 - [ ] Both Gatekeeper checks at the end report `accepted` with `source=Notarized Developer ID`:
   - `spctl --assess --type execute --verbose=2 build/export/AppPlanter.app`
   - `spctl --assess --type open --context context:primary-signature --verbose=2 build/export/AppPlanter-X.Y.Z.dmg`
@@ -84,4 +85,6 @@ installed apps.
   - release note summary
   - known limitations
   - troubleshooting links
-- [ ] Upload the notarized `build/export/AppPlanter-X.Y.Z.dmg`
+- [ ] Upload the notarized `build/export/AppPlanter-X.Y.Z.dmg` and `build/export/AppPlanter-X.Y.Z.dmg.sha256` (written by the script after stapling, since stapling changes the DMG)
+- [ ] Put the SHA-256 in the release notes too, so it can be compared without trusting the uploaded file alone
+- [ ] Download the DMG from the published release and check it: `shasum -a 256 -c AppPlanter-X.Y.Z.dmg.sha256` in the download folder reports `OK`
