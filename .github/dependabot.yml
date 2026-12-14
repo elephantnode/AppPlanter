@@ -1,0 +1,11 @@
+# GitHub Actions のアクションを更新する PR を作る。ワークフローはアクションをコミットの SHA で
+# 固定しているので、更新はこの PR を確かめてマージすることで行う。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

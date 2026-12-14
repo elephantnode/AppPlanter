@@ -57,7 +57,7 @@ Every feature is described in the [User Guide](docs/GUIDE.md).
 
 ## Installation
 
-Download the latest `.dmg` from [Releases](https://github.com/elephantnode/AppPlanter/releases/latest), open it, and drag AppPlanter to your Applications folder. AppPlanter needs macOS 26.1 or later.
+Download the latest `.dmg` from [Releases](https://github.com/elephantnode/AppPlanter/releases/latest), open it, and drag AppPlanter to your Applications folder. AppPlanter needs macOS 26.1 or later. Each release also lists the DMG's SHA-256; see [Safety Notes](docs/GUIDE.md#safety-notes) to check a download.
 
 To uninstall, first run **Settings > General > Undo All Changes…**: it removes the hosts entries, the local certificate, and the helper that AppPlanter added to your Mac. Then move AppPlanter to the Trash. See [Uninstalling](docs/GUIDE.md#uninstalling).
 
