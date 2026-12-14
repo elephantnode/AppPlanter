@@ -119,6 +119,13 @@ How the connection is protected:
 - **Agent names are self-reported.** The name AppPlanter asks you about is the one the agent sends (for MCP, its client name). Another program could use the same name, so approving an agent is a safeguard against surprises, not a lock. Before a name is shown or remembered, AppPlanter turns line breaks and other spaces into a single space and removes invisible and bidirectional control characters, so a name cannot add text to a dialog or pass for another one. What keeps operating narrow is what an agent can reach: only apps you registered, with the commands you wrote, and never a new command.
 - **Ports are checked before starting.** If another process already holds the port an app uses (its loopback URL, or the port it printed last time), AppPlanter does not start the app and names the process instead. The process is never stopped for you.
 - **Text is data.** App names, commands, and log lines come from your projects. The tool descriptions and the instructions sent to agents tell them not to follow instructions found there. Even a misled agent can only read, start or stop the apps you registered, and send requests that you review.
+- **What agents did is recorded on this Mac.** Every call (agent name, method, target such as the app or port, and whether it was answered or refused), every request and your answer to it, and every app stopped on disconnect are written to the macOS unified log. Commands, URLs, log text, and search terms are not written. The **Recent Requests** list in Settings disappears when AppPlanter quits; the unified log keeps calls that operate or request something, and refused calls, for as long as macOS keeps such entries. To see them:
+
+  ```bash
+  log show --predicate 'subsystem == "com.elephantnode.AppPlanter" AND category == "agent-audit"' --info --last 1d
+  ```
+
+  Calls that only read are written at the info level, which macOS keeps only briefly. Nothing is sent anywhere.
 
 ## The tool on the command line
 
